@@ -3,3 +3,6 @@ node_modules/
 
 # Expo
 .expo/
+
+# Local Expo exports
+/client/dist/
