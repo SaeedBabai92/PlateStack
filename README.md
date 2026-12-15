@@ -2,7 +2,7 @@
 
 An offline-first nutrition and workout tracking app designed for simplicity, privacy and everyday use.
 
-PlateStack is at the bootstrap stage. The Android app and desktop web version share one Expo project in `client/`. Both currently display the PlateStack wordmark. Logging, local storage and device sync are outside this first build.
+The Expo client in `client/` runs on Android and the web. Home opens two independent sections. Both are empty while their features are being defined. The language switch changes the current screen between Finnish and English.
 
 ## Run locally
 
@@ -16,22 +16,26 @@ npm run web
 
 For Android, run `npm start` from `client/` and scan the QR code with a compatible Expo Go client on the same network. For a running Android emulator, use `npm run android`. These commands start a development server. A standalone offline installation needs a separate Android build.
 
-## Check the bootstrap
+## Check the app shell
 
 From `client/`, verify the package versions and export each target.
 
 ```sh
+npm test
 npx expo install --check
 npx expo export --platform web --output-dir dist/web
 npx expo export --platform android --output-dir dist/android
 ```
 
-The Android export produces a JavaScript bundle. Creating an installable APK is a separate step. To check a running build, open each target and look for the stacked plates above a single PlateStack heading. Resize the browser to check the layout at narrow and wide widths.
+The Android export produces a JavaScript bundle. Creating an installable APK is a separate step. Open each section, change the language and return to Home. On Android try the hardware Back action. On web try Tab, Enter, browser Back and a direct link to `#training`. Verify both narrow and wide layouts.
 
 ## Where to start
 
 - `client/index.js` registers the root component with Expo.
-- `client/App.js` renders the shared launch view.
+- `client/App.js` combines the header and the current screen.
+- `client/src/screens/HomeScreen.js` renders Home and the empty sections.
+- `client/src/navigation.js` handles Android Back and browser history.
+- `client/src/i18n/messages.js` keeps Finnish and English labels together.
 - `client/app.json` defines the app name and target platforms.
 
-Home and language selection will be the first UI change. Nutrition will follow with one testable meal entry. Workout tracking comes later.
+Language selection currently lasts until the app restarts. Persistent preferences are a separate change.

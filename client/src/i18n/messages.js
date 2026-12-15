@@ -1,0 +1,20 @@
+export const messages = {
+  fi: {
+    choose: 'Mistä aloitetaan?',
+    language: 'Kieli',
+    home: 'Etusivu',
+    nutrition: 'Ruokavalio',
+    training: 'Treenit',
+    nutritionNote: 'Ruokapäiväkirja tulee tähän myöhemmin.',
+    trainingNote: 'Treeniohjelma tulee tähän myöhemmin.',
+  },
+  en: {
+    choose: 'Where to start?',
+    language: 'Language',
+    home: 'Home',
+    nutrition: 'Nutrition',
+    training: 'Training',
+    nutritionNote: 'Your food diary will go here.',
+    trainingNote: 'Your training plan will go here.',
+  },
+};
