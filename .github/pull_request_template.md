@@ -1,15 +1,13 @@
-## Outcome
+## Outcome and scope
 
-<!-- One user or developer task, expected benefit and how to try it. -->
-
-## Scope and decisions
-
-<!-- What stays out? Identify dependencies and affected decisions from docs/PROJECT.md. -->
-<!-- For a changed decision include evidence, cost, offline and data impact, approval and rollback. -->
+<!-- Before coding, describe one outcome, exclusions, the shortest demo and one learning goal. -->
+<!-- Identify affected files, targets, dependencies and the biggest risk to test first. -->
+<!-- If a decision changes, link its entry in docs/PROJECT.md. Include rollback and any scope approval. -->
 
 ## Verification
 
-<!-- Repeat for each affected target. Use F1–F5 where applicable. -->
+<!-- Plan the first three columns before coding. Add observations only after running the checks. -->
+<!-- Use F1–F5 where applicable. Name the build and target. Mark pending checks or give a reason for N/A. -->
 
 | Check and target | Start and action | Expected | Observed or pending |
 | --- | --- | --- | --- |
@@ -19,10 +17,10 @@
 
 ## Review
 
-- [ ] The diff serves one goal and contains no personal data, secrets or generated output.
-- [ ] Affected checks passed and any failure was reproduced, fixed and retested.
-- [ ] I tested both languages and relevant devices, or documented why a check is inapplicable.
-- [ ] I checked rollback, dependencies, setup instructions and the decision log.
-- [ ] The change is ready for review. Remaining checks are clearly identified.
+- [ ] The diff serves one goal and excludes personal data, databases, keys and generated output.
+- [ ] Applicable checks passed, including affected languages and devices. Failures were fixed and retested.
+- [ ] Dependencies, setup instructions, decisions and rollback were reviewed.
+- [ ] We walked through the result and the reasoning behind it.
 
-<!-- Keep pending changes in draft. Note one lesson and the next step. -->
+<!-- Keep this PR in draft while a required check is pending or failing. Record the blocker and next action. -->
+<!-- After merging, repeat the key check on main before starting another branch. -->
