@@ -1,6 +1,9 @@
+/** @file Keeps the language switcher visible while the user moves between screens. */
+
 import { useEffect } from 'react';
 import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+
 import { messages } from './src/i18n/messages';
 import { useLanguage } from './src/i18n/useLanguage';
 import { useNavigation } from './src/navigation';
@@ -8,6 +11,7 @@ import { SectionPicker, SectionView } from './src/screens/HomeScreen';
 
 const languages = { fi: 'Suomi', en: 'English' };
 
+/** Shows short language codes with full names for screen readers. */
 function Header({ language, onSelect, label }) {
   return (
     <View style={styles.header}>
@@ -36,6 +40,7 @@ function Header({ language, onSelect, label }) {
   );
 }
 
+/** Updates the visible screen and the browser title from the same translation. */
 function Shell() {
   const { language, select, error, retry } = useLanguage();
   const { page, open } = useNavigation();
@@ -71,6 +76,7 @@ function Shell() {
   );
 }
 
+/** Provides screen insets so the header stays clear of system controls. */
 export default function App() {
   return <SafeAreaProvider><Shell /></SafeAreaProvider>;
 }

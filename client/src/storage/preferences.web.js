@@ -1,3 +1,5 @@
+/** @file Stores the language in IndexedDB for the current browser profile and origin. */
+
 function open() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('platestack', 1);
@@ -9,12 +11,14 @@ function open() {
     };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
+      // A blocked request can still succeed after the caller has given up.
       if (blocked) request.result.close();
       else resolve(request.result);
     };
   });
 }
 
+/** Runs one request and closes the connection after the transaction ends. */
 async function transaction(mode, action) {
   const db = await open();
   try {
@@ -30,10 +34,12 @@ async function transaction(mode, action) {
   }
 }
 
+/** @returns {Promise<string | undefined>} The saved code, or undefined on first use. */
 export function readLanguage() {
   return transaction('readonly', (store) => store.get('language'));
 }
 
+/** @param {'fi' | 'en'} language - Code to restore on the next launch. */
 export function writeLanguage(language) {
   return transaction('readwrite', (store) => store.put(language, 'language'));
 }

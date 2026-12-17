@@ -1,3 +1,5 @@
+/** @file Local SVG artwork for the Home cards, available without a network request. */
+
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 const frame = { width: '100%', height: '100%', viewBox: '0 0 280 180', 'aria-hidden': true };
@@ -43,6 +45,7 @@ export function Plate() {
   );
 }
 
+/** Draws one end of the bar. A negative scale mirrors it on the left. */
 function End({ side }) {
   return (
     <G transform={`translate(140 90) scale(${side} 1)`}>

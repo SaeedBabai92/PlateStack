@@ -1,3 +1,5 @@
+/** @file Checks that both languages define the same non-empty labels. */
+
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { messages } from '../src/i18n/messages.js';
