@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "PlateStack",
+    "slug": "platestack",
+    "version": "0.1.0",
+    "platforms": [
+      "android",
+      "web"
+    ],
+    "android": {
+      "package": "com.saeedbabai.platestack"
+    }
+  }
+}

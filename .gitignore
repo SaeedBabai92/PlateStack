@@ -1,5 +1,39 @@
-# Dependencies
+# Dependencies, Expo and test output
 node_modules/
-
-# Expo
 .expo/
+/client/dist/
+/client/coverage/
+/client/test-results/
+npm-debug.log*
+
+# Local settings and signing keys
+.env
+.env.*
+!.env.example
+local.properties
+credentials.json
+*.jks
+*.keystore
+*.key
+*.pem
+*.p8
+*.p12
+
+# SQLite files, backups and exports
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+/backups/
+/client/backups/
+/exports/
+/client/exports/
+
+# Android builds
+*.apk
+*.aab
+/client/android/.gradle/
+/client/android/build/
+/client/android/app/build/
