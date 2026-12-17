@@ -22,6 +22,7 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | Osioiden järjestystä, värejä, kuvaa tai avautuvaa näkymää | [sections.js](../client/src/sections.js) |
 | Ruokavalion ja treenien yhteistä sivupohjaa, otsikon paikkaa tai paluupainiketta | [SectionLayout.js](../client/src/components/SectionLayout.js) |
 | Vain ruokavalion sisältöä | [NutritionScreen.js](../client/src/screens/NutritionScreen.js) |
+| Annoksen tai aterian kalorien ja makrojen laskentaa | [nutrition.js](../client/src/nutrition.js) ja [laskentatestit](../client/test/nutrition.test.mjs) |
 | Vain treenien sisältöä | [TrainingScreen.js](../client/src/screens/TrainingScreen.js) |
 | Lautas- tai painokuvitusta tai nuolen muotoa | [Illustrations.js](../client/src/components/Illustrations.js) ja [Arrow.js](../client/src/components/Arrow.js) |
 | Takaisin-painikkeen toimintaa, selaimen historiaa tai suoria linkkejä | [navigation.js](../client/src/navigation.js) |

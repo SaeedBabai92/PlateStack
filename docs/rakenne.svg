@@ -59,8 +59,9 @@
   <rect x="36" y="439" width="888" height="180" rx="21" class="box"/>
   <rect x="52" y="455" width="420" height="101" rx="15" fill="#dbf3be"/>
   <rect x="488" y="455" width="420" height="101" rx="15" fill="#e1dffb"/>
-  <text x="76" y="495" class="title" style="font-size:26px">Ruokavalio</text>
-  <text x="76" y="530" class="file">NutritionScreen.js</text>
+  <text x="76" y="484" class="title" style="font-size:25px">Ruokavalio</text>
+  <text x="76" y="513" class="file" style="font-size:19px">NutritionScreen.js<tspan style="font:17px 'Segoe UI',sans-serif"> · näkymä</tspan></text>
+  <text x="76" y="539" class="file" style="font-size:19px">nutrition.js<tspan style="font:17px 'Segoe UI',sans-serif"> · annoslaskenta</tspan></text>
   <g transform="translate(406 505)">
     <circle r="30" fill="#fffef6" stroke="#285d4a" stroke-width="2.5"/>
     <circle r="20" fill="#e6f4d9"/>

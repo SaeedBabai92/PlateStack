@@ -13,9 +13,22 @@ Home opens Nutrition and Training independently. The first milestone covers
 navigation, layout and a language choice that survives a restart. Both sections
 are empty. Each device or browser profile keeps its own preference.
 
-After the checks below pass, define one useful meal entry. Plan workouts
-separately. Food databases, voice input, backups and sync are later decisions.
+The first nutrition change calculates one meal from weighed portions.
+The diary screen, storage, food search and voice input come later.
 Use synthetic records until recovery from a backup has been tested.
+
+## Meal calculation
+
+Run `npm test` in `client/`. The calculation runs locally without a database.
+Each portion needs a weight in grams and the values per 100 g for the food
+as weighed. Use cooked values for a cooked weight. Keep the energy value
+from the source. Round only when displaying the result.
+
+| Case | Expected result |
+| --- | --- |
+| 150 g at 120 kcal and 20 g of protein per 100 g | 180 kcal and 30 g of protein. |
+| A missing nutrient or a single macro above 100 g per 100 g | Reject the meal instead of showing an incorrect total. |
+| Split one serving into ten equal portions | The totals stay the same. Language and storage tests still pass. |
 
 ## How to ship a change
 
