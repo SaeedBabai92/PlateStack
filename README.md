@@ -4,8 +4,10 @@ PlateStack is a personal project for tracking meals and workouts in Finnish
 and English. The goal is to use it at the gym with no network connection
 and no computer running at home.
 
-**Current status.** This first build shows the PlateStack launch screen.
-Use it to check that the project starts on both platforms.
+**Current status.** Open Nutrition or Training from Home, switch between
+Finnish and English, and return using the app or the device's Back action.
+Meal and workout logging are planned. The language resets when
+the app restarts.
 
 ## Run locally
 
@@ -27,6 +29,7 @@ emulator already running, use `npm run android`.
 From `client/`, run
 
 ```sh
+npm test
 npx expo install --check
 npx expo export --platform web --output-dir dist/web
 npx expo export --platform android --output-dir dist/android
