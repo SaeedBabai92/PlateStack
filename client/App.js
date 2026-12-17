@@ -1,10 +1,11 @@
 /** @file Keeps the language switcher visible while the user moves between screens. */
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { messages } from './src/i18n/messages';
+import { useLanguage } from './src/i18n/useLanguage';
 import { useNavigation } from './src/navigation';
 import { SectionPicker, SectionView } from './src/screens/HomeScreen';
 
@@ -41,7 +42,7 @@ function Header({ language, onSelect, label }) {
 
 /** Updates the visible screen and the browser title from the same translation. */
 function Shell() {
-  const [language, setLanguage] = useState('fi');
+  const { language, select, error, retry } = useLanguage();
   const { page, open } = useNavigation();
   const t = messages[language];
 
@@ -56,7 +57,15 @@ function Shell() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={styles.layout}>
-        <Header language={language} onSelect={setLanguage} label={t.language} />
+        <Header language={language} onSelect={select} label={t.language} />
+        {error && (
+          <View style={styles.notice}>
+            <Text accessibilityRole="alert" style={styles.warning}>{t[error]}</Text>
+            <Pressable onPress={retry} accessibilityRole="button" style={styles.retry}>
+              <Text style={styles.retryLabel}>{t.retry}</Text>
+            </Pressable>
+          </View>
+        )}
         <View style={styles.content} key={page}>
           {page === 'home'
             ? <SectionPicker t={t} open={open} />
@@ -93,5 +102,9 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   label: { fontWeight: '700', fontSize: 15, color: '#355347' },
   selected: { color: '#FFFFFF' },
+  notice: { marginTop: 16, paddingHorizontal: 16, paddingTop: 14, borderRadius: 16, backgroundColor: '#FFEBD7' },
+  warning: { color: '#623315', fontSize: 16 },
+  retry: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
+  retryLabel: { fontWeight: '700', fontSize: 16, textDecorationLine: 'underline', color: '#623315' },
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: 32, paddingBottom: 52 },
 });

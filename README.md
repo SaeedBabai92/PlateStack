@@ -6,8 +6,7 @@ and no computer running at home.
 
 **Current status.** Open Nutrition or Training from Home, switch between
 Finnish and English, and return using the app or the device's Back action.
-Meal and workout logging are planned. The language resets when
-the app restarts.
+Meal and workout logging are planned.
 
 ## Run locally
 
@@ -24,6 +23,17 @@ For Android development, run `npm start` in `client/` and scan the QR code
 with a compatible version of Expo Go on the same network. With an Android
 emulator already running, use `npm run android`.
 
+## How the language setting works
+
+Choose English, close the app and reopen it. The interface should still be
+in English. If a save fails, the screen shows a warning and lets you retry.
+
+- Android stores the choice in SQLite.
+- The web app uses IndexedDB. Reopen the same address in the same browser
+  profile to read the saved choice.
+
+Only the language is saved. Devices do not sync.
+
 ## Checks
 
 From `client/`, run
@@ -37,3 +47,7 @@ npx expo export --platform android --output-dir dist/android
 
 The Android export produces a JavaScript bundle. Offline startup still needs
 a standalone install on a phone with the computer off and networking disabled.
+
+The tests cover translations, SQL statements and a simulated IndexedDB.
+Check navigation, the Android Back action and language persistence on a
+physical device as well.
