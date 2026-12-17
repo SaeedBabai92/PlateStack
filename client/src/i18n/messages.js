@@ -1,3 +1,5 @@
+/** @file Finnish and English labels, keyed by screen and action. */
+
 export const messages = {
   fi: {
     choose: 'Mistä aloitetaan?',

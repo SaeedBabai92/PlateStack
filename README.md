@@ -1,12 +1,18 @@
 # PlateStack
 
-An offline-first nutrition and workout tracking app designed for simplicity, privacy and everyday use.
+PlateStack is a personal project for tracking meals and workouts in Finnish
+and English. The goal is to use it at the gym with no network connection
+and no computer running at home.
 
-The Expo client in `client/` runs on Android and the web. Home opens two independent sections. Both are empty while their features are being defined. The language switch changes the current screen between Finnish and English.
+**Current status.** Open Nutrition or Training from Home, switch between
+Finnish and English, and return using the app or the device's Back action.
+Meal and workout logging are planned. The language resets when
+the app restarts.
 
 ## Run locally
 
-Use Node.js 22.19 and npm 10, or compatible versions. From the repository root, run the following commands.
+The Android app and desktop web app share a React Native project built with
+Expo. Use Node.js 22.19 and npm 10. From the repository root, run
 
 ```sh
 cd client
@@ -14,11 +20,13 @@ npm ci
 npm run web
 ```
 
-For Android, run `npm start` from `client/` and scan the QR code with a compatible Expo Go client on the same network. For a running Android emulator, use `npm run android`. These commands start a development server. A standalone offline installation needs a separate Android build.
+For Android development, run `npm start` in `client/` and scan the QR code
+with a compatible version of Expo Go on the same network. With an Android
+emulator already running, use `npm run android`.
 
-## Check the app shell
+## Checks
 
-From `client/`, verify the package versions and export each target.
+From `client/`, run
 
 ```sh
 npm test
@@ -27,15 +35,5 @@ npx expo export --platform web --output-dir dist/web
 npx expo export --platform android --output-dir dist/android
 ```
 
-The Android export produces a JavaScript bundle. Creating an installable APK is a separate step. Open each section, change the language and return to Home. On Android try the hardware Back action. On web try Tab, Enter, browser Back and a direct link to `#training`. Verify both narrow and wide layouts.
-
-## Where to start
-
-- `client/index.js` registers the root component with Expo.
-- `client/App.js` combines the header and the current screen.
-- `client/src/screens/HomeScreen.js` renders Home and the empty sections.
-- `client/src/navigation.js` handles Android Back and browser history.
-- `client/src/i18n/messages.js` keeps Finnish and English labels together.
-- `client/app.json` defines the app name and target platforms.
-
-Language selection currently lasts until the app restarts. Persistent preferences are a separate change.
+The Android export produces a JavaScript bundle. Offline startup still needs
+a standalone install on a phone with the computer off and networking disabled.

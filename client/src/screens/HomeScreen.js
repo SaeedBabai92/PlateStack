@@ -1,5 +1,8 @@
+/** @file Renders the Home cards and the empty state for each section. */
+
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+
 import { sections } from '../navigation';
 import { Plate, Weights } from './Illustrations';
 
@@ -17,6 +20,7 @@ function Arrow({ back = false }) {
   );
 }
 
+/** Stacks the cards on narrow screens or when large text needs more room. */
 export function SectionPicker({ t, open }) {
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 720 && fontScale < 1.6;
@@ -48,6 +52,7 @@ export function SectionPicker({ t, open }) {
   );
 }
 
+/** Shares the same layout and return action across both sections. */
 export function SectionView({ page, t, onBack }) {
   const { backgroundColor, ink, Art } = themes[page];
   return (
