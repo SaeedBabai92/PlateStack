@@ -1,92 +1,54 @@
 # PlateStack project guide
 
-This file is the source of truth for scope, decisions and release checks. Start with
-`main` once this guide has landed. Until then use `docs/project-process`.
-The README covers setup. Pull requests hold the evidence for each change.
-Earlier prototypes and planning notes are background material.
+## What needs to work
 
-## Product boundaries
+Someone at the gym should be able to open PlateStack with their laptop off
+and their phone offline. The same app also runs in a desktop browser.
+Both versions support Finnish and English. Core features must stay free,
+without accounts, subscriptions, trials, usage credits or a hosted server.
 
-PlateStack is a personal, phone-first app with one home screen and two independent
-areas for nutrition and training. It also runs in a desktop browser. Every user-facing
-change ships in Finnish and English. Core phone tasks must work with the laptop off
-and no network. No required accounts, paid services, trials, usage credits or hosted
-server. Use synthetic data for tests. Keep personal records, local databases, credentials
-and signing keys out of Git.
+Home opens Nutrition and Training independently. The first milestone covers
+navigation, layout and a language choice that survives a restart. Both sections
+are empty. Each device or browser profile keeps its own preference.
 
-**Current scope** — A shared launch path, a responsive Home, navigation into each
-area and back, and a language choice that survives restart on the same device.
-Only that preference needs storage now. Both areas have intentional empty states.
+After the checks below pass, define one useful meal entry. Plan workouts
+separately. Food databases, voice input, backups and sync are later decisions.
+Use synthetic records until recovery from a backup has been tested.
 
-**Backlog** — Define the first useful food entry after the foundation passes.
-Plan workouts separately with the user later. Leave food datasets, speech input,
-device sync and backups for their own decisions. Require a recovery test before
-using real diary data. A new idea enters the backlog until explicitly promoted.
+## How to ship a change
 
-## When to change a decision
+1. **Plan one outcome.** Check the working tree and start from the latest
+   `main`. Keep one active branch. In the [PR template](../.github/pull_request_template.md),
+   describe the task, exclusions and how to try it. Before coding, write the
+   expected result for normal use, a failure and an existing feature at risk.
+2. **Test the biggest risk first.** For offline use, try F5 early. Keep code,
+   tests, configuration and instructions for the same outcome together.
+   Add a dependency or directory only when the change needs it.
+3. **Verify the result.** Test affected screens in both languages on each
+   affected platform. Record the version, action and actual outcome. If a
+   check fails, describe the impact, reproduce it, fix the cause and rerun
+   the failed and related checks. Add a regression test when practical.
+4. **Review the actual diff.** Check the branch on GitHub against its target.
+   Verify the setup instructions and rollback. Use `git check-ignore` to check
+   that local data and keys stay out of Git and source files stay visible.
+   Check the staged files too. A fix tried only in a test copy is still pending.
+5. **Finish before moving on.** Keep the PR in draft while a required check
+   is missing or failing. Record the blocker and next action. Use N/A only
+   for an unrelated check and explain why. After review and merge, repeat
+   the key check on `main`. Delete a branch only after confirming its commits
+   are included and no open PR depends on it.
 
-Keep this workflow through the first usable version. At that point, hold a short
-retrospective on what caused rework, what caught faults and what to keep.
-A review can conclude that the current approach is sufficient.
+## When to revisit a decision
 
-- Answer questions and park ideas in the backlog. Reopen a decision only for a
-  changed requirement, a demonstrated defect or new evidence. If the current
-  approach still meets the need, explain why and keep it. Fix routine bugs
-  within the existing workflow.
-- Compare the current approach and the proposal against the same criteria.
-  Check user benefit, ease of use on a phone, offline reliability, free use,
-  privacy, data recovery, effort, maintenance and likely extensions. Prefer the
-  simplest option that works on both targets and can be rolled back.
-- For a changed decision, record the evidence, trade-off, verification and
-  rollback before implementation. Append a dated row referencing the earlier
-  decision. Get owner agreement for changes to scope or constraints.
+Keep this workflow through the first usable version, then review what caused
+rework and which checks caught problems. A question alone leaves a decision
+in place. Reopen it for a changed requirement, new evidence or a proven defect.
 
-## One active development branch
-
-Start from current `main` after checking the branch and local changes. Finish
-and verify the active goal before starting another. A blocked goal stays in
-draft with its blocker and next action recorded. Use as many commits as the
-goal needs. Keep related code, tests, configuration and usage notes together.
-Split work only when it can be reviewed and reverted independently.
-
-**Existing drafts.** Review #3 independently. Use the code in #5 for the first
-standalone Android check (F5). Finish #2, #4 and #5 in order.
-After each parent lands, retarget its child to `main`, check the diff and
-retest the affected behavior. Do not start another branch on this stack.
-
-### Before coding
-
-Use the [PR checklist](../.github/pull_request_template.md) for a single plan.
-Describe the outcome, exclusions, one learning goal and the shortest demo.
-Identify affected screens, languages, storage, generated files, dependencies
-and documentation. Check what could break or be lost. Add folders and
-dependencies only for a concrete need.
-
-Write the starting state, action and expected result for the main case, a
-failure and a regression. Test the biggest uncertainty as early as possible.
-For example, prove offline startup on a phone before building diary features.
-
-### Implement and verify
-
-- Run the planned checks on each affected target. Exercise the user journey
-  in Finnish and English. Record the version, target and actual result.
-  For changes to generated or private files, check `.gitignore` with example
-  paths that must be excluded and source files that must stay visible.
-- On failure, pause the affected work. Report the expected result, actual
-  result and impact. Reproduce the issue, fix its cause and repeat the failing
-  and related checks. Add a regression test when practical.
-- A required check without evidence is **pending** and keeps the PR in draft.
-  Use **N/A** only for an unrelated check and give a reason. Only direct device
-  observations count for device checks. Require F1–F5 before diary work.
-
-### Review and finish
-
-Review the diff, scope, private files, dependencies, setup instructions and
-rollback. Walk through the result together before merging. The developer
-explains one decision in their own words. Keep personal notes outside Git.
-Merge only reviewed changes with all applicable checks passing. Repeat the
-key check on `main` and remove only branches known to be included. End each
-session with one observable result and one next action.
+Compare the options on user benefit, offline behavior, cost, privacy, existing
+data and maintenance. Get agreement before changing scope or constraints.
+Record a changed decision below before implementation. Reference the old
+entry and explain the trade-off, verification and rollback. Keep new ideas
+in the backlog. Routine fixes can use the current process.
 
 ## Foundation checks
 
