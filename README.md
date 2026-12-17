@@ -6,7 +6,8 @@ and no computer running at home.
 
 **Current status.** Open Nutrition or Training from Home, switch between
 Finnish and English, and return using the app or the device's Back action.
-Meal and workout logging are planned.
+The meal calculator is ready to test in JavaScript. The food diary and
+workout screens still show placeholders.
 
 [Projektikartta suomeksi](docs/RAKENNE.md) · [Avaa rakennekuva](docs/rakenne.svg)
 
@@ -50,6 +51,18 @@ npx expo export --platform android --output-dir dist/android
 The Android export produces a JavaScript bundle. Offline startup still needs
 a standalone install on a phone with the computer off and networking disabled.
 
-The tests cover translations, SQL statements and a simulated IndexedDB.
+The tests cover meal calculations, translations, SQL statements and a simulated IndexedDB.
 Check navigation, the Android Back action and language persistence on a
 physical device as well.
+
+## Try the meal calculator
+
+From `client/`, run `node --test test/nutrition.test.mjs` to check just the
+calculator. You can also run this example in the VS Code terminal.
+
+```sh
+node --input-type=module -e "import { nutritionTotal } from './src/nutrition.js'; console.log(nutritionTotal([{ grams: 150, per100g: { kcal: 120, protein: 20, carbs: 3, fat: 3 } }]))"
+```
+
+The sample portion gives 180 kcal, 30 g of protein, 4.5 g of carbohydrates
+and 4.5 g of fat. Use up to two decimals for grams and nutrient values.
