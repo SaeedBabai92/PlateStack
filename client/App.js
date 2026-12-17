@@ -1,3 +1,5 @@
+/** @file Displays the PlateStack launch screen on both platforms. */
+
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function App() {
