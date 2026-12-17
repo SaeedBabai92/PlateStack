@@ -20,8 +20,12 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | Logoa, yläpalkkia tai kielipainikkeita | [Header.js](../client/src/components/Header.js) |
 | Etusivun korttien asettelua ja siirtymistä kahteen sarakkeeseen | [HomeScreen.js](../client/src/screens/HomeScreen.js) |
 | Osioiden järjestystä, värejä, kuvaa tai avautuvaa näkymää | [sections.js](../client/src/sections.js) |
-| Ruokavalion ja treenien yhteistä sivupohjaa, otsikon paikkaa tai paluupainiketta | [SectionLayout.js](../client/src/components/SectionLayout.js) |
-| Vain ruokavalion sisältöä | [NutritionScreen.js](../client/src/screens/NutritionScreen.js) |
+| Treenien ja muiden yksinkertaisten osioiden sivupohjaa | [SectionLayout.js](../client/src/components/SectionLayout.js) |
+| Päiväkirjan päivää tai asettelua | [NutritionScreen.js](../client/src/screens/NutritionScreen.js) |
+| Kalorimittaria ja makropalkkeja | [DailyProgress.js](../client/src/screens/DailyProgress.js) |
+| Aterialistaa ja ruoan kirjaamista | [MealList.js](../client/src/screens/MealList.js) ja [DiaryForm.js](../client/src/screens/DiaryForm.js) |
+| Annoksen tarkistusta ja päivän vaihtoa | [diary.js](../client/src/diary.js) ja [testit](../client/test/diary.test.mjs) |
+| Päiväkirjan tallennusta | [Selain](../client/src/storage/diary.web.js), [Android](../client/src/storage/diary.native.js), [SQL](../client/src/storage/diarySql.js) ja [testit](../client/test/diaryStorage.test.mjs) |
 | Annoksen tai aterian kalorien ja makrojen laskentaa | [nutrition.js](../client/src/nutrition.js) ja [laskentatestit](../client/test/nutrition.test.mjs) |
 | Vain treenien sisältöä | [TrainingScreen.js](../client/src/screens/TrainingScreen.js) |
 | Lautas- tai painokuvitusta tai nuolen muotoa | [Illustrations.js](../client/src/components/Illustrations.js) ja [Arrow.js](../client/src/components/Arrow.js) |
@@ -34,10 +38,9 @@ Pidä kaikille sivuille yhteiset tyylit tiedostossa `theme.js`. Osion tunnusvär
 valitaan tiedostossa `sections.js`. Jos tyyli koskee vain yhtä näkymää, pidä se kyseisen
 näkymän koodin vieressä `screens/`-kansiossa.
 
-Jos vaihdat ruokavalion `backgroundColor`-arvon tiedostossa
-`sections.js`, uusi väri näkyy sekä etusivun ruokavaliokortissa että ruokavaliosivulla.
-Treenien väri säilyy ennallaan. Jos muutat `layout.cardRadius`-arvoa tiedostossa
-`theme.js`, molempien osioiden kortit ja sivupohjat muuttuvat.
+Päiväkirjalla on oma asettelu (`fullPage` tiedostossa `sections.js`). Sen etusivukortin
+väri valitaan tiedostossa `sections.js`. Mittarin ja aterioiden värit löytyvät omista
+näkymätiedostoistaan. Treenit käyttävät edelleen `SectionLayout.js`-sivupohjaa.
 
 ## Mitä tapahtuu, kun painan EN?
 
@@ -50,7 +53,7 @@ Treenien väri säilyy ennallaan. Jos muutat `layout.cardRadius`-arvoa tiedostos
 
 Näin lisäisit esimerkiksi Seuranta-osion.
 
-1. Luo oma näkymä `client/src/screens/ProgressScreen.js`. Käytä mallina tiedostoa `NutritionScreen.js`.
+1. Luo oma näkymä `client/src/screens/ProgressScreen.js`. Käytä mallina tiedostoa `TrainingScreen.js`.
 2. Tuo `ProgressScreen` tiedostoon `sections.js` ja lisää `sections`-luetteloon avain `progress`. Anna sille näkymä `Screen`, kuva `Art`, taustaväri `backgroundColor` ja tekstiväri `ink`. Käytä yksilöllistä avainta. `home` on varattu etusivulle.
 3. Lisää tiedostoon `messages.js` avaimelle `progress` nimi molemmilla kielillä (`Seuranta` ja `Progress`). Lisää myös osion muut tekstit.
 4. Lisää `progress` tiedoston [messages.test.mjs](../client/test/messages.test.mjs) odotettuihin avaimiin ja aja `npm test` kansiossa `client/`.

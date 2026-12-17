@@ -7,7 +7,8 @@ import { messages } from '../src/i18n/messages.js';
 test('both languages cover the same labels and empty states', () => {
   const keys = Object.keys(messages.fi).sort();
   assert.deepEqual(Object.keys(messages.en).sort(), keys);
-  for (const key of ['choose', 'language', 'home', 'nutrition', 'training', 'nutritionNote', 'trainingNote']) {
+  for (const key of ['choose', 'language', 'home', 'nutrition', 'training', 'nutritionNote', 'trainingNote',
+    'diary', 'dayProgress', 'addFood', 'editGoals', 'diaryReadError', 'diaryWriteError']) {
     assert.ok(keys.includes(key), key);
   }
   for (const key of keys) {

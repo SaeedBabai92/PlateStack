@@ -9,12 +9,9 @@ and their phone offline. The same app also runs in a desktop browser.
 Both versions support Finnish and English. Core features must stay free,
 without accounts, subscriptions, trials, usage credits or a hosted server.
 
-Home opens Nutrition and Training independently. The first milestone covers
-navigation, layout and a language choice that survives a restart. Both sections
-are empty. Each device or browser profile keeps its own preference.
-
-The first nutrition change calculates one meal from weighed portions.
-The diary screen, storage, food search and voice input come later.
+Home opens Nutrition and Training independently. Nutrition includes a local
+food diary. Training is still a placeholder. Each device or browser profile
+keeps its own language, food entries and example goals.
 Use synthetic records until recovery from a backup has been tested.
 
 ## Meal calculation
@@ -29,6 +26,15 @@ from the source. Round only when displaying the result.
 | 150 g at 120 kcal and 20 g of protein per 100 g | 180 kcal and 30 g of protein. |
 | A missing nutrient or a single macro above 100 g per 100 g | Reject the meal instead of showing an incorrect total. |
 | Split one serving into ten equal portions | The totals stay the same. Language and storage tests still pass. |
+
+## Diary checks
+
+- Add 150 g of test food at 120 kcal per 100 g. Expect 180 kcal. Edit
+  the portion to 200 g, reload and check for 240 kcal on the same day.
+- Check yesterday, return to today and switch languages. Only the labels
+  should change. Delete the entry and check that the day stays empty.
+- Try an empty field and a failed write. Keep the previous data until
+  storage confirms the change. A failed read must not open an empty diary.
 
 ## How to ship a change
 

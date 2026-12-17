@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="776" viewBox="0 0 960 776" role="img" aria-labelledby="title desc" lang="fi">
   <title id="title">PlateStackin rakenne. Mitä tiedostoa muutan?</title>
-  <desc id="desc">App.js kokoaa yhteisen yläpalkin ja avoimen sivun. HomeScreen.js näyttää etusivun kortit. sections.js määrittää osioiden värit, kuvat ja näkymät. Ruokavaliolla ja treeneillä on omat sisältönsä ja yhteinen sivupohja. Kielivalinta ja sen tallennus palvelevat koko sovellusta.</desc>
+  <desc id="desc">App.js kokoaa yhteisen yläpalkin ja avoimen sivun. HomeScreen.js näyttää etusivun kortit. sections.js määrittää osioiden värit, kuvat ja näkymät. Päiväkirjalla on oma asettelu. Treenit käyttävät yksinkertaista sivupohjaa. Kielivalinta ja sen tallennus palvelevat koko sovellusta.</desc>
   <style>
     text { font-family: "Segoe UI", Arial, sans-serif; font-size: 19px; fill: #274c40; }
     .title { font-size: 30px; font-weight: 700; fill: #143e34; }
@@ -55,7 +55,7 @@
     <path d="M480 412h206q12 0 12 12v6m-7-7 7 7 7-7"/>
   </g>
 
-  <!-- Separate content, shared section layout. -->
+  <!-- Each section selects its own content. -->
   <rect x="36" y="439" width="888" height="180" rx="21" class="box"/>
   <rect x="52" y="455" width="420" height="101" rx="15" fill="#dbf3be"/>
   <rect x="488" y="455" width="420" height="101" rx="15" fill="#e1dffb"/>
@@ -77,8 +77,8 @@
     <rect x="-35" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
     <rect x="28" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
   </g>
-  <text x="76" y="595" class="file">SectionLayout.js</text>
-  <text x="316" y="595">Ruokavalion ja treenien yhteinen sivupohja</text>
+  <text x="76" y="595" class="file">diary.js</text><text x="194" y="595">Kirjaus ja päivämäärä</text>
+  <text x="512" y="595" class="file">SectionLayout.js</text><text x="730" y="595">Treenisivun pohja</text>
 
   <!-- Language and storage remain independent of the selected page. -->
   <text x="38" y="657" style="font-size:17px;font-weight:700;letter-spacing:1.6px;fill:#436658">KAIKILLE SIVUILLE YHTEISET</text>
@@ -87,5 +87,5 @@
   <text x="64" y="731">FI- ja EN-tekstit sekä kielen vaihto</text>
   <path d="M468 680v61" stroke="#c8d6ca" stroke-width="1.5"/>
   <text x="498" y="700" class="file">src/storage/</text>
-  <text x="498" y="731">Kielivalinnan tallennus ja lukeminen</text>
+  <text x="498" y="731">Kielen ja päiväkirjan tallennus</text>
 </svg>

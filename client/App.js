@@ -28,7 +28,7 @@ function Shell() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
-      <ScrollView contentContainerStyle={styles.layout}>
+      <ScrollView contentContainerStyle={styles.layout} keyboardShouldPersistTaps="handled">
         <Header language={language} onSelect={select} label={t.language} />
         {error && (
           <View style={styles.notice}>
@@ -38,9 +38,11 @@ function Shell() {
             </Pressable>
           </View>
         )}
-        <View style={styles.content} key={page}>
+        <View style={[styles.content, section?.fullPage && styles.fullPage]} key={page}>
           {page === 'home' ? (
             <HomeScreen t={t} open={open} />
+          ) : section.fullPage ? (
+            <Screen t={t} language={language} onBack={() => open('home')} />
           ) : (
             <SectionLayout section={section} title={t[page]} backLabel={t.home} onBack={() => open('home')}>
               <Screen t={t} />
@@ -68,5 +70,6 @@ const styles = StyleSheet.create({
   warning: { color: colors.warningText, fontSize: 16 },
   retry: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   retryLabel: { fontWeight: '700', fontSize: 16, textDecorationLine: 'underline', color: colors.warningText },
+  fullPage: { justifyContent: 'flex-start', paddingTop: 18 },
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: 32, paddingBottom: 52 },
 });
