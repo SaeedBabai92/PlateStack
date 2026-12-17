@@ -8,6 +8,8 @@ and no computer running at home.
 Finnish and English, and return using the app or the device's Back action.
 Meal and workout logging are planned.
 
+[Projektikartta suomeksi](docs/RAKENNE.md) · [Avaa rakennekuva](docs/rakenne.svg)
+
 ## Run locally
 
 The Android app and desktop web app share a React Native project built with
