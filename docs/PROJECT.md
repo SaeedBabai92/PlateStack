@@ -1,0 +1,71 @@
+# PlateStack project guide
+
+## What needs to work
+
+Someone at the gym should be able to open PlateStack with their laptop off
+and their phone offline. The same app also runs in a desktop browser.
+Both versions support Finnish and English. Core features must stay free,
+without accounts, subscriptions, trials, usage credits or a hosted server.
+
+Home opens Nutrition and Training independently. The first milestone covers
+navigation, layout and a language choice that survives a restart. Both sections
+are empty. Each device or browser profile keeps its own preference.
+
+After the checks below pass, define one useful meal entry. Plan workouts
+separately. Food databases, voice input, backups and sync are later decisions.
+Use synthetic records until recovery from a backup has been tested.
+
+## How to ship a change
+
+1. **Plan one outcome.** Check the working tree and start from the latest
+   `main`. Keep one active branch. In the [PR template](../.github/pull_request_template.md),
+   describe the task, exclusions and how to try it. Before coding, write the
+   expected result for normal use, a failure and an existing feature at risk.
+2. **Test the biggest risk first.** For offline use, try F5 early. Keep code,
+   tests, configuration and instructions for the same outcome together.
+   Add a dependency or directory only when the change needs it.
+3. **Verify the result.** Test affected screens in both languages on each
+   affected platform. Record the version, action and actual outcome. If a
+   check fails, describe the impact, reproduce it, fix the cause and rerun
+   the failed and related checks. Add a regression test when practical.
+4. **Review the actual diff.** Check the branch on GitHub against its target.
+   Verify the setup instructions and rollback. Use `git check-ignore` to check
+   that local data and keys stay out of Git and source files stay visible.
+   Check the staged files too. A fix tried only in a test copy is still pending.
+5. **Finish before moving on.** Keep the PR in draft while a required check
+   is missing or failing. Record the blocker and next action. Use N/A only
+   for an unrelated check and explain why. After review and merge, repeat
+   the key check on `main`. Delete a branch only after confirming its commits
+   are included and no open PR depends on it.
+
+## When to revisit a decision
+
+Keep this workflow through the first usable version, then review what caused
+rework and which checks caught problems. A question alone leaves a decision
+in place. Reopen it for a changed requirement, new evidence or a proven defect.
+
+Compare the options on user benefit, offline behavior, cost, privacy, existing
+data and maintenance. Get agreement before changing scope or constraints.
+Record a changed decision below before implementation. Reference the old
+entry and explain the trade-off, verification and rollback. Keep new ideas
+in the backlog. Routine fixes can use the current process.
+
+## Foundation checks
+
+| ID | Starting point and action | Passing observation |
+| --- | --- | --- |
+| F1 | Install from the lockfile and export web and Android. Open the builds on desktop and a phone. | Both targets launch without errors. A bundle alone verifies only the export. |
+| F2 | Use a narrow phone and wide browser. Open each area from Home and return. Try Android Back and keyboard navigation on web. | Exactly two choices. All labels fit, focus is visible, and both routes return to Home. |
+| F3 | Switch FI to EN and back on each screen. Reload or reopen after each saved choice. | All visible labels change together. The same device remembers its last successful choice. |
+| F4 | Deny local storage or simulate a failed write, then retry. | The UI remains usable, reports an unsaved preference and allows recovery. No false success. |
+| F5 | Install a standalone Android build. Turn off the computer and all phone networking. Relaunch and switch languages. | Navigation and the saved language work after restart. A development preview cannot pass this check. |
+
+## Decision log
+
+| ID and date | Decision and reason | Trade-off and verification |
+| --- | --- | --- |
+| D01 · 2026-12-15 | Share a single Expo client across Android and web to keep navigation and translations consistent. | Test both form factors and the standalone build, F1–F5. |
+| D02 · 2026-12-15 | Keep nutrition and training independent. Build the shared foundation first to avoid designing unconfirmed features. | Neither area records data yet. Verify the two routes in F2. |
+| D03 · 2026-12-15 | Store the language locally with SQLite on Android and IndexedDB on web. Keep storage behind one interface so the UI stays shared. | Device and browser profiles are independent. Clearing site data or uninstalling can reset preferences. Verify F3–F5. |
+| D04 · 2026-12-15 | Keep this guide and the PR checklist in the repository so reviewers can trace changes. | Retire conflicting implementation orders in older planning notes. Confirm one goal and evidence in each PR. |
+| D05 · 2026-12-16 | Extend D04 with one active branch and tests planned up front. Four drafts were open while offline startup was still untested. | Work proceeds sequentially. Check F5 early and review rework after the first usable version. |
