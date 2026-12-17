@@ -1,15 +1,16 @@
-/** @file Maps the two sections to browser history and the Android Back button. */
+/** @file Maps registered sections to browser history and the Android Back button. */
 
 import { useEffect, useState } from 'react';
 import { BackHandler, Platform } from 'react-native';
 
-export const sections = ['nutrition', 'training'];
+import { sectionIds } from './sections';
+
 const isWeb = Platform.OS === 'web';
 
 /** Opens supported deep links and falls back to Home for an unknown URL. */
 function currentPage() {
   const page = isWeb ? window.location.hash.slice(1) : '';
-  return sections.includes(page) ? page : 'home';
+  return sectionIds.includes(page) ? page : 'home';
 }
 
 /** Returns the active page and keeps Back navigation in sync with it. */
@@ -30,7 +31,6 @@ export function useNavigation() {
     return () => back.remove();
   }, [page]);
 
-  /** @param {'home' | 'nutrition' | 'training'} next - Destination screen. */
   function open(next) {
     if (isWeb) {
       // Only go back when this app added the entry. A direct link may have no Home entry.

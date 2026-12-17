@@ -1,0 +1,73 @@
+# PlateStackin projektikartta
+
+Sovelluksessa on yksi yhteinen runko. Etusivulta pääset eri osioihin.
+Kun avaat ruokavalion tai treenit, yläpalkki ja kielivalinta säilyvät.
+Vain niiden alla oleva sisältö vaihtuu.
+
+**VS Codessa** saat kartan näkyviin avaamalla tämän tiedoston ja painamalla `Ctrl + Shift + V`.
+GitHubissa kartta näkyy suoraan.
+
+[![Yhteinen runko, etusivun valinnat ja osioiden omat tiedostot](rakenne.svg)](rakenne.svg)
+
+## Mitä tiedostoa muutan?
+
+Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
+
+| Haluan muuttaa | Avaa |
+| --- | --- |
+| Koko sovelluksen taustaväriä, otsikkotyyliä, sivureunuksia tai korttien pyöristystä | [theme.js](../client/src/theme.js) |
+| Koko sivun asettelua tai tallennuksen virheilmoituksen paikkaa | [App.js](../client/App.js) |
+| Logoa, yläpalkkia tai kielipainikkeita | [Header.js](../client/src/components/Header.js) |
+| Etusivun korttien asettelua ja siirtymistä kahteen sarakkeeseen | [HomeScreen.js](../client/src/screens/HomeScreen.js) |
+| Osioiden järjestystä, värejä, kuvaa tai avautuvaa näkymää | [sections.js](../client/src/sections.js) |
+| Ruokavalion ja treenien yhteistä sivupohjaa, otsikon paikkaa tai paluupainiketta | [SectionLayout.js](../client/src/components/SectionLayout.js) |
+| Vain ruokavalion sisältöä | [NutritionScreen.js](../client/src/screens/NutritionScreen.js) |
+| Vain treenien sisältöä | [TrainingScreen.js](../client/src/screens/TrainingScreen.js) |
+| Lautas- tai painokuvitusta tai nuolen muotoa | [Illustrations.js](../client/src/components/Illustrations.js) ja [Arrow.js](../client/src/components/Arrow.js) |
+| Takaisin-painikkeen toimintaa, selaimen historiaa tai suoria linkkejä | [navigation.js](../client/src/navigation.js) |
+| Suomen- tai englanninkielistä tekstiä | [messages.js](../client/src/i18n/messages.js) |
+
+## Yhteinen tyyli vai oma tyyli?
+
+Pidä kaikille sivuille yhteiset tyylit tiedostossa `theme.js`. Osion tunnusvärit ja kuva
+valitaan tiedostossa `sections.js`. Jos tyyli koskee vain yhtä näkymää, pidä se kyseisen
+näkymän koodin vieressä `screens/`-kansiossa.
+
+Jos vaihdat ruokavalion `backgroundColor`-arvon tiedostossa
+`sections.js`, uusi väri näkyy sekä etusivun ruokavaliokortissa että ruokavaliosivulla.
+Treenien väri säilyy ennallaan. Jos muutat `layout.cardRadius`-arvoa tiedostossa
+`theme.js`, molempien osioiden kortit ja sivupohjat muuttuvat.
+
+## Mitä tapahtuu, kun painan EN?
+
+1. Yläpalkki välittää valinnan `select`-funktiolle. Se vaihtaa kielen heti ja käynnistää tallennuksen. Löydät sen tiedostosta [useLanguage.js](../client/src/i18n/useLanguage.js).
+2. [App.js](../client/App.js) valitsee englanninkieliset tekstit ja antaa ne näkyvälle sivulle.
+3. Expo valitsee alustalle sopivan tallennustavan. Android käyttää [SQLitea](../client/src/storage/preferences.native.js) ja [SQL-komentoja](../client/src/storage/sql.js). Selain käyttää [IndexedDB:tä](../client/src/storage/preferences.web.js).
+4. Kun avaat sovelluksen uudelleen, `useLanguage` lukee aiemman valinnan. Laite ja selain säilyttävät omat asetuksensa.
+
+## Miten lisään kolmannen osion?
+
+Näin lisäisit esimerkiksi Seuranta-osion.
+
+1. Luo oma näkymä `client/src/screens/ProgressScreen.js`. Käytä mallina tiedostoa `NutritionScreen.js`.
+2. Tuo `ProgressScreen` tiedostoon `sections.js` ja lisää `sections`-luetteloon avain `progress`. Anna sille näkymä `Screen`, kuva `Art`, taustaväri `backgroundColor` ja tekstiväri `ink`. Käytä yksilöllistä avainta. `home` on varattu etusivulle.
+3. Lisää tiedostoon `messages.js` avaimelle `progress` nimi molemmilla kielillä (`Seuranta` ja `Progress`). Lisää myös osion muut tekstit.
+4. Lisää `progress` tiedoston [messages.test.mjs](../client/test/messages.test.mjs) odotettuihin avaimiin ja aja `npm test` kansiossa `client/`.
+5. Kokeile korttia, suoraa linkkiä `#progress`, paluuta ja kielenvaihtoa. Päivitä myös kartta ja [projektiohjeen](PROJECT.md) F2-tarkistuksen osioiden määrä.
+
+Kortti ja reitti syntyvät samasta luettelosta. Uusi osio saa yhteisen yläpalkin ja sivupohjan automaattisesti.
+Kun laskentaa tulee lisää, kirjoita laskenta omaksi testattavaksi funktiokseen. Siirrä käyttöliittymän osa
+`components/`-kansioon, kun sitä tarvitaan useassa paikassa tai se selkeyttää pitkää näkymää.
+
+## Käynnistys, testit ja muut tiedostot
+
+| Tiedosto | Tehtävä |
+| --- | --- |
+| [README.md](../README.md) ja [PROJECT.md](PROJECT.md) | Käynnistys, tavoitteet, tehdyt päätökset ja testausohjeet. |
+| [index.js](../client/index.js) ja [app.json](../client/app.json) | Sovelluksen käynnistys Expossa sekä nimi, versio ja alustat. |
+| [package.json](../client/package.json) ja [package-lock.json](../client/package-lock.json) | Komennot ja riippuvuudet sekä kirjastojen lukitut versiot. |
+| [messages.test.mjs](../client/test/messages.test.mjs) ja [preferences.test.mjs](../client/test/preferences.test.mjs) | Kielten tekstiavaimet, tallennus ja virhetilanteet. Suorita `npm test` kansiossa `client/`. |
+| [.gitignore](../.gitignore) ja [PR-pohja](../.github/pull_request_template.md) | Paikallisten tiedostojen rajaus ja muutosten tarkistus ennen yhdistämistä. |
+
+Git ylläpitää `.git/`-kansiota, Expo `client/.expo/`-kansiota ja npm `client/node_modules/`-kansiota.
+Koontitulokset syntyvät `client/dist/`-kansioon. Tee muutokset lähdetiedostoihin.

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="776" viewBox="0 0 960 776" role="img" aria-labelledby="title desc" lang="fi">
+  <title id="title">PlateStackin rakenne. Mitä tiedostoa muutan?</title>
+  <desc id="desc">App.js kokoaa yhteisen yläpalkin ja avoimen sivun. HomeScreen.js näyttää etusivun kortit. sections.js määrittää osioiden värit, kuvat ja näkymät. Ruokavaliolla ja treeneillä on omat sisältönsä ja yhteinen sivupohja. Kielivalinta ja sen tallennus palvelevat koko sovellusta.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; font-size: 19px; fill: #274c40; }
+    .title { font-size: 30px; font-weight: 700; fill: #143e34; }
+    .file { font-family: Consolas, "Liberation Mono", monospace; font-weight: 700; font-size: 22px; fill: #143e34; }
+    .light { fill: #ffffff; }
+    .hint { fill: #d7ecdf; }
+    .icon { stroke: #285d4a; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .line { stroke: #527a68; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+    .box { fill: #ffffff; stroke: #d6e0d6; stroke-width: 1.5; }
+    .purple { fill: #302955; }
+  </style>
+
+  <rect width="960" height="776" rx="26" fill="#f8f9f4"/>
+  <rect x="36" y="24" width="44" height="44" rx="14" fill="#143e34"/>
+  <path d="M47 38h22" stroke="#c4f37a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M47 46h22m-22 8h22" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <text x="94" y="57" class="title">PlateStack</text>
+  <path d="M264 30v32" stroke="#c8d6ca" stroke-width="2"/>
+  <text x="286" y="55" style="font-size:25px">Mitä tiedostoa muutan?</text>
+
+  <!-- All screens use this shell. -->
+  <rect x="36" y="92" width="888" height="156" rx="22" fill="#143e34"/>
+  <text x="64" y="133" class="file" style="font-size:27px;fill:#c4f37a">App.js</text>
+  <text x="190" y="132" class="light" style="font-size:21px">Kokoaa yläpalkin ja avoimen sivun</text>
+  <path d="M64 152h832M327 172v56M616 172v56" stroke="#41675b" stroke-width="1.5"/>
+  <text x="64" y="191" class="file light">Header.js</text>
+  <text x="64" y="220" class="hint">Logo ja kielivalinta</text>
+  <text x="354" y="191" class="file light">theme.js</text>
+  <text x="354" y="220" class="hint">Yhteiset värit ja tekstityylit</text>
+  <text x="644" y="191" class="file light">navigation.js</text>
+  <text x="644" y="220" class="hint">Sivun vaihto ja paluu</text>
+  <path d="M480 248v31m-7-7 7 7 7-7" class="line"/>
+
+  <!-- One list supplies the home cards. -->
+  <rect x="36" y="288" width="888" height="104" rx="19" class="box"/>
+  <g transform="translate(63 323)" class="icon">
+    <rect width="15" height="34" rx="4"/>
+    <rect x="21" width="15" height="34" rx="4"/>
+    <path d="M5 25h5m16 0h5"/>
+  </g>
+  <text x="120" y="334" class="file">HomeScreen.js</text>
+  <text x="120" y="364">Etusivun kortit ja niiden asettelu</text>
+  <path d="M468 308v64" stroke="#d6e0d6" stroke-width="1.5"/>
+  <g transform="translate(494 326)" class="icon">
+    <path d="M11 1h23M11 14h23M11 27h23"/>
+    <path d="M0 1h1M0 14h1M0 27h1" stroke-width="5"/>
+  </g>
+  <text x="548" y="334" class="file">sections.js</text>
+  <text x="548" y="364">Osioiden värit, kuvat ja näkymät</text>
+  <g class="line">
+    <path d="M480 392v20H274q-12 0-12 12v6m-7-7 7 7 7-7"/>
+    <path d="M480 412h206q12 0 12 12v6m-7-7 7 7 7-7"/>
+  </g>
+
+  <!-- Separate content, shared section layout. -->
+  <rect x="36" y="439" width="888" height="180" rx="21" class="box"/>
+  <rect x="52" y="455" width="420" height="101" rx="15" fill="#dbf3be"/>
+  <rect x="488" y="455" width="420" height="101" rx="15" fill="#e1dffb"/>
+  <text x="76" y="495" class="title" style="font-size:26px">Ruokavalio</text>
+  <text x="76" y="530" class="file">NutritionScreen.js</text>
+  <g transform="translate(406 505)">
+    <circle r="30" fill="#fffef6" stroke="#285d4a" stroke-width="2.5"/>
+    <circle r="20" fill="#e6f4d9"/>
+    <path d="M-12 10C-19-9 0-5 11-16 20-2 9 15-12 10Z" fill="#528452"/>
+    <path d="M-13 12 6-6" stroke="#fffef6" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <text x="512" y="495" class="title purple" style="font-size:26px">Treenit</text>
+  <text x="512" y="530" class="file purple">TrainingScreen.js</text>
+  <g transform="translate(841 505) rotate(-28)">
+    <rect x="-37" y="-5" width="74" height="10" rx="4" fill="#302955"/>
+    <rect x="-27" y="-24" width="12" height="48" rx="4" fill="#5a54aa"/>
+    <rect x="15" y="-24" width="12" height="48" rx="4" fill="#5a54aa"/>
+    <rect x="-35" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
+    <rect x="28" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
+  </g>
+  <text x="76" y="595" class="file">SectionLayout.js</text>
+  <text x="316" y="595">Ruokavalion ja treenien yhteinen sivupohja</text>
+
+  <!-- Language and storage remain independent of the selected page. -->
+  <text x="38" y="657" style="font-size:17px;font-weight:700;letter-spacing:1.6px;fill:#436658">KAIKILLE SIVUILLE YHTEISET</text>
+  <path d="M354 651h570" stroke="#c8d6ca" stroke-width="1.5"/>
+  <text x="64" y="700" class="file">src/i18n/</text>
+  <text x="64" y="731">FI- ja EN-tekstit sekä kielen vaihto</text>
+  <path d="M468 680v61" stroke="#c8d6ca" stroke-width="1.5"/>
+  <text x="498" y="700" class="file">src/storage/</text>
+  <text x="498" y="731">Kielivalinnan tallennus ja lukeminen</text>
+</svg>

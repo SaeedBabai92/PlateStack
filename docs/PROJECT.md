@@ -1,5 +1,7 @@
 # PlateStack project guide
 
+[Projektikartta ja tiedostojen tehtävät](RAKENNE.md)
+
 ## What needs to work
 
 Someone at the gym should be able to open PlateStack with their laptop off
