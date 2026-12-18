@@ -9,7 +9,8 @@ import { portionQuery } from '../portionQuery';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
-import { readDays, readFavorites, writeFavorites } from '../storage/diary';
+import { readDays, readFavorites, readProducts, writeFavorites } from '../storage/diary';
+import { productKey } from '../products';
 import { colors } from '../theme';
 import { Icon } from './MealList';
 
@@ -19,15 +20,16 @@ function ResultDetails({ food, request, t, language }) {
   const portion = searchPortion(food, request);
   const format = value => value.toLocaleString(language, { maximumFractionDigits: 1 });
   const { kcal, protein } = portion?.total ?? food.per100g;
+  const missing = (request.unit || request.grams) && !portion;
   return (
     <>
       <Text style={styles.detail}>
-        {t[food.preparation]} · {portion ? servingLabel(portion, t, language) : '100 g'}
+        {t[food.preparation]} · {portion ? servingLabel(portion, t, language) : food.basis === 'ml' ? t.perVolume : t.perWeight}
       </Text>
       <Text style={styles.detail}>
         <Text style={styles.energy}>{format(kcal)} kcal</Text> · {t.protein} {format(protein)} g
       </Text>
-      {!!request.unit && !portion && <Text style={styles.detail}>{t.weightNeeded}</Text>}
+      {!!missing && <Text style={styles.detail}>{food.basis === 'ml' ? t.volumeNeeded : t.weightNeeded}</Text>}
     </>
   );
 }
@@ -42,6 +44,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const [ids, setIds] = useState(null);
   const [{ products, recent }, setHistory] = useState({ products: [], recent: [] });
   const [historyFailed, setHistoryFailed] = useState(false);
+  const [library, setLibrary] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [limit, setLimit] = useState(pageSize);
@@ -51,17 +54,22 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
   const { results, approximate } = useMemo(() => {
-    if (!text) return { results: (ids ?? []).map(id => foods.get(id)).filter(Boolean) };
+    if (!text) {
+      const favorites = (ids ?? []).filter(id => !recent.some(entry => entry.fineliId === id));
+      return { results: library ? [] : favorites.map(id => foods.get(id)).filter(Boolean) };
+    }
+    if (/^(?:\d{8}|\d{13})$/.test(text)) return { results: [] };
     const found = findFoods(text, filter);
-    if (unit) {
+    if (unit && request.size !== 'packSize') {
       // Within the same food, show variants with a known weight for the requested unit first.
       const firstName = found.results[0]?.names[0];
       const preferred = food => food.names[0] === firstName && !!defaultWeight(measuresFor(food.id)[unit], request.size);
       found.results.sort((a, b) => Number(preferred(b)) - Number(preferred(a)));
     }
     return found;
-  }, [text, filter, ids, unit, request.size]);
-  const ownFoods = useMemo(() => searchDiaryFoods(products, text, filter), [products, text, filter]);
+  }, [text, filter, ids, unit, request.size, recent, library]);
+  const ownFoods = useMemo(() => library && !text ? products : searchDiaryFoods(products, text, filter),
+    [products, text, filter, library]);
 
   useEffect(() => {
     let active = true;
@@ -73,9 +81,10 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
 
   useEffect(() => {
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
-    // Load recent labels once per search screen, not on each keystroke.
+    // History suggests portions. A separate library keeps products of any age.
     const today = dayKey();
-    readDays(shiftDay(today, -89), today).then(diaryFoods).then(setHistory)
+    Promise.all([readDays(shiftDay(today, -89), today), readProducts()])
+      .then(([days, saved]) => setHistory({ recent: diaryFoods(days).recent, products: saved }))
       .catch(() => setHistoryFailed(true));
     return () => {
       microphone.current?.abort();
@@ -85,7 +94,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
 
   function repeat(entry, name) {
     const food = { ...entry, name, id: entry.fineliId };
-    const amount = entry.serving ?? { grams: entry.grams };
+    const amount = entry.basis === 'ml' ? { unit: 'ml', quantity: entry.grams } : entry.serving ?? { grams: entry.grams };
     choose(food, { text: name, ...amount });
   }
 
@@ -105,6 +114,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   }
 
   function update(query, filter) {
+    setLibrary(false);
     // Typing or clearing a search always takes priority over a late voice result.
     microphone.current?.abort();
     microphone.current = null;
@@ -179,7 +189,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
         <TextInput autoFocus accessibilityLabel={t.searchFood} value={query} placeholder={t.searchHint}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           autoCorrect={false} returnKeyType="search" maxLength={100} placeholderTextColor="#61786D"
-          style={styles.input} onChangeText={(value) => update(value, value.trim() ? filter : 'all')} />
+          style={styles.input} onChangeText={(value) => update(value, value.startsWith(query) ? filter : 'all')} />
         {!!query && (
           <Pressable accessibilityRole="button" accessibilityLabel={t.clear}
             style={styles.square} onPress={() => update('', 'all')}>
@@ -208,35 +218,50 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
       {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
       <ScrollView key={query + ':' + filter} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
         {historyFailed && <Text style={styles.empty}>{t.productsError}</Text>}
-        {!query.trim() && recent.length > 0 && (
+        {!query.trim() && products.length > 0 && (
+          <Pressable accessibilityRole="button" onPress={() => setLibrary(!library)} style={styles.library}>
+            <Text style={styles.bold}>{library ? t.backToRecent : t.myProducts + ' (' + products.length + ')'}</Text>
+            <Icon path={library ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} size={18} />
+          </Pressable>
+        )}
+        {!library && !query.trim() && recent.length > 0 && (
           <View style={styles.recent}>
             <Text style={styles.bold}>{t.recentFoods}</Text>
             {recent.map(entry => {
               const name = foods.get(entry.fineliId)?.[language] ?? entry.name;
               const amount = servingLabel(entry, t, language);
               return (
-                <Pressable key={entry.fineliId ?? name + ':' + entry.preparation} accessibilityRole="button"
+                <View key={entry.fineliId ?? productKey(entry)} style={styles.historyRow}>
+                <Pressable accessibilityRole="button"
                   accessibilityLabel={t.repeatFood + ' · ' + name + ' · ' + amount + ' · ' + t[entry.preparation]}
                   style={styles.recentItem} onPress={() => repeat(entry, name)}>
                   <Text style={styles.bold}>{name}</Text>
                   <Text style={styles.detail}>{amount} · {t[entry.preparation]}</Text>
                 </Pressable>
+                {ids?.includes(entry.fineliId) && (
+                  <Pressable accessibilityRole="button" disabled={busy} style={styles.square}
+                    accessibilityLabel={t.favoriteRemove + ' · ' + name} onPress={() => toggle(entry.fineliId)}>
+                    <Text style={styles.star}>★</Text>
+                  </Pressable>
+                )}
+                </View>
               );
             })}
           </View>
         )}
-        {!text && <Text style={styles.bold}>{t.favorites}</Text>}
+        {!text && !library && (results.length > 0 || !ids?.length) && <Text style={styles.bold}>{t.favorites}</Text>}
         {ownFoods.length > 0 && <Text style={styles.bold}>{t.myProducts}</Text>}
         {ownFoods.slice(0, limit).map(food => (
-          <Pressable key={food.name + ':' + food.preparation} accessibilityRole="button"
+          <Pressable key={productKey(food)} accessibilityRole="button"
             style={styles.result} onPress={() => choose(food, request)}>
-            <Text style={styles.bold}>{food.name}</Text>
+            <Text style={styles.bold}>{food.name}{food.recipe ? ' · ' + t.recipe : ''}</Text>
+            {food.barcode && <Text style={styles.detail}>EAN {food.barcode}</Text>}
             <ResultDetails food={food} request={request} t={t} language={language} />
           </Pressable>
         ))}
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {!ownFoods.length && !results.length && (text || ids) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
+        {!ownFoods.length && !results.length && (text || ids?.length === 0) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
         {results.slice(0, limit).map((food) => {
           const selected = ids?.includes(food.id);
           const name = food[language];
@@ -286,7 +311,11 @@ const styles = StyleSheet.create({
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   list: { flexShrink: 1, maxHeight: 400 },
   recent: { gap: 5, marginBottom: 15 },
-  recentItem: { backgroundColor: '#EFF3EC', padding: 10, borderRadius: 12, gap: 3 },
+  historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EFF3EC', borderRadius: 12 },
+  star: { fontSize: 23, color: '#925900' },
+  library: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10,
+    minHeight: 46, borderRadius: 12, backgroundColor: '#E1F1D1', marginBottom: 8 },
+  recentItem: { flex: 1, padding: 10, gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: colors.divider },
   result: { flexGrow: 1, flexShrink: 1, gap: 2, paddingVertical: 10 },
   energy: { color: colors.primary, fontWeight: '700' },

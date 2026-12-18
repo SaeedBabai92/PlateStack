@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { colors, layout, typography } from '../theme';
-import { Plate } from '../components/Illustrations';
 import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
 import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
 import { nutritionTotal } from '../nutrition';
@@ -65,7 +64,7 @@ export default function NutritionScreen({ t, language, onBack }) {
   }
 
   // Show the new values only after the device confirms the write.
-  async function save(value, addNext) {
+  async function save(value, addNext, productToRemember) {
     if (editor.type === 'goals') {
       await writeGoals(value);
       setData({ ...data, goals: value });
@@ -74,7 +73,7 @@ export default function NutritionScreen({ t, language, onBack }) {
       if (editor.index === undefined) entries.push(value);
       else if (value === null) entries.splice(editor.index, 1);
       else entries[editor.index] = value;
-      await writeDay(day, validateDay(entries), data.entries);
+      await writeDay(day, validateDay(entries), data.entries, productToRemember);
       setData({ ...data, entries });
       if (addNext) {
         setEditor({ meal: value.meal });
@@ -163,16 +162,7 @@ export default function NutritionScreen({ t, language, onBack }) {
             <View style={[styles.left, wide && styles.column]}>
               <DailyProgress total={nutritionTotal(data.entries)} goals={data.goals} t={t} language={language}
                 onEditGoals={() => setEditor({ type: 'goals' })} />
-              {wide && (data.entries.length === 0 ? (
-                <Pressable accessibilityRole="button" style={styles.first} onPress={() => setEditor({ meal: 'lunch' })}>
-                  <View style={styles.art}><Plate /></View>
-                  <View style={styles.copy}>
-                    <Text style={styles.bold}>{t.searchFood}</Text>
-                    <Text style={styles.note}>{t.searchHint}</Text>
-                  </View>
-                  <Icon path="m9 6 6 6-6 6" size={18} />
-                </Pressable>
-              ) : shortcuts)}
+              {wide && shortcuts}
             </View>
             <View style={wide && styles.column}>
               <MealList key={day} t={t} language={language} entries={entries} open={setEditor} />
@@ -181,7 +171,7 @@ export default function NutritionScreen({ t, language, onBack }) {
           </View>
           <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
           {editor && (
-            <DiaryForm key={data.entries.length} t={t} language={language} editor={editor} goals={data.goals}
+            <DiaryForm key={data.entries.length} t={t} language={language} editor={editor} goals={data.goals} entries={data.entries}
               date={shownDate} close={closeEditor} save={save} />
           )}
         </>
@@ -210,8 +200,6 @@ const styles = StyleSheet.create({
   wide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
   column: { flex: 1, minWidth: 0 },
   left: { gap: layout.gap },
-  first: { backgroundColor: '#EAF3DF', padding: 14, gap: 10, borderRadius: 20, flexDirection: 'row', alignItems: 'center' },
-  art: { width: 64, height: 56 },
   copy: { gap: 6, flexShrink: 1 },
   note: { color: colors.mutedText, fontSize: 14, lineHeight: 20 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
