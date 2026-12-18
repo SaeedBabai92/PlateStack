@@ -31,6 +31,22 @@ async function transaction(mode, action) {
   }
 }
 
+export async function readDays(from, to) {
+  // Read keys and values together so a concurrent edit can't shift the dates.
+  const range = IDBKeyRange.bound(`day:${from}`, `day:${to}`);
+  let keys;
+  const values = await transaction('readonly', (store) => {
+    keys = store.getAllKeys(range);
+    return store.getAll(range);
+  });
+  const days = {};
+  values.forEach((entries, index) => {
+    if (!Array.isArray(entries)) throw new Error('Invalid saved day');
+    if (entries.length) days[keys.result[index].slice(4)] = entries;
+  });
+  return days;
+}
+
 export async function readDay(date) {
   const entries = await transaction('readonly', (store) => store.get(`day:${date}`));
   if (entries === undefined) return [];

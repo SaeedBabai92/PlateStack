@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import * as web from '../src/storage/diary.web.js';
 import { createSqlDiary } from '../src/storage/diarySql.js';
 
@@ -15,6 +15,7 @@ const goals = { kcal: 2150, protein: 135, carbs: 245, fat: 70 };
 
 function browser() {
   globalThis.indexedDB = new IDBFactory();
+  globalThis.IDBKeyRange = IDBKeyRange;
   return web;
 }
 
@@ -25,12 +26,27 @@ function sqlite(t) {
   const diary = createSqlDiary(() => ({
     execAsync: (sql) => db.exec(sql),
     getFirstAsync: (sql, ...args) => db.prepare(sql).get(...args),
+    getAllAsync: (sql, ...args) => db.prepare(sql).all(...args),
     runAsync: (sql, ...args) => db.prepare(sql).run(...args),
   }));
   return { db, diary };
 }
 
 for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).diary]]) {
+  test(`${name} reads both ends of a date range and skips cleared days`, async (t) => {
+    const store = open(t);
+    await store.writeGoals(goals);
+    await store.writeDay('2025-12-30', [entry]);
+    await store.writeDay('2025-12-31', [entry]);
+    await store.writeDay('2026-01-01', []);
+    await store.writeDay('2026-01-02', [entry, entry]);
+    await store.writeDay('2026-01-03', [entry]);
+    assert.deepEqual(await store.readDays('2025-12-31', '2026-01-02'), {
+      '2025-12-31': [entry], '2026-01-02': [entry, entry],
+    });
+    assert.deepEqual(await store.readDays('2026-01-01', '2026-01-01'), {});
+  });
+
   test(`${name} saves favorite food IDs independently of days and goals`, async (t) => {
     const store = open(t);
     assert.deepEqual(await store.readFavorites(), []);

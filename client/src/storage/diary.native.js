@@ -2,6 +2,6 @@
 import { openDatabaseAsync } from 'expo-sqlite';
 import { createSqlDiary } from './diarySql';
 
-export const { readDay, writeDay, readGoals, writeGoals, readFavorites, writeFavorites } = createSqlDiary(
+export const { readDay, readDays, writeDay, readGoals, writeGoals, readFavorites, writeFavorites } = createSqlDiary(
   () => openDatabaseAsync('platestack.db')
 );

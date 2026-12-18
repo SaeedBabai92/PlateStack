@@ -66,6 +66,21 @@ export function createSqlDiary(openDatabase) {
       await readFavorites();
       await write('favorites', next);
     },
+    async readDays(from, to) {
+      // ISO date keys sort in calendar order, including across years.
+      const db = await database();
+      const rows = await db.getAllAsync(
+        'SELECT name, value FROM diary WHERE name BETWEEN ? AND ? ORDER BY name',
+        `day:${from}`, `day:${to}`
+      );
+      const days = {};
+      for (const row of rows) {
+        const entries = JSON.parse(row.value);
+        if (!Array.isArray(entries)) throw new Error('Invalid saved day');
+        if (entries.length) days[row.name.slice(4)] = entries;
+      }
+      return days;
+    },
     async readDay(date) {
       const entries = await read(`day:${date}`);
       if (entries === undefined) return [];
