@@ -25,7 +25,7 @@ test('each preparation points to an existing food with a matching state and two 
       assert.equal(match.preparation, ['raw', 'dry'].includes(label) ? 'raw' : 'cooked', String(id));
     }
   }
-  assert.ok(groups.size >= 20);
+  assert.equal(groups.size, 33);
   assert.equal(preparationChoices(11049), undefined);
   assert.equal(preparationChoices(undefined), undefined);
 });
@@ -76,4 +76,21 @@ test('last match only changes ranking inside the same group and never overrides 
   assert.equal(result('dry pasta'), 117);
   assert.equal(result('xyzxyz'), undefined);
   assert.equal(result('kana koipi-reisi kypsä'), 30795);
+});
+
+test('10% beef and skinless chicken use independent Fineli rows at the same weighed amount', () => {
+  for (const [id, label, cookedId, rawKcal, cookedKcal, cookedProtein] of [
+    [60238, 'friedNoFat', 60239, 334, 472, 53.8],
+    [11565, 'friedNoFatUnsalted', 60157, 218, 252, 54.4],
+  ]) {
+    const group = preparationChoices(id);
+    assert.equal(group[label], cookedId);
+    const raw = changePreparation({ meal: 'lunch', grams: '200' }, foods.get(id), 'fi');
+    const cooked = changePreparation(raw, foods.get(cookedId), 'fi');
+    assert.equal(nutritionTotal([parseEntry(raw)]).kcal, rawKcal);
+    const total = nutritionTotal([parseEntry(cooked)]);
+    assert.equal(total.kcal, cookedKcal);
+    assert.equal(total.protein, cookedProtein);
+    assert.equal(cooked.grams, raw.grams);
+  }
 });
