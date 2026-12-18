@@ -4,7 +4,8 @@ import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from
 
 import { colors, layout, typography } from '../theme';
 import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
-import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
+import { readDay, readGoals, readProducts, writeDay, writeGoals } from '../storage/diary';
+import { updatedRecipe } from '../products';
 import { nutritionTotal } from '../nutrition';
 import { entryName, recentFoods } from '../foodSearch';
 import { servingLabel } from '../servings';
@@ -15,6 +16,11 @@ import DiaryCalendar from './DiaryCalendar';
 import DiaryTrends from './DiaryTrends';
 import BackupPanel from './BackupPanel';
 import RecipePanel from './RecipePanel';
+
+const recipeLabels = {
+  fi: { previous: 'Aiempi kirjaus', current: 'Päivitetty resepti' },
+  en: { previous: 'Previous entry', current: 'Updated recipe' },
+};
 
 export default function NutritionScreen({ t, language, onBack }) {
   const { width, fontScale } = useWindowDimensions();
@@ -31,6 +37,19 @@ export default function NutritionScreen({ t, language, onBack }) {
   const [undoBusy, setUndoBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [restored, setRestored] = useState(false);
+  const [recipes, setRecipes] = useState([]);
+
+  // The recipe editor can update a batch without writing a new meal.
+  useEffect(() => {
+    if (panel || !data?.entries.some(entry => entry.recipe)) return;
+    let active = true;
+    readProducts().then(products => {
+      if (active) setRecipes(products.filter(item => item.recipe));
+    }).catch(() => {
+      if (active) setRecipes(null);
+    });
+    return () => { active = false; };
+  }, [data?.entries, panel]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -127,16 +146,27 @@ export default function NutritionScreen({ t, language, onBack }) {
     { day: 'numeric', month: 'short', year: 'numeric' });
   const label = current ? t.today : day === shiftDay(today, -1) ? t.yesterday : '';
   const shownDate = label ? label + ' · ' + date : date;
+  function shortcut(entry, i, version) {
+    const kcal = version && nutritionTotal([entry]).kcal.toLocaleString(language, { maximumFractionDigits: 1 });
+    const detail = version ? ' · ' + recipeLabels[language][version] + ' · ' + kcal + ' kcal' : '';
+    return (
+      <Pressable key={i} style={styles.pill} onPress={() => setEditor({ entry })}
+        accessibilityRole="button" accessibilityLabel={t.repeat + ' · ' + entry.name + ' · ' + t[entry.preparation] + detail}>
+        <Text style={styles.note}>+ {entry.name} · {servingLabel(entry, t, language)}{detail}</Text>
+      </Pressable>
+    );
+  }
+
   const shortcuts = entries?.length > 0 && (
     <View style={styles.copy}>
       <Text style={styles.bold}>{t.repeat}</Text>
+      {recipes === null && <Text style={styles.note}>{t.productsError}</Text>}
       <View style={styles.pills}>
-        {recentFoods(entries, 4).map((entry, i) => (
-          <Pressable key={i} style={styles.pill} onPress={() => setEditor({ entry })}
-            accessibilityRole="button" accessibilityLabel={t.repeat + ' · ' + entry.name + ' · ' + t[entry.preparation]}>
-            <Text style={styles.note}>+ {entry.name} · {servingLabel(entry, t, language)}</Text>
-          </Pressable>
-        ))}
+        {recentFoods(entries, 4).map((entry, i) => {
+          const updated = updatedRecipe(entry, recipes ?? []);
+          if (!updated) return shortcut(entry, i);
+          return [shortcut(entry, i, 'previous'), shortcut(updated, i + '-updated', 'current')];
+        })}
       </View>
     </View>
   );
