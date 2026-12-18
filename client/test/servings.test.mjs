@@ -5,7 +5,7 @@ import { diaryFoods, findFoods, recentFoods } from '../src/foodSearch.js';
 import { messages } from '../src/i18n/messages.js';
 import { nutritionTotal } from '../src/nutrition.js';
 import { portionQuery } from '../src/portionQuery.js';
-import { exactQuantity, foodAmount, measuresFor, servingLabel, servingGrams } from '../src/servings.js';
+import { exactQuantity, foodAmount, measuresFor, searchPortion, servingLabel, servingGrams } from '../src/servings.js';
 
 // Follow the same path as the search box and meal form.
 function log(text) {
@@ -73,6 +73,18 @@ test('use the requested size or leave its weight blank when the food lacks this 
   const large = portionQuery('2 isoa kananmunaa');
   assert.equal(foodAmount({ id: 8513 }, large).serving.unitGrams, '');
   assert.equal(log('2 isoa keitettyä kananmunaa'), null);
+});
+
+test('search previews match the saved portion and never guess a missing weight', () => {
+  const egg = findFoods('keitetty muna').results[0];
+  const query = portionQuery('2 kananmunaa keitettynä');
+  const preview = searchPortion(egg, query);
+  assert.equal(preview.grams, 110);
+  assert.deepEqual(preview.total, nutritionTotal([log('2 kananmunaa keitettynä')]));
+  assert.equal(searchPortion(egg, portionQuery('100 g kananmunaa')).total.kcal, egg.per100g.kcal);
+  assert.equal(searchPortion(egg, portionQuery('2 isoa kananmunaa')), null);
+  assert.equal(searchPortion(egg, portionQuery('kananmuna')), null);
+  assert.equal(searchPortion(egg, portionQuery('9999999999999999 g kananmunaa')), null);
 });
 
 test('switches between household units never turn several units into one', () => {

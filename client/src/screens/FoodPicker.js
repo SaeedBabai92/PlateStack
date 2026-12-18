@@ -1,12 +1,12 @@
 // Show saved favorites until the user starts a search.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { dayKey, shiftDay } from '../diary';
 import { diaryFoods, findFoods, foods, searchDiaryFoods } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
-import { defaultWeight, measuresFor, servingLabel } from '../servings';
+import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
 import { readDays, readFavorites, writeFavorites } from '../storage/diary';
@@ -15,7 +15,25 @@ import { Icon } from './MealList';
 
 const pageSize = 20;
 
+function ResultDetails({ food, request, t, language }) {
+  const portion = searchPortion(food, request);
+  const format = value => value.toLocaleString(language, { maximumFractionDigits: 1 });
+  const { kcal, protein } = portion?.total ?? food.per100g;
+  return (
+    <>
+      <Text style={styles.detail}>
+        {t[food.preparation]} · {portion ? servingLabel(portion, t, language) : '100 g'}
+      </Text>
+      <Text style={styles.detail}>
+        <Text style={styles.energy}>{format(kcal)} kcal</Text> · {t.protein} {format(protein)} g
+      </Text>
+      {!!request.unit && !portion && <Text style={styles.detail}>{t.weightNeeded}</Text>}
+    </>
+  );
+}
+
 export default function FoodPicker({ t, language, search, setSearch, choose }) {
+  const compact = useWindowDimensions().height < 570;
   const { query, filter } = search;
   const request = useMemo(() => portionQuery(query), [query]);
   const { text, unit } = request;
@@ -138,8 +156,14 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
     }
   }
 
+  const source = (
+    <Text style={styles.source}>{t.foodSource}{' '}
+      <Text accessibilityRole="link" style={styles.link}
+        onPress={() => Linking.openURL('https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</Text>
+    </Text>
+  );
   return (
-    <View style={styles.picker}>
+    <View style={[styles.picker, compact && styles.compact]}>
       <View style={[styles.search, focused && styles.focused]}>
         {!query && <Icon path="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6" />}
         <TextInput autoFocus accessibilityLabel={t.searchFood} value={query} placeholder={t.searchHint}
@@ -172,7 +196,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
         </View>
       ) : null}
       {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
-      <ScrollView key={text + ':' + filter} keyboardShouldPersistTaps="handled" style={styles.list}>
+      <ScrollView key={query + ':' + filter} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
         {historyFailed && <Text style={styles.empty}>{t.productsError}</Text>}
         {!query.trim() && recent.length > 0 && (
           <View style={styles.recent}>
@@ -197,7 +221,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
           <Pressable key={food.name + ':' + food.preparation} accessibilityRole="button"
             style={styles.result} onPress={() => choose(food, request)}>
             <Text style={styles.bold}>{food.name}</Text>
-            <Text style={styles.detail}>{t[food.preparation]} · {Math.round(food.per100g.kcal)} kcal / 100 g</Text>
+            <ResultDetails food={food} request={request} t={t} language={language} />
           </Pressable>
         ))}
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
@@ -205,16 +229,13 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
         {!ownFoods.length && !results.length && (text || ids) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
         {results.slice(0, limit).map((food) => {
           const selected = ids?.includes(food.id);
-          const { kcal, protein } = food.per100g;
           const name = food[language];
-          const unitWeight = unit && defaultWeight(measuresFor(food.id)[unit], request.size);
           return (
             <View key={food.id} style={styles.row}>
               <Pressable accessibilityRole="button" onPress={() => choose(food, request)}
                 style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
                 <Text style={styles.bold}>{name}</Text>
-                <Text style={styles.detail}>{t[food.preparation]} · {Math.round(kcal)} kcal · {t.protein} {protein.toLocaleString(language)} g / 100 g</Text>
-                {!!unitWeight && <Text style={styles.detail}>1 {t[unit].toLowerCase()} ≈ {unitWeight.toLocaleString(language)} g</Text>}
+                <ResultDetails food={food} request={request} t={t} language={language} />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }}
                 accessibilityLabel={(selected ? t.favoriteRemove : t.favoriteAdd) + ' · ' + name}
@@ -233,21 +254,20 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
             <Text style={styles.bold}>{t.moreFoods}</Text>
           </Pressable>
         )}
+        {compact && source}
       </ScrollView>
       <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, request)}>
         <Icon path="M5 12h14M12 5v14" size={18} />
         <Text style={styles.bold}>{t.enterManual}</Text>
       </Pressable>
-      <Text style={styles.source}>{t.foodSource}{' '}
-        <Text accessibilityRole="link" style={styles.link}
-          onPress={() => Linking.openURL('https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</Text>
-      </Text>
+      {!compact && source}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   picker: { flexShrink: 1, paddingHorizontal: 19, paddingTop: 6, paddingBottom: 15, gap: 10 },
+  compact: { gap: 6, paddingBottom: 10, paddingTop: 0, paddingHorizontal: 14 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#F6F9F3', borderWidth: 1, borderColor: '#A8C4B5', borderRadius: 16, paddingLeft: 11 },
   focused: { borderColor: colors.primary, backgroundColor: '#FFF' },
   input: { ...Platform.select({ web: { outlineStyle: 'none' } }), flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, color: colors.primary },
@@ -260,7 +280,8 @@ const styles = StyleSheet.create({
   recent: { gap: 5, marginBottom: 15 },
   recentItem: { backgroundColor: '#EFF3EC', padding: 10, borderRadius: 12, gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: colors.divider },
-  result: { flex: 1, gap: 4, paddingVertical: 13 },
+  result: { flexGrow: 1, flexShrink: 1, gap: 2, paddingVertical: 10 },
+  energy: { color: colors.primary, fontWeight: '700' },
   pressed: { opacity: 0.6 },
   detail: { color: '#466054', fontSize: 13, lineHeight: 18 },
   empty: { fontSize: 15, color: colors.mutedText, lineHeight: 22, paddingVertical: 5 },

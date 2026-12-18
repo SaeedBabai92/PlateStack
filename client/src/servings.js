@@ -1,5 +1,6 @@
 // Fineli gives each food its own weights. A piece and a serving can differ.
 import weights from './portions.json' with { type: 'json' };
+import { nutritionTotal } from './nutrition.js';
 
 const units = ['piece', 'portion', 'dl', 'ml', 'tbsp', 'tsp'];
 const sizes = ['small', 'medium', 'large'];
@@ -56,6 +57,21 @@ export function foodAmount(food, query, previous = {}) {
     return { grams: '', serving: { unit: 'piece', quantity: 1, unitGrams: piece } };
   }
   return { grams: previous.grams ?? '' };
+}
+
+// Only show totals for the amount the user actually asked for.
+export function searchPortion(food, query) {
+  if (!query.grams && !query.unit) return null;
+  const amount = foodAmount(food, query);
+  if (amount.serving) amount.grams = servingGrams(amount.serving);
+  if (!(amount.grams > 0)) return null;
+  try {
+    const total = nutritionTotal([{ grams: amount.grams, per100g: food.per100g }]);
+    return { ...amount, total };
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
 }
 
 // Never silently change the weight just to fit two decimal places.
