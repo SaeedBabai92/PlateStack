@@ -46,11 +46,13 @@ export function parseEntry(form) {
   const entry = { name, meal, preparation, grams: number(form.grams), per100g: readNutrients(form) };
   if (form.basis === 'ml') entry.basis = 'ml';
   if (form.barcode) entry.barcode = form.barcode;
+  if (form.recipe) entry.recipe = form.recipe;
   if (!validLabel(entry) || (entry.basis === 'ml' && form.serving)) return null;
   if (form.serving) {
     const { unit, quantity, unitGrams } = form.serving;
     entry.serving = { unit, quantity: number(quantity), unitGrams: number(unitGrams) };
     entry.grams = servingGrams(entry.serving);
+    if (!(entry.grams > 0)) return null;
   }
   if (form.fineliId !== undefined) {
     if (!Number.isSafeInteger(form.fineliId) || form.fineliId <= 0) return null;
@@ -58,7 +60,7 @@ export function parseEntry(form) {
     if (entry.basis || entry.barcode) return null;
   }
   try {
-    nutritionTotal([entry]);
+    validateDay([entry]);
     return entry;
   } catch (error) {
     if (error instanceof RangeError) return null;
@@ -74,11 +76,35 @@ function validLabel(entry) {
   return entry?.barcode === undefined || (!entry.fineliId && validBarcode(entry.barcode));
 }
 
+// Only the finished weight determines the fraction of a batch in one portion.
+// Keep the original ingredient rows so the recipe can be used again.
+export function recipeValues(recipe) {
+  const { yieldGrams, ingredients } = recipe ?? {};
+  if (!(yieldGrams > 0) || !Number.isSafeInteger(Math.round(yieldGrams * 100)) ||
+      Math.round(yieldGrams * 100) / 100 !== yieldGrams ||
+      !Array.isArray(ingredients) || !ingredients.length || ingredients.some(item => item?.recipe !== undefined)) {
+    throw new RangeError('Invalid recipe');
+  }
+  const totals = nutritionTotal(validateDay(ingredients));
+  const per100g = {};
+  for (const key of nutrients) per100g[key] = Math.round(totals[key] * 10000 / yieldGrams) / 100;
+  if (per100g.protein + per100g.carbs + per100g.fat > 101.5) throw new RangeError('Check finished weight');
+  nutritionTotal([{ grams: 100, per100g }]);
+  return per100g;
+}
+
 // A bad read must never let a new entry overwrite an existing day.
 export function validateDay(entries) {
   if (!Array.isArray(entries)) throw new Error('Invalid day');
   for (const entry of entries) {
-    if (!validLabel(entry)) throw new Error('Invalid food label');
+    if (!validLabel(entry)) throw new RangeError('Invalid food label');
+    if (entry?.recipe !== undefined) {
+      const expected = recipeValues(entry.recipe);
+      if (entry.fineliId || entry.basis === 'ml' || entry.barcode ||
+          nutrients.some(key => entry.per100g?.[key] !== expected[key])) {
+        throw new RangeError('Inconsistent recipe');
+      }
+    }
     if (entry?.serving !== undefined && (!entry.serving || servingGrams(entry.serving) !== entry.grams)) {
       throw new Error('Invalid serving');
     }
