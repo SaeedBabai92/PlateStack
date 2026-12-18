@@ -3,10 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { findFoods, foods, readQuery } from '../foodSearch';
+import { dayKey, shiftDay } from '../diary';
+import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods } from '../foodSearch';
 import { listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
-import { readFavorites, writeFavorites } from '../storage/diary';
+import { readDays, readFavorites, writeFavorites } from '../storage/diary';
 import { colors } from '../theme';
 import { Icon } from './MealList';
 
@@ -17,6 +18,8 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const { text, grams } = readQuery(query);
   const [focused, setFocused] = useState(false);
   const [ids, setIds] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [limit, setLimit] = useState(pageSize);
@@ -26,9 +29,14 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const { results, approximate } = useMemo(() => text
     ? findFoods(text, filter)
     : { results: (ids ?? []).map((id) => foods.get(id)).filter(Boolean) }, [text, filter, ids]);
+  const ownFoods = useMemo(() => searchDiaryFoods(products, text, filter), [products, text, filter]);
 
   useEffect(() => {
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
+    // Load recent labels once per search screen, not on each keystroke.
+    const today = dayKey();
+    readDays(shiftDay(today, -89), today).then(diaryFoods).then(setProducts)
+      .catch(() => setHistoryFailed(true));
     return () => {
       microphone.current?.abort();
       microphone.current = null;
@@ -133,8 +141,18 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
       ) : <Text style={styles.bold}>{t.favorites}</Text>}
       {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
       <ScrollView key={text + ':' + filter} keyboardShouldPersistTaps="handled" style={styles.list}>
+        {historyFailed && !!text && <Text style={styles.empty}>{t.productsError}</Text>}
+        {ownFoods.length > 0 && <Text style={styles.bold}>{t.myProducts}</Text>}
+        {ownFoods.slice(0, limit).map(food => (
+          <Pressable key={food.name + ':' + food.preparation} accessibilityRole="button"
+            style={styles.result} onPress={() => choose(food, grams, text)}>
+            <Text style={styles.bold}>{food.name}</Text>
+            <Text style={styles.detail}>{t[food.preparation]} · {Math.round(food.per100g.kcal)} kcal / 100 g</Text>
+          </Pressable>
+        ))}
+        {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {!results.length && (text || ids) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
+        {!ownFoods.length && !results.length && (text || ids) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
         {results.slice(0, limit).map((food) => {
           const selected = ids?.includes(food.id);
           const { kcal, protein } = food.per100g;
@@ -158,7 +176,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
             </View>
           );
         })}
-        {results.length > limit && (
+        {(results.length > limit || ownFoods.length > limit) && (
           <Pressable accessibilityRole="button" style={styles.more} onPress={() => setLimit(limit + pageSize)}>
             <Text style={styles.bold}>{t.moreFoods}</Text>
           </Pressable>

@@ -71,7 +71,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   function choose(food, grams, text) {
     // Keep an edited portion when switching foods. A new search weight takes priority.
     const next = {
-      fineliId: food?.id, name: food ? food[language] : text,
+      fineliId: food?.id, name: food?.name ?? food?.[language] ?? text,
       meal: values.meal, preparation: food?.preparation ?? 'asIs',
       grams: grams === '' ? values.grams : decimal(grams),
     };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseEntry, validateDay } from '../src/diary.js';
-import { findFoods, foods, readQuery, searchFoods } from '../src/foodSearch.js';
+import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods, searchFoods } from '../src/foodSearch.js';
 import { nutritionTotal } from '../src/nutrition.js';
 
 test('all 4232 Fineli foods have two names and usable values per 100 g', () => {
@@ -87,6 +87,25 @@ test('one spelling error can be suggested without changing numbers or preparatio
   assert.deepEqual(searchFoods('raaka kanamuna', 'cooked'), []);
   assert.deepEqual(searchFoods('kananmuna keitetty', 'raw'), []);
   assert.equal(searchFoods('jauheliha 10 %', 'raw')[0].id, 33174);
+});
+
+test('a saved label can be found again without copying its old serving or meal', () => {
+  const raw = { name: 'Naudan jauheliha 10 %', preparation: 'raw', grams: 120, meal: 'lunch',
+    per100g: { kcal: 172, protein: 20, carbs: 0, fat: 10 } };
+  const cooked = { ...raw, preparation: 'cooked', per100g: { ...raw.per100g, kcal: 205 } };
+  const products = diaryFoods({
+    '2026-12-18': [raw, cooked, { ...raw, fineliId: 712 }],
+    '2026-12-17': [{ ...raw, per100g: { ...raw.per100g, kcal: 170 } }],
+  });
+  assert.equal(products.length, 2);
+  assert.deepEqual(searchDiaryFoods(products, 'naudan 10%', 'raw'), [
+    { name: raw.name, preparation: 'raw', per100g: raw.per100g },
+  ]);
+  assert.equal(searchDiaryFoods(products, 'kypsä jauheliha', 'all')[0].per100g.kcal, 205);
+  assert.deepEqual(searchDiaryFoods(products, 'naudan 7 %', 'all'), []);
+  assert.deepEqual(searchDiaryFoods(products, 'kypsä jauheliha', 'raw'), []);
+  assert.deepEqual(diaryFoods({ '2026-12-18': [] }), []);
+  assert.throws(() => diaryFoods({ '2026-12-18': [{ ...raw, grams: 0 }] }));
 });
 
 test('only one explicit weight in grams prefills the portion', () => {

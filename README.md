@@ -15,6 +15,9 @@ change your goals and compare daily totals over time. Training is still a placeh
 2. Search for `chicken 200 g` or `kana 200 g`. Pick the exact cut and
    preparation you weighed. A star adds it to the empty search screen.
    For a missing product, enter the values per 100 g from the label.
+   Search by name to reuse a manual entry from the last 90 days. The
+   latest values for that name and preparation appear above Fineli results.
+   Enter the new portion and check the values before saving.
 3. Save, reopen the app and check the same date. Tap the entry to change
    or remove it. Use the date arrows to check another day.
 4. Tap Edit goals on the progress card, enter the new values and save.

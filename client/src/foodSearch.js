@@ -1,5 +1,6 @@
 // Search both names in the local Fineli list, even when the app is offline.
 import rows from './fineli.json' with { type: 'json' };
+import { validateDay } from './diary.js';
 
 function normalize(text) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -162,4 +163,34 @@ export function findFoods(text, filter = 'all') {
 
 export function searchFoods(text, filter) {
   return findFoods(text, filter).results;
+}
+
+// Reuse the product label, never the portion or meal from an earlier day.
+export function diaryFoods(days) {
+  const products = new Map();
+  for (const date of Object.keys(days).sort()) {
+    for (const entry of validateDay(days[date])) {
+      if (entry.fineliId) continue;
+      const { name, preparation, per100g } = entry;
+      const key = name.trim().toLowerCase() + ':' + preparation;
+      // When the label changes, prefer the most recent entry for this preparation.
+      products.delete(key);
+      products.set(key, { name, preparation, per100g });
+    }
+  }
+  return [...products.values()].reverse();
+}
+
+export function searchDiaryFoods(products, text, filter) {
+  const terms = normalize(text).split(' ').filter(Boolean);
+  if (!terms.length) return [];
+  return products.filter(food => {
+    if (filter !== 'all' && food.preparation !== filter) return false;
+    const words = normalize(food.name).split(' ');
+    return terms.every(term => {
+      if (rawTerms.includes(term)) return food.preparation === 'raw';
+      if (cookedTerms.includes(term)) return food.preparation === 'cooked';
+      return words.some(word => word.startsWith(term));
+    });
+  });
 }
