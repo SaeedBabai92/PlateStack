@@ -13,6 +13,7 @@ import MealList, { Icon } from './MealList';
 import DiaryForm from './DiaryForm';
 import DiaryCalendar from './DiaryCalendar';
 import DiaryTrends from './DiaryTrends';
+import BackupPanel from './BackupPanel';
 
 export default function NutritionScreen({ t, language, onBack }) {
   const { width, fontScale } = useWindowDimensions();
@@ -28,6 +29,7 @@ export default function NutritionScreen({ t, language, onBack }) {
   const [undo, setUndo] = useState(null);
   const [undoBusy, setUndoBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -181,6 +183,12 @@ export default function NutritionScreen({ t, language, onBack }) {
       {panel === 'trends' && (
         <DiaryTrends day={day} language={language} t={t} onSelect={selectDay} onClose={() => setPanel(null)} />
       )}
+      {panel === 'backup' && (
+        <BackupPanel language={language} onClose={() => setPanel(null)} onRestored={() => {
+          setRestored(true);
+          selectDay(day);
+        }} />
+      )}
       {failed ? (
         <View style={styles.notice}>
           <Text accessibilityRole="alert" style={styles.note}>{t.diaryReadError}</Text>
@@ -212,13 +220,21 @@ export default function NutritionScreen({ t, language, onBack }) {
             </View>
             {!wide && shortcuts}
           </View>
-          <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
           {editor && (
             <DiaryForm key={data.entries.length} t={t} language={language} editor={editor} goals={data.goals} entries={data.entries}
               date={shownDate} close={closeEditor} save={save} />
           )}
         </>
       )}
+      <View style={styles.top}>
+        <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
+        <Pressable style={styles.back} accessibilityRole="button"
+          onPress={() => { setRestored(false); setPanel('backup'); }}>
+          <Icon path="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" size={18} />
+          <Text style={styles.bold}>{t.backup}</Text>
+        </Pressable>
+      </View>
+      {restored && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.restored}</Text>}
     </View>
   );
 }
