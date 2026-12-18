@@ -66,11 +66,38 @@ test('food names and preparation work in everyday Finnish', () => {
     ['kaurahiutaleet', 153], ['kaurahiutaleita', 153], ['omenaa', 11060],
     ['banaania', 11049], ['keitettyä riisiä', 1379], ['keitettyä makaronia', 1372],
     ['lohta', 817], ['perunoita', 204], ['täysjyvämakaroni', 34713],
-    ['kanafileetä', 7530], ['proteiinijauhe', 34983],
+    ['kanafileetä', 7530], ['proteiinijauhe', 34983], ['oliiviöljyä', 536],
   ];
   for (const [term, id] of examples) assert.equal(searchFoods(term)[0]?.id, id, term);
   assert.ok(searchFoods('maitoa')[0].fi.startsWith('Maito,'));
   assert.equal(searchFoods('maitoa')[0].preparation, 'asIs');
+  assert.ok(searchFoods('kevytmaitoa')[0].fi.startsWith('Maito, kevytmaito'));
+  assert.ok(searchFoods('apples')[0].fi.startsWith('Omena,'));
+  assert.equal(searchFoods('bananas')[0].id, 11049);
+});
+
+test('Finnish inflections work for bread, milk and egg parts', () => {
+  for (const [query, name] of [
+    ['ruista', 'ruis'], ['leipää', 'leipä'], ['ruisleipää', 'ruisleipä'], ['rasvatonta maitoa', 'maito rasvaton'],
+    ['valkuaista', 'valkuainen'], ['valkuaisten', 'valkuainen'], ['keltuaisia', 'keltuainen'],
+  ]) {
+    const { results, approximate } = findFoods(query);
+    assert.ok(results.length && !approximate, query);
+    assert.equal(results[0].id, searchFoods(name)[0].id, query);
+  }
+});
+
+test('beef mince does not match mixed meats, pizza or gravy', () => {
+  for (const query of ['naudan jauheliha', 'nauta jauheliha', 'naudanjauhelihaa', 'jauheliha nauta']) {
+    assert.equal(searchFoods(query + ' 7%')[0]?.id, 712, query);
+    assert.deepEqual(searchFoods(query + ' 10%'), [], query);
+    assert.deepEqual(searchFoods(query + ' 7% kypsä'), [], query);
+    assert.ok(searchFoods(query).every(food => food.fi.startsWith('Jauheliha, naudan')), query);
+  }
+  assert.equal(searchFoods('sika-nauta jauheliha 10 %', 'raw')[0]?.id, 33174);
+  assert.equal(searchFoods('broilerin jauheliha', 'raw')[0]?.id, 28930);
+  assert.equal(searchFoods('lampaan jauheliha', 'raw')[0]?.id, 28929);
+  assert.ok(searchFoods('jauhelihakastike').length);
 });
 
 test('one spelling error can be suggested without changing numbers or preparation', () => {
@@ -98,6 +125,11 @@ test('a saved label can be found again without copying its old serving or meal',
     '2026-12-17': [{ ...raw, per100g: { ...raw.per100g, kcal: 170 } }],
   });
   assert.equal(products.length, 2);
+  for (const query of ['naudan jauhelihaa 10 %', 'naudanjauheliha', 'nauta jauheliha']) {
+    const matches = searchDiaryFoods([...products, { name: 'Sika-nauta jauheliha', preparation: 'raw' },
+      { name: 'Naudan jauhelihakastike', preparation: 'raw' }], query, 'raw');
+    assert.deepEqual(matches.map(food => food.name), [raw.name], query);
+  }
   assert.deepEqual(searchDiaryFoods(products, 'naudan 10%', 'raw'), [
     { name: raw.name, preparation: 'raw', per100g: raw.per100g },
   ]);

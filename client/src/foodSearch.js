@@ -45,13 +45,22 @@ alias('banaani', 'banaania banaanit banaaneja');
 alias('kaurahiutale', 'kaurahiutaleet kaurahiutaleita kaurahiutaletta');
 alias('proteiinijauhe', 'proteiinijauhetta proteiinijauheet');
 alias('kaurapuuro', 'kaurapuuroa');
-alias('maito', 'maitoa');
+alias('maito', 'maitoa maidon');
+alias('kevytmaito', 'kevytmaitoa');
+alias('oliivioljy', 'oliiviöljyä');
+alias('apple', 'apples');
+alias('banana', 'bananas');
+alias('potato', 'potatoes');
+alias('rasvaton', 'rasvatonta rasvattoman');
+alias('ruis', 'ruista rukiin');
+alias('leipa', 'leipää leivän leivät leipiä');
+alias('ruisleipa', 'ruisleipää ruisleivän ruisleivät ruisleipiä');
 alias('rahka', 'rahkaa');
 alias('raejuusto', 'raejuustoa');
 alias('kananmuna', 'kanamuna kanamunaa kanamunat kanamunia kananmunaa kananmunat kananmunia');
 alias('muna', 'munaa munat munia');
-alias('valkuainen', 'valkuaista valkuaiset valkuaisia munanvalkuainen kananmunanvalkuainen');
-alias('keltuainen', 'keltuaista keltuaiset munankeltuainen kananmunankeltuainen');
+alias('valkuainen', 'valkuaista valkuaisen valkuaiset valkuaisia valkuaisten munanvalkuainen kananmunanvalkuainen');
+alias('keltuainen', 'keltuaista keltuaisen keltuaiset keltuaisia keltuaisten munankeltuainen kananmunankeltuainen');
 alias('munakas', 'omeletti munakasta');
 alias('egg', 'eggs');
 alias('keitetty', 'keitettyä keitettynä keitetyt');
@@ -59,14 +68,24 @@ alias('paistettu', 'paistettua paistettuna paistetut');
 const rawTerms = ['raaka', 'raakaa', 'raakana', 'raw'];
 const cookedTerms = ['kypsa', 'kypsaa', 'kypsana', 'cooked'];
 
-function queryWords(text) {
+function foodWords(text) {
   const phrase = normalize(text)
     .replace(/\bkanan? (muna\w*)\b/g, 'kanan$1')
+    .replace(/\b(naudan|nauta)jauheliha(a|n)?\b/g, '$1 jauheliha')
     .replace(/\bproteiini jauhe/g, 'proteiinijauhe')
     .replace(/\btaysjyvamakaronia?\b/g, 'taysjyva makaroni')
     .replace(/\bkaura hiutale/g, 'kaurahiutale');
-  // A count helps identify the food, but only an explicit gram weight fills the form.
   const words = phrase.split(' ').filter(Boolean).map(word => aliases.get(word) ?? word);
+  // Keep "sika-nauta" distinct from a request for beef alone.
+  if (words.includes('jauheliha') && !words.includes('sika')) {
+    return words.map(word => word === 'nauta' ? 'naudan' : word);
+  }
+  return words;
+}
+
+function queryWords(text) {
+  const words = foodWords(text);
+  // A count helps identify the food, but only an explicit gram weight fills the form.
   if (words.some(word => ['kananmuna', 'muna', 'egg', 'omena', 'banaani', 'peruna'].includes(word))) {
     if (/^(\d{1,2}|yksi|kaksi|kolme|nelja|viisi|kuusi|one|two|three|four|five|six)$/.test(words[0])) {
       words.shift();
@@ -77,7 +96,9 @@ function queryWords(text) {
   return words;
 }
 
-function matches({ words }, term) {
+function matches({ words, names }, term) {
+  // A dish containing mince is a different food with different nutrients.
+  if (term === 'jauheliha') return names[0] === 'jauheliha';
   if (term === 'muna' || term === 'egg' || term === 'kananmuna') {
     return words.includes('kananmuna') || words.includes('kananmunan') || words.includes(term);
   }
@@ -96,9 +117,9 @@ function matches({ words }, term) {
 function rank(food, term) {
   // Put the common breast cuts and plain ingredients before mixed dishes.
   if (['muna', 'egg', 'kananmuna'].includes(term) && food.names.includes('kananmuna')) return 0;
-  if (term === 'maito' && food.names.includes('maito') && food.preparation === 'asIs'
+  if (['maito', 'kevytmaito', 'milk'].includes(term) && food.names.includes('maito') && food.preparation === 'asIs'
     && !food.words.includes('vuohenmaito')) return 0;
-  if (term === 'kaura' && food.names.includes('kaurahiutale')) return 0;
+  if (['kaura', 'oats'].includes(term) && food.names.includes('kaurahiutale')) return 0;
   if (['kana', 'kanafilee', 'chicken', 'broileri'].includes(term)
       && food.fi.startsWith('Broileri, rintafilee,') && food.fi.includes('nahaton')) return 0;
   if (food.fi.toLowerCase() === term || food.en.toLowerCase() === term) return 1;
@@ -143,7 +164,7 @@ export function findFoods(text, filter = 'all') {
     (!raw || food.preparation === 'raw') && (!cooked || food.preparation === 'cooked'));
   const results = new Map();
   function collect(query) {
-    const main = query.find(term => !['keitetty', 'paistettu', 'boiled', 'fried'].includes(term)) ?? query[0];
+    const main = query.find(term => !['keitetty', 'paistettu', 'rasvaton', 'boiled', 'fried'].includes(term)) ?? query[0];
     for (const food of candidates) {
       if (!query.every(term => matches(food, term))) continue;
       const score = rank(food, main);
@@ -182,14 +203,15 @@ export function diaryFoods(days) {
 }
 
 export function searchDiaryFoods(products, text, filter) {
-  const terms = normalize(text).split(' ').filter(Boolean);
+  const terms = foodWords(text);
   if (!terms.length) return [];
   return products.filter(food => {
     if (filter !== 'all' && food.preparation !== filter) return false;
-    const words = normalize(food.name).split(' ');
+    const words = foodWords(food.name);
     return terms.every(term => {
       if (rawTerms.includes(term)) return food.preparation === 'raw';
       if (cookedTerms.includes(term)) return food.preparation === 'cooked';
+      if (term === 'jauheliha') return words.includes(term);
       return words.some(word => word.startsWith(term));
     });
   });
