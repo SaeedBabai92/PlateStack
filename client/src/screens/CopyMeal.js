@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { remainingAmount } from '../diary';
 import { macrosTooHigh } from '../foodChecks';
-import { foods } from '../foodSearch';
+import { entryName } from '../foodSearch';
 import { copyMessages } from '../i18n/copyMessages';
 import { mealRows, copyPortion, copyPreview } from '../mealCopy';
 import { colors } from '../theme';
@@ -55,7 +55,7 @@ export default function CopyMeal({ t, language, meal, previous, current, sourceD
           <ScrollView keyboardShouldPersistTaps="handled">
             {rows.map((row, i) => {
               const { selected, entry, amount } = row;
-              const name = foods.get(entry.fineliId)?.[language] ?? entry.name;
+              const name = entryName(entry, language);
               const unit = t[entry.serving?.unit ?? entry.basis ?? 'g'].toLowerCase();
               const portion = selected && copyPortion(row);
               return (

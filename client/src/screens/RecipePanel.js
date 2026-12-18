@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { recipeValues } from '../diary';
 import { readProducts, writeProduct } from '../storage/diary';
-import { foods } from '../foodSearch';
+import { entryName } from '../foodSearch';
 import { servingLabel } from '../servings';
 import { colors } from '../theme';
 import DiaryForm from './DiaryForm';
@@ -135,7 +135,7 @@ export default function RecipePanel({ t, language, onClose }) {
               </View>
             </>}
             {ingredients.map((item, i) => {
-              const title = foods.get(item.fineliId)?.[language] ?? item.name;
+              const title = entryName(item, language);
               return (
                 <View key={i} style={styles.row}>
                   <Pressable style={styles.item} accessibilityRole="button" accessibilityLabel={m.edit + ' · ' + title}

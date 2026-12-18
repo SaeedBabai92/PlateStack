@@ -6,7 +6,7 @@ import { colors, layout, typography } from '../theme';
 import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
 import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
 import { nutritionTotal } from '../nutrition';
-import { foods, recentFoods } from '../foodSearch';
+import { entryName, recentFoods } from '../foodSearch';
 import { servingLabel } from '../servings';
 import DailyProgress from './DailyProgress';
 import MealList, { Icon } from './MealList';
@@ -120,8 +120,7 @@ export default function NutritionScreen({ t, language, onBack }) {
 
   // Translate the display name only. The saved nutrients stay as logged.
   const entries = data?.entries.map((entry) => {
-    const food = foods.get(entry.fineliId);
-    return food ? { ...entry, name: food[language] } : entry;
+    return { ...entry, name: entryName(entry, language) };
   });
   const current = day === today;
   const date = new Date(day + 'T12:00:00').toLocaleDateString(language === 'fi' ? 'fi-FI' : 'en-GB',

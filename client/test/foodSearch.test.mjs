@@ -19,9 +19,9 @@ test('Finnish and English searches keep raw and fried chicken separate', () => {
     assert.ok(raw.every((food) => food.preparation === 'raw'));
     assert.ok(cooked.every((food) => food.preparation === 'cooked'));
     assert.deepEqual(raw.find((food) => food.id === 11565)?.per100g,
-      { kcal: 108.95, protein: 22.44, carbs: 0, fat: 2.01 });
+      { kcal: 109, protein: 22.4, carbs: 0, fat: 2 });
     assert.deepEqual(cooked.find((food) => food.id === 7530)?.per100g,
-      { kcal: 167.16, protein: 26.47, carbs: 0.01, fat: 6.74 });
+      { kcal: 156, protein: 25.8, carbs: 0, fat: 5.8 });
   }
 });
 
@@ -140,7 +140,7 @@ test('beef mince does not match mixed meats, pizza or gravy', () => {
   for (const query of ['naudan jauheliha', 'nauta jauheliha', 'naudanjauhelihaa', 'jauheliha nauta']) {
     assert.equal(searchFoods(query + ' 7%')[0]?.id, 712, query);
     assert.deepEqual(searchFoods(query + ' 10%'), [], query);
-    assert.deepEqual(searchFoods(query + ' 7% kypsä'), [], query);
+    assert.equal(searchFoods(query + ' 7% kypsä')[0]?.id, 7190, query);
     assert.ok(searchFoods(query).every(food => food.fi.startsWith('Jauheliha, naudan')), query);
   }
   assert.equal(searchFoods('sika-nauta jauheliha 10 %', 'raw')[0]?.id, 33174);
@@ -259,7 +259,7 @@ test('a diary entry keeps its Fineli ID and calculates the selected portion', ()
   const entry = parseEntry(form);
   assert.equal(entry.fineliId, 7530);
   assert.deepEqual(nutritionTotal(validateDay([entry])),
-    { kcal: 334.32, protein: 52.94, carbs: 0.02, fat: 13.48 });
+    { kcal: 312, protein: 51.6, carbs: 0, fat: 11.6 });
   assert.equal(parseEntry({ ...form, grams: '' }), null);
   assert.equal(parseEntry({ ...form, fineliId: 0 }), null);
   assert.throws(() => validateDay([{ ...entry, fineliId: '7530' }]));

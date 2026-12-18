@@ -4,7 +4,7 @@ import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import Svg, { Path } from 'react-native-svg';
 
 import { dayKey, shiftDay } from '../diary';
-import { diaryFoods, findFoods, foods, searchDiaryFoods } from '../foodSearch';
+import { diaryFoods, findFoods, foods, searchDiaryFoods, entryName } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
 import { preparationLabel, preferredPreparations, preferLastMatch } from '../preparations';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
@@ -30,7 +30,7 @@ function ResultDetails({ food, request, t, language }) {
         {t[preparationLabel(food)]} · {portion ? servingLabel(portion, t, language) : food.basis === 'ml' ? t.perVolume : t.perWeight}
       </Text>
       <Text style={styles.detail}>
-        <Text style={styles.energy}>{format(kcal)} kcal</Text> · {t.protein} {format(protein)} g
+        <Text style={styles.energy}>{format(kcal)} kcal</Text> · {t.protein} {format(protein)} g{food.version ? " · Fineli " + food.version : ""}
       </Text>
       {!!missing && <Text style={styles.detail}>{food.basis === 'ml' ? t.volumeNeeded : t.weightNeeded}</Text>}
     </>
@@ -276,7 +276,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
           <View style={styles.recent}>
             <Text style={styles.bold}>{t.recentFoods}</Text>
             {recent.map(entry => {
-              const name = foods.get(entry.fineliId)?.[language] ?? entry.name;
+              const name = entryName(entry, language);
               const amount = servingLabel(entry, t, language);
               return (
                 <View key={entry.fineliId ?? productKey(entry)} style={styles.historyRow}>

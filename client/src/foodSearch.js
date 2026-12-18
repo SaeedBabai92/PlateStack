@@ -1,5 +1,6 @@
 // Search both names in the local Fineli list, even when the app is offline.
 import rows from './fineli.json' with { type: 'json' };
+import updated from './fineli21.json' with { type: 'json' };
 import { validateDay } from './diary.js';
 import { productKey } from './products.js';
 
@@ -21,13 +22,28 @@ const searchTags = {
 
 // Normalize the two names once, not on every keystroke.
 export const foods = new Map(rows.map(([id, fi, en, preparation, kcal, protein, carbs, fat]) => {
+  // A verified update replaces the whole nutrient tuple or none of it.
+  const current = updated[id];
+  if (current) {
+    [kcal, protein, carbs, fat] = current;
+    if (current[4]) fi = current[4];
+    if (current[5]) en = current[5];
+  }
+  const version = current ? '21.2' : '20';
   const finnish = normalize(fi);
   const words = (finnish + ' ' + normalize(en)).split(' ');
   if (searchTags[id]) words.push(...searchTags[id].split(' '));
   if (/\b(ilman rasva(a|lisaa)|ei rasvaa)\b/.test(finnish)) words.push('rasvalisatta');
   const names = [fi, en].map((name) => normalize(name.split(',')[0]));
-  return [id, { id, fi, en, preparation, per100g: { kcal, protein, carbs, fat }, words, names }];
+  return [id, { id, fi, en, preparation, version, per100g: { kcal, protein, carbs, fat }, words, names }];
 }));
+
+// A newer label (e.g. a different fat percentage) must not rename an old entry.
+export function entryName(entry, language) {
+  const food = foods.get(entry.fineliId);
+  if (!food || Object.keys(food.per100g).some(key => food.per100g[key] !== entry.per100g[key])) return entry.name;
+  return food[language];
+}
 
 export function readQuery(input) {
   // Only prefill an unambiguous weight in grams. A fat percentage is part of the name.

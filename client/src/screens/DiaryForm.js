@@ -229,7 +229,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                           <View style={styles.foodRow}>
                             <View style={styles.foodInfo}>
                               <Text style={styles.subtitle}>{values.name}</Text>
-                              <Text style={styles.hint}>{t[values.preparation]} · {values.recipe ? labels.recipe : 'THL / Fineli #' + values.fineliId}</Text>
+                              <Text style={styles.hint}>{t[values.preparation]} · {values.recipe ? labels.recipe : 'THL / Fineli #' + values.fineliId + (source?.version ? ' · v' + source.version : '')}</Text>
                             </View>
                             <Pressable accessibilityRole="button" disabled={busy} style={styles.remove}
                               onPress={() => { setPreviousSearch(search); setSearching(true); }}>
