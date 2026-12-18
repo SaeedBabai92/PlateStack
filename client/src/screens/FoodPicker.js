@@ -33,7 +33,8 @@ function ResultDetails({ food, request, t, language }) {
 }
 
 export default function FoodPicker({ t, language, search, setSearch, choose }) {
-  const compact = useWindowDimensions().height < 570;
+  const { height } = useWindowDimensions();
+  const compact = height < 570;
   const { query, filter } = search;
   const request = useMemo(() => portionQuery(query), [query]);
   const { text, unit } = request;
@@ -162,6 +163,15 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
         onPress={() => Linking.openURL('https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</Text>
     </Text>
   );
+  // Keep the first match visible when the keyboard leaves little vertical space.
+  const manual = (
+    <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, request)}>
+      <Icon path="M5 12h14M12 5v14" size={18} />
+      <Text style={styles.bold}>{t.enterManual}</Text>
+    </Pressable>
+  );
+  const scrollManual = height < 410 && (results.length > 0 || ownFoods.length > 0);
+
   return (
     <View style={[styles.picker, compact && styles.compact]}>
       <View style={[styles.search, focused && styles.focused]}>
@@ -254,12 +264,10 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
             <Text style={styles.bold}>{t.moreFoods}</Text>
           </Pressable>
         )}
+        {scrollManual && manual}
         {compact && source}
       </ScrollView>
-      <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, request)}>
-        <Icon path="M5 12h14M12 5v14" size={18} />
-        <Text style={styles.bold}>{t.enterManual}</Text>
-      </Pressable>
+      {!scrollManual && manual}
       {!compact && source}
     </View>
   );

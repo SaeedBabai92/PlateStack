@@ -14,7 +14,7 @@ function Options({ items, selected, onChange, label }) {
     <View style={styles.options}>
       {items.map(item => (
         <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: item === selected }}
-          onPress={() => onChange(item)} style={[styles.option, item === selected && styles.active]}>
+          onPress={() => onChange(item)} style={[styles.option, styles.choice, item === selected && styles.active]}>
           <Text style={[styles.bold, item === selected && styles.white]}>{label(item)}</Text>
         </Pressable>
       ))}
@@ -139,7 +139,8 @@ const styles = StyleSheet.create({
   header: { color: colors.primary, fontSize: 21, fontWeight: '700' },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  option: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderRadius: 22, backgroundColor: colors.muted },
+  option: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderRadius: 16, backgroundColor: colors.muted },
+  choice: { flexBasis: '43%', flexGrow: 1, paddingHorizontal: 6 },
   active: { backgroundColor: colors.primary },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   white: { color: colors.onPrimary },

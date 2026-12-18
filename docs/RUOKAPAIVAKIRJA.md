@@ -25,6 +25,13 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 | Vaihda ruokaa ja palaa valitsematta. Kokeile sitten vaihtaa 200 g kanaa kahteen munaan. | Kesken jäänyt annos säilyy palatessa. Uusi kappalemäärä korvaa kanalle annetut grammat. |
 | Lisää lounaalle kaksi ruokaa peräkkäin. Sulje haku, avaa toinen päivä ja käytä aiempaa annosta aamupalalla. | Molemmat lounaan ruoat säilyvät. Aamupala kirjautuu valitulle päivälle. Saman ruoan eri kirjaukset lasketaan erikseen. |
 | Muokkaa ja poista kirjaus. Avaa sama päivä uudelleen. | Aterian ja päivän summat vastaavat jäljellä olevia kirjauksia. |
+| Kirjoita `2 kananmunaa keitettynä`. Avaa keitetyn munan tulos. | Haussa ja lomakkeella näkyvät samat 110 g, 147,6 kcal ja 13,9 g proteiinia. |
+| Hae `1,5 dl kaurahiutaleita`. Vaihda ruokalusikoihin ja millilitroihin. | 10 rkl ja 150 ml vastaavat samaa 60 gramman painoa. |
+| Vaihda 2 keitettyä kananmunaa annoksiksi ja takaisin grammoiksi. | Kahden desimaalin tarkkuus ei riitä, joten sovellus pyytää uuden määrän. Grammoihin palatessa 110 g on tallella. |
+| Hae `2 isoa omenaa kuorineen` ja `2 isoa keitettyä kananmunaa`. | Kotimainen kuorellinen omena käyttää suuren kappaleen painoa. Jos suuren munan paino puuttuu, käyttäjä antaa painon. |
+| Avaa päiväkirja 360 × 800 -näkymässä. Lisää aamupalalle kaksi munaa, 60 g kaurahiutaleita ja kaksi valkuaista. | Aamupala näkyy heti. Päivän ja aterian energia on yhteensä 415 kcal. Tarkista myös tavoitteiden muokkaus ja seuranta. |
+| Avaa haku ilman vahvistettua paikallista kielimallia. | Mikrofoni pysyy piilossa. Hakukenttään voi kirjoittaa heti, eikä sovellus pyydä mikrofonilupaa. |
+| Kokeile puhehakua tuetulla laitteella. Kiellä lupa tai peru kuuntelu. | Tekstihaku toimii edelleen. Varmista erikseen, että tunnistettu teksti ja määrä voi tarkistaa ennen tallennusta. |
 
 ## Rajat
 

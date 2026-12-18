@@ -14,10 +14,10 @@ const icons = {
   snack: ['#FFE5D4', 'M12 8C2 3 2 15 7 20c2 2 3 0 5 0s3 2 5 0c5-5 5-17-5-12Zm0 0q0-5 5-6M12 7 8 3'],
 };
 
-export function Icon({ path, size = 21 }) {
+export function Icon({ path, size = 21, color = colors.primary }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <Path d={path} fill="none" stroke={colors.primary} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={path} fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -34,8 +34,8 @@ export default function MealList({ t, language, entries, open }) {
         <Text style={styles.heading} accessibilityRole="header">{t.dayMeals}</Text>
         <Pressable accessibilityRole="button" onPress={() => open({ meal: 'lunch' })}
           style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-          <Icon path="M5 12h14M12 5v14" size={18} />
-          <Text style={styles.bold}>{t.addFood}</Text>
+          <Icon path="M5 12h14M12 5v14" size={18} color={colors.onPrimary} />
+          <Text style={[styles.bold, { color: colors.onPrimary }]}>{t.addFood}</Text>
         </Pressable>
       </View>
       {meals.map((meal) => {
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
   heading: { color: colors.primary, fontSize: 21, fontWeight: '700', letterSpacing: -0.6 },
-  add: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#E1F1D1', gap: 5, paddingHorizontal: 13, minHeight: 44, borderRadius: 22 },
+  add: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, gap: 5, paddingHorizontal: 13, minHeight: 44, borderRadius: 22 },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   card: { backgroundColor: '#FFFFFF', borderColor: colors.divider, borderWidth: 1, borderRadius: 21, paddingHorizontal: 14 },
   meal: { flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 78, paddingVertical: 11 },

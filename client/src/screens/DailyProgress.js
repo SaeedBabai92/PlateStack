@@ -55,42 +55,43 @@ export default function DailyProgress({ total, goals, t, language, onEditGoals }
   const [showLeft, setShowLeft] = useState(false);
   const [width, setWidth] = useState(400);
   const { fontScale } = useWindowDimensions();
-  const stacked = width < 318 * fontScale;
+  const stacked = width < 288 * fontScale;
   const compact = !stacked && width < 414 * fontScale;
-  const size = stacked ? 152 : Math.min(194, Math.round(width * 0.41));
+  const size = stacked ? 152 : Math.min(194, Math.round(width * (compact ? 0.39 : 0.41)));
   const unit = compact ? '' : ' kcal';
   const format = (value) => value.toLocaleString(language, { maximumFractionDigits: 1 });
 
   return (
-    <View style={styles.card} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+    <View style={[styles.card, compact && styles.compactCard]} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.row}>
         <Text accessibilityRole="header" style={styles.heading}>{t.dayProgress}</Text>
         <Pressable onPress={onEditGoals} accessibilityRole="button" accessibilityLabel={t.editGoals}
           style={({ pressed }) => [styles.edit, pressed && styles.active]}>
-          <Svg width={21} height={21} viewBox="0 0 24 24" stroke={colors.onPrimary}
+          <Svg width={18} height={18} viewBox="0 0 24 24" stroke={colors.onPrimary}
             strokeWidth={2} fill="none" strokeLinecap="round" aria-hidden>
             <Path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
             <Circle cx="8.5" cy="7" r="2.5" />
             <Circle cx="15.5" cy="17" r="2.5" />
           </Svg>
+          <Text style={styles.label}>{t.goals}</Text>
         </Pressable>
       </View>
-      <View style={[styles.metrics, stacked && styles.stacked]}>
+      <View style={[styles.metrics, stacked && styles.stacked, compact && styles.tight]}>
         <View style={styles.energy}>
           <CalorieRing eaten={total.kcal} goal={goals.kcal} size={size} t={t} format={format} />
-          <View style={[styles.row, { width: stacked ? '100%' : size }]}>
-            <View style={styles.stat}>
+          <View style={[styles.row, { width: stacked ? '100%' : size }, compact && styles.stats]}>
+            <View style={compact ? styles.inlineStat : styles.stat}>
               <Text style={styles.muted}>{t.eaten}</Text>
-              <Text style={styles.number}>{format(total.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
+              <Text style={compact ? styles.label : styles.number}>{format(total.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
             </View>
-            <View style={styles.divider} />
-            <View style={styles.stat}>
+            {!compact && <View style={styles.divider} />}
+            <View style={compact ? styles.inlineStat : styles.stat}>
               <Text style={styles.muted}>{t.goal}</Text>
-              <Text style={styles.number}>{format(goals.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
+              <Text style={compact ? styles.label : styles.number}>{format(goals.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
             </View>
           </View>
         </View>
-        <View style={[styles.macros, !stacked && styles.fill]}>
+        <View style={[styles.macros, !stacked && styles.fill, compact && styles.tight]}>
           {Object.keys(macroColors).map(key => {
             const ratio = fraction(total[key], goals[key]);
             const left = remainingAmount(goals[key], total[key]);
@@ -132,7 +133,11 @@ const styles = StyleSheet.create({
   card: { width: '100%', backgroundColor: colors.primary, borderRadius: layout.cardRadius, padding: 18, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { color: colors.onPrimary, fontSize: 20, fontWeight: '700', letterSpacing: -0.5, flexShrink: 1 },
-  edit: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF16' },
+  compactCard: { padding: 14, gap: 7 },
+  stats: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
+  inlineStat: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 3 },
+  tight: { gap: 10 },
+  edit: { minHeight: 44, paddingHorizontal: 10, flexDirection: 'row', gap: 6, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF16' },
   metrics: { flexDirection: 'row', alignItems: 'center', gap: layout.gap },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   energy: { alignItems: 'center', gap: 6 },
