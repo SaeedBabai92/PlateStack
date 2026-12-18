@@ -1,10 +1,12 @@
 // Search both names in the local Fineli list, even when the app is offline.
 import rows from './fineli.json' with { type: 'json' };
 import { validateDay } from './diary.js';
+import { productKey } from './products.js';
 
 function normalize(text) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/(\d)[.,](\d)/g, '$1d$2').replace(/(\d)\s+%/g, '$1%')
+    .replace(/(\d)\s*[-–]\s*(\d+(?:d\d+)?%)/g, '$1to$2')
     .replace(/[^a-z0-9%]+/g, ' ').trim();
 }
 
@@ -39,7 +41,8 @@ alias('riisi', 'riisiä');
 alias('peruna', 'perunaa perunat perunoita perunan');
 alias('makaroni', 'makaronia makaronit makaroneja');
 alias('pasta', 'pastaa');
-alias('jauheliha', 'jauhelihaa jauhelihan');
+alias('jauheliha', 'jauhelihaa jauhelihan mince');
+alias('tofu', 'tofua tofut');
 alias('lohi', 'lohta lohen');
 alias('omena', 'omenaa omenat omenoita');
 alias('banaani', 'banaania banaanit banaaneja');
@@ -82,13 +85,22 @@ function foodWords(text) {
     .replace(/\bkanan? (muna\w*)\b/g, 'kanan$1')
     .replace(/\b(?:kanan?)?munan ?(valku|keltu)/g, '$1')
     .replace(/\b(naudan|nauta)jauheliha(a|n)?\b/g, '$1 jauheliha')
+    .replace(/\b(broilerin|kanan)jauheliha(a|n)?\b/g, 'broilerin jauheliha')
+    .replace(/\b(?:ground|minced) (beef|pork|chicken)\b/g, '$1 mince')
     .replace(/\bproteiini jauhe/g, 'proteiinijauhe')
     .replace(/\btaysjyvamakaronia?\b/g, 'taysjyva makaroni')
     .replace(/\bkaura hiutale/g, 'kaurahiutale');
   const words = phrase.split(' ').filter(Boolean).map(word => aliases.get(word) ?? word);
-  // Keep "sika-nauta" distinct from a request for beef alone.
-  if (words.includes('jauheliha') && !words.includes('sika')) {
-    return words.map(word => word === 'nauta' ? 'naudan' : word);
+  // Fineli also calls some pure beef products "steak mince". Keep blends separate.
+  if (words.includes('jauheliha') || words.some(word => word.endsWith('%'))) {
+    const beef = ['naudan', 'nauta', 'beef'];
+    const pork = ['sian', 'sika', 'pork'];
+    if (!words.some(word => pork.includes(word))) {
+      return words.map(word => beef.includes(word) ? 'naudan' : word);
+    }
+    if (!words.some(word => beef.includes(word))) {
+      return words.map(word => pork.includes(word) ? 'sian' : word);
+    }
   }
   return words;
 }
@@ -135,6 +147,9 @@ function matches({ words, names }, term) {
 
 function rank(food, term) {
   // Put the common breast cuts and plain ingredients before mixed dishes.
+  if (term === 'tofu' && food.names[0] === 'tofu') return 0;
+  if (['rahka', 'quark'].includes(term) && food.words.includes('maitorahka')
+    && food.words.includes('maustamaton')) return 0;
   if (['muna', 'egg', 'kananmuna'].includes(term) && food.names.includes('kananmuna')) return 0;
   if (['maito', 'kevytmaito', 'milk'].includes(term) && food.names.includes('maito') && food.preparation === 'asIs'
     && !food.words.includes('vuohenmaito')) return 0;
@@ -206,7 +221,7 @@ export function searchFoods(text, filter) {
 }
 
 function foodKey(entry) {
-  return entry.fineliId ?? entry.name.trim().toLowerCase() + ':' + entry.preparation;
+  return entry.fineliId ?? productKey(entry);
 }
 
 export function recentFoods(entries, limit) {
@@ -231,6 +246,9 @@ export function diaryFoods(days) {
       const key = foodKey(entry);
       // When the label changes, prefer the most recent entry for this preparation.
       const product = { name, preparation, per100g };
+      if (entry.basis) product.basis = entry.basis;
+      if (entry.barcode) product.barcode = entry.barcode;
+      if (entry.recipe) product.recipe = entry.recipe;
       if (entry.serving) {
         const { unit, unitGrams } = entry.serving;
         product.serving = { unit, unitGrams };
@@ -246,10 +264,12 @@ export function diaryFoods(days) {
 }
 
 export function searchDiaryFoods(products, text, filter) {
+  const barcode = /^(?:\d{8}|\d{13})$/.test(text.trim());
   const terms = foodWords(text);
   if (!terms.length) return [];
   return products.filter(food => {
     if (filter !== 'all' && food.preparation !== filter) return false;
+    if (barcode) return food.barcode === text.trim();
     const words = foodWords(food.name);
     return terms.every(term => {
       if (rawTerms.includes(term)) return food.preparation === 'raw';

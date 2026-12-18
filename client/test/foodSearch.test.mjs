@@ -85,6 +85,15 @@ test('food names and preparation work in everyday Finnish', () => {
   assert.deepEqual(searchFoods('paistettua raakaa broilerin rintafileetä'), []);
 });
 
+test('plain tofu and quark come before prepared meals and flavoured products', () => {
+  for (const query of ['tofu', 'tofua']) {
+    assert.deepEqual(searchFoods(query).slice(0, 2).map(food => food.id), [33501, 35619]);
+  }
+  assert.equal(searchFoods('tofu leivitetty')[0].id, 33893);
+  assert.equal(searchFoods('rahkaa')[0].id, 622);
+  assert.equal(searchFoods('quark')[0].id, 622);
+});
+
 test('Finnish inflections work for bread, milk and egg parts', () => {
   for (const [query, name] of [
     ['ruista', 'ruis'], ['leipää', 'leipä'], ['ruisleipää', 'ruisleipä'], ['rasvatonta maitoa', 'maito rasvaton'],
@@ -107,6 +116,18 @@ test('beef mince does not match mixed meats, pizza or gravy', () => {
   assert.equal(searchFoods('broilerin jauheliha', 'raw')[0]?.id, 28930);
   assert.equal(searchFoods('lampaan jauheliha', 'raw')[0]?.id, 28929);
   assert.ok(searchFoods('jauhelihakastike').length);
+});
+
+test('specific requests never substitute a blend, a different brand or a fat range', () => {
+  for (const query of ['beef mince 10%', 'ground beef 10 %', 'pork mince 10%', 'nauta 10 %',
+    'Atria naudan jauheliha 10 %', 'Elovena kaurahiutale', 'kalkkunan jauheliha 6 %',
+    'paistettu kana ilman öljyä']) {
+    assert.deepEqual(searchFoods(query), [], query);
+  }
+  assert.equal(searchFoods('ground beef 7%')[0]?.id, 712);
+  assert.equal(searchFoods('pork mince')[0]?.id, 28946);
+  assert.equal(searchFoods('kalkkunan jauheliha 5–6 %')[0]?.id, 28945);
+  assert.equal(searchFoods('kananjauheliha', 'raw')[0]?.id, 28930);
 });
 
 test('one spelling error can be suggested without changing numbers or preparation', () => {
@@ -147,6 +168,33 @@ test('a saved label can be found again without copying its old serving or meal',
   assert.deepEqual(searchDiaryFoods(products, 'kypsä jauheliha', 'raw'), []);
   assert.deepEqual(diaryFoods({ '2026-12-18': [] }), { products: [], recent: [] });
   assert.throws(() => diaryFoods({ '2026-12-18': [{ ...raw, grams: 0 }] }));
+});
+
+test('manual foods keep their measurement basis and exact barcode when reused', () => {
+  const base = { name: 'Kaurajuoma', meal: 'breakfast', preparation: 'asIs', grams: 150,
+    per100g: { kcal: 44, protein: 1, carbs: 7, fat: 1 } };
+  const drink = { ...base, basis: 'ml' };
+  const packaged = { ...drink, barcode: '0036000291452' };
+  const { products, recent } = diaryFoods({ '2026-12-18': [base, drink, packaged] });
+  assert.equal(products.length, 3);
+  assert.equal(recent.length, 3);
+  const [found] = searchDiaryFoods(products, ' 0036000291452 ', 'all');
+  assert.equal(found.basis, 'ml');
+  assert.equal(found.barcode, packaged.barcode);
+  assert.equal(found.grams, undefined);
+  assert.deepEqual(searchDiaryFoods(products, '00360002', 'all'), []);
+  assert.deepEqual(searchDiaryFoods(products, '0036000291452', 'raw'), []);
+});
+
+test('a same-name recipe and label remain separate and the ingredients are reusable', () => {
+  const label = { name: 'Omenasose', meal: 'snack', preparation: 'cooked', grams: 100,
+    per100g: { kcal: 44, protein: 1, carbs: 10, fat: 0 } };
+  const recipe = { yieldGrams: 100, ingredients: [{ ...label, name: 'Omena' }] };
+  const { products, recent } = diaryFoods({ '2026-12-18': [label, { ...label, recipe }] });
+  assert.equal(products.length, 2);
+  assert.equal(recent.length, 2);
+  assert.deepEqual(products[0].recipe, recipe);
+  assert.equal(products[1].recipe, undefined);
 });
 
 test('only one explicit weight in grams prefills the portion', () => {
