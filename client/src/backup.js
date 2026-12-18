@@ -1,5 +1,5 @@
 // A portable copy of the diary, independent of the on-device storage engine.
-import { nutrients, parseGoals, validateDay } from './diary.js';
+import { demoGoals, nutrients, parseGoals, validateDay } from './diary.js';
 import { productKey, validateProduct, productsFromDays } from './products.js';
 
 function check(valid) {
@@ -50,6 +50,49 @@ export function parseBackup(text) {
   if (data.products === undefined) data.products = [...legacyProducts(data.days).values()];
   restoreRows(data);
   return data;
+}
+
+export function backupSummary(data) {
+  const dates = Object.keys(data.days).filter(date => data.days[date].length > 0).sort();
+  return {
+    days: dates.length,
+    entries: dates.reduce((total, date) => total + data.days[date].length, 0),
+    lastDay: dates[dates.length - 1] ?? null,
+    products: data.products.length,
+    favorites: data.favorites.length,
+  };
+}
+
+// Count each matching copy once, even if a meal contains two identical entries.
+function missingCount(current, incoming) {
+  const copies = new Map();
+  for (const item of incoming) {
+    const key = JSON.stringify(item);
+    copies.set(key, (copies.get(key) ?? 0) + 1);
+  }
+  let missing = 0;
+  for (const item of current) {
+    const key = JSON.stringify(item);
+    if (copies.get(key)) copies.set(key, copies.get(key) - 1);
+    else missing++;
+  }
+  return missing;
+}
+
+export function backupChanges(current, incoming) {
+  let entries = 0;
+  for (const [date, items] of Object.entries(current.days)) {
+    entries += missingCount(items, incoming.days[date] ?? []);
+  }
+  const before = current.goals ?? demoGoals;
+  const after = incoming.goals ?? demoGoals;
+  return {
+    entries,
+    products: missingCount(current.products, incoming.products),
+    favorites: missingCount(current.favorites, incoming.favorites),
+    goals: nutrients.filter(key => before[key] !== after[key])
+      .map(key => ({ key, before: before[key], after: after[key] })),
+  };
 }
 
 // Validate the complete file before opening a write transaction.

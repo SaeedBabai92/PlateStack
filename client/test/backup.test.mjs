@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
-import { exportDiary, parseBackup, restoreRows } from '../src/backup.js';
-import { recipeValues } from '../src/diary.js';
+import { backupChanges, backupSummary, exportDiary, parseBackup, restoreRows } from '../src/backup.js';
+import { demoGoals, recipeValues } from '../src/diary.js';
 import { readBackup, restoreBackup } from '../src/storage/backup.web.js';
 import { readSqlBackup, restoreSqlBackup } from '../src/storage/backupSql.js';
 import * as web from '../src/storage/diary.web.js';
@@ -130,6 +130,31 @@ test('SQLite restore rolls back all rows if an insert fails', async t => {
   sql.execAsync("CREATE TRIGGER stop BEFORE INSERT ON diary BEGIN SELECT RAISE(FAIL, 'Disk full'); END");
   await assert.rejects(restoreSqlBackup(sql, parseBackup(exportDiary([])), before), /Disk full/);
   assert.equal(await readSqlBackup(sql), before);
+});
+
+test('restore preview counts entries and uses the latest non-empty day', () => {
+  const data = parseBackup(exportDiary([]));
+  assert.deepEqual(backupSummary(data), { days: 0, entries: 0, lastDay: null, products: 0, favorites: 0 });
+  data.days = { '2026-03-30': [], [day]: [food, food], [old]: [food] };
+  data.favorites = [23];
+  data.products = [food];
+  assert.deepEqual(backupSummary(data), { days: 2, entries: 3, lastDay: day, products: 1, favorites: 1 });
+});
+
+test('restore warning finds changes even when both summaries have identical counts', () => {
+  const current = { days: { [day]: [food, food] }, products: [food], favorites: [23], goals: null };
+  const other = { ...food, grams: 100 };
+  const incoming = {
+    days: { [day]: [food, other] }, products: [other], favorites: [10], goals: { ...demoGoals, kcal: 2150 },
+  };
+  assert.deepEqual(backupSummary(current), backupSummary(incoming));
+  assert.deepEqual(backupChanges(current, incoming), {
+    entries: 1, products: 1, favorites: 1, goals: [{ key: 'kcal', before: demoGoals.kcal, after: 2150 }],
+  });
+  assert.deepEqual(backupChanges(incoming, current).goals, [{ key: 'kcal', before: 2150, after: demoGoals.kcal }]);
+  assert.deepEqual(backupChanges(current, current), { entries: 0, products: 0, favorites: 0, goals: [] });
+  assert.equal(backupChanges(current, { ...current, days: { [day]: [food] } }).entries, 1);
+  assert.equal(backupChanges(current, { ...current, days: { [old]: [food, food] } }).entries, 2);
 });
 
 test('both language choices cover all backup messages', () => {

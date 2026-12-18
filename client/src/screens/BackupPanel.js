@@ -1,21 +1,38 @@
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { parseBackup } from '../backup';
+import { backupChanges, backupSummary, parseBackup } from '../backup';
 import { backupMessages } from '../i18n/backupMessages';
+import { messages } from '../i18n/messages';
 import { openFile, readBackup, restoreBackup, saveFile } from '../storage/backup';
 import { colors } from '../theme';
 
-function Summary({ title, data, t }) {
-  const count = Object.values(data.days).filter(entries => entries.length > 0).length;
+function Summary({ title, data, t, language }) {
+  const { days, entries, lastDay, products, favorites } = backupSummary(data);
+  const date = lastDay && new Date(lastDay + 'T12:00:00').toLocaleDateString(language === 'fi' ? 'fi-FI' : 'en-GB');
   return (
     <View style={styles.summary}>
       <Text style={styles.bold}>{title}</Text>
-      <Text style={styles.text}>{t.days} {count}</Text>
-      <Text style={styles.text}>{t.products} {data.products.length}</Text>
-      <Text style={styles.text}>{t.favorites} {data.favorites.length}</Text>
+      <Text style={styles.text}>{t.entries} {entries} · {t.days} {days}</Text>
+      <Text style={styles.text}>{t.lastDay} {date ?? '–'}</Text>
+      <Text style={styles.text}>{t.products} {products}</Text>
+      <Text style={styles.text}>{t.favorites} {favorites}</Text>
     </View>
   );
+}
+
+function RestoreWarning({ changes, t, language }) {
+  const lines = [];
+  if (changes.entries) lines.push(t.lostEntries + ' · ' + changes.entries);
+  if (changes.products) lines.push(t.lostProducts + ' · ' + changes.products);
+  if (changes.favorites) lines.push(t.lostFavorites + ' · ' + changes.favorites);
+  if (changes.goals.length) lines.push(t.goalChanges);
+  for (const { key, before, after } of changes.goals) {
+    const unit = key === 'kcal' ? 'kcal' : 'g';
+    lines.push(messages[language][key] + ' ' + before.toLocaleString(language) + ' → ' + after.toLocaleString(language) + ' ' + unit);
+  }
+  lines.push(t.warning);
+  return <Text accessibilityRole="alert" style={styles.warning}>{lines.join('\n')}</Text>;
 }
 
 export default function BackupPanel({ language, onClose, onRestored }) {
@@ -35,7 +52,8 @@ export default function BackupPanel({ language, onClose, onRestored }) {
     if (text === null) return;
     const incoming = parseBackup(text);
     const previous = await readBackup();
-    setPreview({ previous, current: parseBackup(previous), incoming });
+    const current = parseBackup(previous);
+    setPreview({ previous, current, incoming, changes: backupChanges(current, incoming) });
   }
 
   async function restore() {
@@ -77,9 +95,9 @@ export default function BackupPanel({ language, onClose, onRestored }) {
             </View>
             {preview ? (
               <>
-                <Summary title={t.current} data={preview.current} t={t} />
-                <Summary title={t.incoming} data={preview.incoming} t={t} />
-                <Text accessibilityRole="alert" style={styles.warning}>{t.warning}</Text>
+                <Summary title={t.current} data={preview.current} t={t} language={language} />
+                <Summary title={t.incoming} data={preview.incoming} t={t} language={language} />
+                <RestoreWarning changes={preview.changes} t={t} language={language} />
                 {button(t.cancel, () => setPreview(null), true)}
                 {button(t.restore, () => run(restore, t.restoreFailed))}
               </>
