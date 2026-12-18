@@ -4,7 +4,7 @@ import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import Svg, { Path } from 'react-native-svg';
 
 import { dayKey, shiftDay } from '../diary';
-import { diaryFoods, findFoods, foods, searchDiaryFoods, entryName } from '../foodSearch';
+import { diaryFoods, findFoods, foods, searchDiaryFoods, searchPackages, entryName } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
 import { preparationLabel, preferredPreparations, preferLastMatch } from '../preparations';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
@@ -69,6 +69,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     // Do not show a raw/cooked switch for a single preparation or a barcode.
     const options = new Set(all.map(food => food.preparation));
     for (const food of searchDiaryFoods(products, text)) options.add(food.preparation);
+    for (const food of searchPackages(text, 'all', products)) options.add(food.preparation);
     found.showFilters = options.has('raw') && options.has('cooked');
     found.dry = all.some(food => preparationLabel(food) === 'dry') &&
       ['dry', 'boiled', 'boiledUnsalted'].includes(preparationLabel(all[0]));
@@ -82,6 +83,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     found.results = preferLastMatch(found.results, last);
     return found;
   }, [text, filter, ids, unit, request.size, recent, library, products, last]);
+  const packages = searchPackages(text, filter, products);
   const ownFoods = useMemo(() => library && !text ? products : searchDiaryFoods(products, text, filter),
     [products, text, filter, library]);
 
@@ -213,7 +215,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       <Text style={styles.bold}>{t.enterManual}</Text>
     </Pressable>
   );
-  const scrollManual = height < 410 && (results.length > 0 || ownFoods.length > 0);
+  const scrollManual = height < 410 && (results.length > 0 || ownFoods.length > 0 || packages.length > 0);
 
   return (
     <View style={[styles.picker, compact && styles.compact]}>
@@ -307,9 +309,17 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
             <ResultDetails food={food} request={request} t={t} language={language} />
           </Pressable>
         ))}
-        {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
+        {packages.map(food => (
+          <Pressable key={food.barcode} accessibilityRole="button" style={styles.result}
+            onPress={() => choose(food, request)}>
+            <Text style={styles.bold}>{food.name}</Text>
+            <Text style={styles.detail}>{t.packageLabel} · EAN {food.barcode}</Text>
+            <ResultDetails food={food} request={request} t={t} language={language} />
+          </Pressable>
+        ))}
+        {(ownFoods.length > 0 || packages.length > 0) && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {!pair && !ownFoods.length && !results.length && (text || ids?.length === 0) && (
+        {!pair && !ownFoods.length && !packages.length && !results.length && (text || ids?.length === 0) && (
           <Text style={styles.empty}>{validBarcode(text) ? t.unknownCode : text.includes('%') ? t.noExactFood : text ? t.noFoods : t.favoriteHint}</Text>
         )}
         {results.slice(0, limit).map((food) => {

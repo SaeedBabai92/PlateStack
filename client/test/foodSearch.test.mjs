@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseEntry, validateDay } from '../src/diary.js';
-import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods, searchFoods } from '../src/foodSearch.js';
+import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods, searchFoods, searchPackages } from '../src/foodSearch.js';
 import { nutritionTotal } from '../src/nutrition.js';
 
 test('all 4232 Fineli foods have two names and usable values per 100 g', () => {
@@ -263,4 +263,19 @@ test('a diary entry keeps its Fineli ID and calculates the selected portion', ()
   assert.equal(parseEntry({ ...form, grams: '' }), null);
   assert.equal(parseEntry({ ...form, fineliId: 0 }), null);
   assert.throws(() => validateDay([{ ...entry, fineliId: '7530' }]));
+});
+
+test('the 10% beef package is a named raw label, never a cooked estimate or a Fineli ID', () => {
+  const product = searchPackages('naudan jauheliha 10 %', 'all', [])[0];
+  assert.equal(product.barcode, '6410405290175');
+  assert.equal(product.id, undefined);
+  assert.deepEqual(product.per100g, { kcal: 170, protein: 20, carbs: 0, fat: 10 });
+  for (const q of ['naudan jauheliha 10%', 'ground beef 10 %', '6410405290175', 'Pirkka']) {
+    assert.equal(searchPackages(q, 'raw', [])[0], product);
+    assert.deepEqual(searchPackages(q, 'cooked', []), []);
+    assert.deepEqual(searchPackages(q, 'all', [product]), []);
+  }
+  for (const q of ['naudan jauheliha 10% kypsä', 'naudan jauheliha 7%', 'sika-nauta 10%', 'Atria naudan jauheliha 10%']) {
+    assert.deepEqual(searchPackages(q, 'all', []), []);
+  }
 });

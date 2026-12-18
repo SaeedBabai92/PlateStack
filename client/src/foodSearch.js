@@ -329,3 +329,17 @@ export function searchDiaryFoods(products, text, filter = 'all') {
     });
   });
 }
+
+// Published raw package values per 100 g, checked 2026-12-18.
+// https://www.k-ruoka.fi/kauppa/tuote/pirkka-naudan-jauheliha-10-400g-6410405290175
+// Keep brand labels separate from Fineli. A saved label for the same EAN wins.
+const packagedFoods = [{
+  name: 'Pirkka suomalainen naudan jauheliha 10 %', preparation: 'raw', barcode: '6410405290175',
+  per100g: { kcal: 170, protein: 20, carbs: 0, fat: 10 },
+}];
+
+export function searchPackages(text, filter, products) {
+  if (!text.includes('%') && !/pirkka|^\d{13}$/i.test(text.trim())) return [];
+  return searchDiaryFoods(packagedFoods, text, filter)
+    .filter(food => !products.some(item => item.barcode === food.barcode));
+}
