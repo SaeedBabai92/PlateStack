@@ -28,7 +28,7 @@ test('Finnish and English searches keep raw and fried chicken separate', () => {
 test('plain foods come first, and conflicting preparation filters never guess', () => {
   const top = searchFoods('kana').slice(0, 5).map((food) => food.id);
   assert.ok(top.includes(11565) && top.includes(7530));
-  assert.equal(searchFoods('kypsä kana')[0].id, 7530);
+  assert.equal(searchFoods('kypsä kana')[0].id, 7549);
   assert.equal(searchFoods('raw chicken breast')[0].id, 11565);
   assert.deepEqual(searchFoods('raakana kana', 'cooked'), []);
   assert.deepEqual(searchFoods('kana raaka kypsä'), []);
@@ -38,7 +38,7 @@ test('plain foods come first, and conflicting preparation filters never guess', 
 test('Finnish portion phrases find the intended food and preparation', () => {
   const { text, grams } = readQuery('200 g kypsää kanaa');
   assert.equal(grams, 200);
-  assert.equal(searchFoods(text)[0].id, 7530);
+  assert.equal(searchFoods(text)[0].id, 7549);
   assert.equal(searchFoods('raakaa kanaa')[0].id, 11565);
   assert.equal(searchFoods('riisiä')[0].id, searchFoods('riisi')[0].id);
   assert.equal(searchFoods('perunaa')[0].id, searchFoods('peruna')[0].id);
@@ -64,9 +64,9 @@ test('common egg searches show whole eggs before other foods', () => {
 test('food names and preparation work in everyday Finnish', () => {
   const examples = [
     ['kaurahiutaleet', 153], ['kaurahiutaleita', 153], ['omenaa', 11060],
-    ['banaania', 11049], ['keitettyä riisiä', 1379], ['keitettyä makaronia', 1372],
+    ['banaania', 11049], ['keitettyä riisiä', 1376], ['keitettyä makaronia', 1372],
     ['lohta', 817], ['perunoita', 204], ['täysjyvämakaroni', 34713],
-    ['kanafileetä', 7530], ['proteiinijauhe', 34983], ['oliiviöljyä', 536],
+    ['kanafileetä', 7549], ['proteiinijauhe', 34983], ['oliiviöljyä', 536],
     ['paistettua broilerin rintafileetä', 7530], ['raakaa kananrintaa', 11565],
     ['heraproteiinia', 34983], ['heraproteiinijauhetta', 34983],
     ['kananmunan valkuaista keitettynä', 34691], ['munanvalkuaista raakana', 852],
@@ -83,6 +83,37 @@ test('food names and preparation work in everyday Finnish', () => {
   assert.deepEqual(searchFoods('keittämätöntä makaronia', 'cooked'), []);
   assert.deepEqual(searchFoods('keitettyä munanvalkuaista', 'raw'), []);
   assert.deepEqual(searchFoods('paistettua raakaa broilerin rintafileetä'), []);
+});
+
+test('plain chicken comes first and the requested cut, skin and cooking fat are respected', () => {
+  for (const q of ['kana', 'kanafilee uunissa', 'broilerin rintafileetä uunissa',
+    'kypsää kanaa ilman öljyä', 'kana ilman lisättyä rasvaa', 'kana ilman rasvaa',
+    'chicken breast without added fat', 'baked chicken fillet', 'skinless chicken breast']) {
+    assert.equal(searchFoods(q)[0]?.id, 7549, q);
+  }
+  assert.equal(searchFoods('kanafilee', 'raw')[0]?.id, 11565);
+  assert.equal(searchFoods('broilerifilee raakana')[0]?.id, 11565);
+  assert.equal(searchFoods('paistettu kana rasvassa')[0]?.id, 7530);
+  assert.equal(searchFoods('fried chicken breast with fat')[0]?.id, 7530);
+  assert.equal(searchFoods('koipireisi ilman nahkaa', 'raw')[0]?.id, 30792);
+  assert.equal(searchFoods('kypsä broilerin koipi-reisi')[0]?.id, 30795);
+  assert.equal(searchFoods('skinless chicken thigh', 'cooked')[0]?.id, 30795);
+  assert.equal(searchFoods('broilerin koipireisi nahkoineen uunissa')[0]?.id, 30733);
+  assert.deepEqual(searchFoods('kanafilee uunissa', 'raw'), []);
+  assert.deepEqual(searchFoods('fried chicken breast without oil'), []);
+  assert.ok(!searchFoods('kana ilman öljyä').some(food => food.id === 7530));
+});
+
+test('dry and boiled weights select separate rice and pasta rows in both languages', () => {
+  for (const [q, id] of [
+    ['kuivaa riisiä', 11521], ['riisi kuivana', 11521], ['dry rice', 11521],
+    ['kypsä riisi', 1376], ['boiled long grain rice', 1376], ['cooked rice', 1376],
+    ['makaroni kuivana', 117], ['dry pasta', 117], ['keitetty pasta', 1372],
+    ['makaroni kypsänä', 1372], ['boiled macaroni', 1372],
+  ]) assert.equal(searchFoods(q)[0]?.id, id, q);
+  assert.deepEqual(searchFoods('kuiva keitetty riisi'), []);
+  assert.deepEqual(searchFoods('dry pasta', 'cooked'), []);
+  assert.deepEqual(searchFoods('boiled macaroni', 'raw'), []);
 });
 
 test('plain tofu and quark come before prepared meals and flavoured products', () => {
@@ -168,6 +199,18 @@ test('a saved label can be found again without copying its old serving or meal',
   assert.deepEqual(searchDiaryFoods(products, 'kypsä jauheliha', 'raw'), []);
   assert.deepEqual(diaryFoods({ '2026-12-18': [] }), { products: [], recent: [] });
   assert.throws(() => diaryFoods({ '2026-12-18': [{ ...raw, grams: 0 }] }));
+});
+
+test('personal mince labels retain the exact species and fat percentage in both languages', () => {
+  const labels = ['Ground beef 10%', 'Sika-nauta jauheliha 10 %', 'Pork and beef mince 10%',
+    'Naudan jauheliha 10,5 %', 'Naudan ja sian jauheliha 10 %', 'Beef mince 10–12 %'];
+  const products = labels.map(name => ({ name, preparation: 'raw' }));
+  for (const query of ['naudan jauheliha 10 %', 'beef mince 10%', 'ground beef 10 %']) {
+    assert.deepEqual(searchDiaryFoods(products, query, 'all'), [products[0]], query);
+  }
+  assert.deepEqual(searchDiaryFoods(products, 'pork mince 10 %', 'all'), []);
+  assert.deepEqual(searchDiaryFoods(products, 'minced beef 10.5%', 'raw'), [products[3]]);
+  assert.deepEqual(searchDiaryFoods(products, 'ground beef 10%', 'cooked'), []);
 });
 
 test('manual foods keep their measurement basis and exact barcode when reused', () => {

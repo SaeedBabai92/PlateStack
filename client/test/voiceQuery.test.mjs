@@ -10,7 +10,7 @@ test('Finnish and English speech use the existing food search', () => {
   const raw = hear('Add two hundred grams of raw chicken!');
   assert.deepEqual(cooked, { text: 'kypsää kanaa', grams: 200 });
   assert.deepEqual(raw, { text: 'raw chicken', grams: 200 });
-  assert.equal(searchFoods(cooked.text)[0].id, 7530);
+  assert.equal(searchFoods(cooked.text)[0].id, 7549);
   assert.equal(searchFoods(raw.text)[0].id, 11565);
 });
 
