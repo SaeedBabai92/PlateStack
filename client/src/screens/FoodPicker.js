@@ -71,7 +71,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     for (const food of searchDiaryFoods(products, text)) options.add(food.preparation);
     for (const food of searchPackages(text, 'all', products)) options.add(food.preparation);
     found.showFilters = options.has('raw') && options.has('cooked');
-    found.dry = all.some(food => preparationLabel(food) === 'dry') &&
+    found.dry = options.has('raw') && all.length > 0 &&
       ['dry', 'boiled', 'boiledUnsalted'].includes(preparationLabel(all[0]));
     if (filter !== 'all') found.results = all.filter(food => food.preparation === filter);
     if (unit && request.size !== 'packSize') {

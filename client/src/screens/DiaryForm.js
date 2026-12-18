@@ -8,7 +8,7 @@ import FoodPicker from './FoodPicker';
 import ServingInput from './ServingInput';
 import { foodAmount, servingLabel } from '../servings';
 import { foods } from '../foodSearch';
-import { preparationChoices, changePreparation } from '../preparations';
+import { preparationChoices, preparationLabel, changePreparation } from '../preparations';
 import { twoFoods } from '../portionQuery';
 import { validBarcode } from '../barcode';
 import { formMessages } from '../i18n/formMessages';
@@ -89,6 +89,13 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   const invalidSum = !isGoals && parsed && macrosTooHigh(parsed);
   const preview = !isGoals && parsed && !invalidSum && nutritionTotal([parsed]);
   const remaining = preview && !ingredient && remainingAfter(goals, entries, parsed, index);
+
+  const portionPreview = preview && (
+    <View style={styles.preview} accessibilityLiveRegion="polite">
+      <Text style={styles.label}>{servingLabel(parsed, t, language)} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
+      <Macros t={t} value={key => decimal(Math.round(preview[key] * 10) / 10)} />
+    </View>
+  );
 
   function choose(food, query) {
     const sameFood = food?.names && food.names[0] === foods.get(values.fineliId)?.names[0];
@@ -250,9 +257,9 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                         {variants && (
                           <View style={styles.block}>
                             <Options title={t.preparation} options={Object.keys(variants)}
-                              value={Object.keys(variants).find(key => variants[key] === values.fineliId)}
+                              value={preparationLabel(foods.get(values.fineliId))}
                               onChange={switchPreparation} t={t} />
-                            <Text style={styles.hint}>{t.weighedAmount}</Text>
+                            {portionPreview}
                           </View>
                         )}
                         {drink ? (
@@ -263,6 +270,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                             setError(null);
                           }} />
                         )}
+                        {variants && <Text style={styles.hint}>{t.weighedAmount}</Text>}
                         {!fixedFood && (
                           <View style={styles.block}>
                             <Text style={styles.subtitle}>{drink ? labels.per100ml : t.per100g}</Text>
@@ -281,17 +289,14 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                         ))}
                       </View>
                     )}
-                    {!!preview && (
-                      <View style={styles.preview} accessibilityLiveRegion="polite">
-                        <Text style={styles.label}>{servingLabel(parsed, t, language)} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
-                        <Macros t={t} value={(key) => decimal(Math.round(preview[key] * 10) / 10)} />
-                        {!!remaining && <View style={styles.after}>
-                          <Text style={styles.label}>
-                            {remaining.kcal < 0 ? Math.abs(remaining.kcal).toLocaleString(language) + ' ' + t.kcalOver
-                              : labels.remaining + ' · ' + remaining.kcal.toLocaleString(language) + ' kcal'}
-                          </Text>
-                          <Macros t={t} value={key => decimal(remaining[key])} />
-                        </View>}
+                    {!variants && portionPreview}
+                    {!!remaining && (
+                      <View style={styles.preview}>
+                        <Text style={styles.label}>
+                          {remaining.kcal < 0 ? Math.abs(remaining.kcal).toLocaleString(language) + ' ' + t.kcalOver
+                            : labels.remaining + ' · ' + remaining.kcal.toLocaleString(language) + ' kcal'}
+                        </Text>
+                        <Macros t={t} value={key => decimal(remaining[key])} />
                       </View>
                     )}
                     {!!fixedFood && (
@@ -347,12 +352,12 @@ const styles = StyleSheet.create({
   title: { color: colors.primary, fontSize: 23, letterSpacing: -0.8, fontWeight: '700' },
   subtitle: { color: colors.primary, fontWeight: '700', fontSize: 17 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted, borderRadius: 20 },
-  body: { paddingVertical: 8, paddingHorizontal: 18, gap: 11 },
+  body: { paddingVertical: 8, paddingHorizontal: 18, gap: 9 },
   foodRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   foodInfo: { flex: 1, gap: 4 },
   reference: { gap: 5, minHeight: 44, justifyContent: 'center' },
   block: { gap: 6 },
-  macros: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
+  macros: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
   hint: { fontSize: 14, lineHeight: 20, color: '#52685E' },
   label: { fontSize: 15, fontWeight: '600', color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
@@ -365,7 +370,6 @@ const styles = StyleSheet.create({
   fields: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   half: { flexBasis: '45%', flexGrow: 1, minWidth: 109 },
   preview: { padding: 12, borderRadius: 14, gap: 5, backgroundColor: '#EFF7E3' },
-  after: { gap: 5, borderTopWidth: 1, borderTopColor: '#D5E4C5', paddingTop: 8, marginTop: 4 },
   remove: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   more: { minHeight: 44, marginHorizontal: 16, marginTop: 6, marginBottom: -8,
     backgroundColor: '#E1F1D1', borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

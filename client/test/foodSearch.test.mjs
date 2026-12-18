@@ -65,7 +65,7 @@ test('food names and preparation work in everyday Finnish', () => {
   const examples = [
     ['kaurahiutaleet', 153], ['kaurahiutaleita', 153], ['omenaa', 11060],
     ['banaania', 11049], ['keitettyä riisiä', 1376], ['keitettyä makaronia', 1372],
-    ['lohta', 817], ['perunoita', 204], ['täysjyvämakaroni', 34713],
+    ['lohta', 871], ['lohi uunissa', 33564], ['lohi ilman rasvaa', 33564], ['perunoita', 204], ['täysjyvämakaroni', 34713],
     ['kanafileetä', 7549], ['proteiinijauhe', 34983], ['oliiviöljyä', 536],
     ['paistettua broilerin rintafileetä', 7530], ['raakaa kananrintaa', 11565],
     ['heraproteiinia', 34983], ['heraproteiinijauhetta', 34983],
@@ -97,6 +97,7 @@ test('plain chicken comes first and the requested cut, skin and cooking fat are 
   assert.equal(searchFoods('fried chicken breast with fat')[0]?.id, 7530);
   assert.equal(searchFoods('koipireisi ilman nahkaa', 'raw')[0]?.id, 30792);
   assert.equal(searchFoods('kypsä broilerin koipi-reisi')[0]?.id, 30795);
+  assert.equal(searchFoods('koipireisi ilman luita ilman nahkaa', 'cooked')[0]?.id, 30795);
   assert.equal(searchFoods('skinless chicken thigh', 'cooked')[0]?.id, 30795);
   assert.equal(searchFoods('broilerin koipireisi nahkoineen uunissa')[0]?.id, 30733);
   assert.deepEqual(searchFoods('kanafilee uunissa', 'raw'), []);

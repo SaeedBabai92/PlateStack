@@ -18,6 +18,7 @@ const searchTags = {
   7530: 'fillet rasvassa',
   11565: 'fillet',
   30795: 'rasvalisatta',
+  33564: 'rasvalisatta',
 };
 
 // Normalize the two names once, not on every keystroke.
@@ -120,6 +121,7 @@ function foodWords(text) {
     .replace(/\b(?:ilman nahkaa|without skin)\b/g, 'nahaton')
     .replace(/\bwith skin\b/g, 'nahkoineen')
     .replace(/\b(?:ilman (?:lisattya )?(?:rasvaa|oljya|rasvalisaa)|(?:no|without) (?:added )?(?:fat|oil))\b/g, 'rasvalisatta')
+    .replace(/\b(?:ilman luita|luuton|boneless)\b/g, 'boneless')
     .replace(/\bwith (?:added )?fat\b/g, 'rasvassa')
     .replace(/\b(naudan|nauta|sian|sika)jauheliha(a|n)?\b/g, '$1 jauheliha')
     .replace(/\b(broilerin|kanan)jauheliha(a|n)?\b/g, 'broilerin jauheliha')
@@ -175,6 +177,7 @@ function matches({ words, names }, term) {
   if (['pork', 'sika', 'sian'].includes(term) && words.includes('beef')) return false;
   if (term.endsWith('%')) return words.includes(term);
   if (term === 'pasta' && names[0] === 'makaroni') return true;
+  if (term === 'kana' && words.includes('kananmuna')) return false;
   if (term === 'muna' || term === 'egg' || term === 'kananmuna') {
     return words.includes('kananmuna') || words.includes('kananmunan') || words.includes(term);
   }
@@ -194,6 +197,8 @@ function rank(food, term) {
   // Put the common breast cuts and plain ingredients before mixed dishes.
   if (food.id === 7549) return -3;
   if (food.id === 11565) return -2;
+  if ((term === 'lohi' || term === 'salmon') && food.id === 871) return -2;
+  if (food.id === 33564) return -1;
   if ([7530, 30795, 11521, 1376, 117, 1372].includes(food.id)) return -1;
   if (food.names[0] === 'jauheliha' && food.fi.startsWith('Jauheliha, naudan')) return 0;
   if (term === 'tofu' && food.names[0] === 'tofu') return 0;
