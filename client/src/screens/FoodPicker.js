@@ -9,6 +9,8 @@ import { portionQuery } from '../portionQuery';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
+import { validBarcode } from '../barcode';
+import { canScan, scan } from '../scan';
 import { readDays, readFavorites, readProducts, writeFavorites } from '../storage/diary';
 import { productKey } from '../products';
 import { colors } from '../theme';
@@ -52,6 +54,8 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const locale = language === 'fi' ? 'fi-FI' : 'en-US';
   const [voiceLocale, setVoiceLocale] = useState(null);
   const [listening, setListening] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
   const { results, approximate } = useMemo(() => {
     if (!text) {
@@ -80,6 +84,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   }, [locale]);
 
   useEffect(() => {
+    canScan().then(setCamera).catch(() => setCamera(false));
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
     // History suggests portions. A separate library keeps products of any age.
     const today = dayKey();
@@ -122,6 +127,24 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
     setVoiceError(null);
     setSearch({ query, filter });
     setLimit(pageSize);
+  }
+
+  async function scanPackage() {
+    if (scanning) return;
+    update(query, filter);
+    Keyboard.dismiss();
+    setError(null);
+    setScanning(true);
+    try {
+      const code = await scan(t.scanBarcode);
+      if (code === null) return;
+      if (validBarcode(code)) update(code, 'all');
+      else setError('scanFailed');
+    } catch (error) {
+      setError((error.code || error.message) === 'ERR_PERMISSION' ? 'scanDenied' : 'scanFailed');
+    } finally {
+      setScanning(false);
+    }
   }
 
   async function toggleVoice() {
@@ -196,6 +219,12 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
             <Icon path="M6 6l12 12M6 18 18 6" size={18} />
           </Pressable>
         )}
+        {camera && !query && (
+          <Pressable accessibilityRole="button" disabled={scanning} accessibilityLabel={t.scanBarcode}
+            style={styles.square} onPress={scanPackage}>
+            <Icon path="M3 7V4h4m10 0h4v3M3 17v3h4m10 0h4v-3M7 8v8m3-8v8m4-8v8m3-8v8" />
+          </Pressable>
+        )}
         {voiceLocale === locale && (
           <Pressable accessibilityRole="button" accessibilityLabel={listening ? t.stopVoice : t.voiceSearch}
             style={[styles.square, styles.mic, listening && styles.recording]} onPress={toggleVoice}>
@@ -261,7 +290,9 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
         ))}
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {!ownFoods.length && !results.length && (text || ids?.length === 0) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
+        {!ownFoods.length && !results.length && (text || ids?.length === 0) && (
+          <Text style={styles.empty}>{validBarcode(text) ? t.unknownCode : text ? t.noFoods : t.favoriteHint}</Text>
+        )}
         {results.slice(0, limit).map((food) => {
           const selected = ids?.includes(food.id);
           const name = food[language];
