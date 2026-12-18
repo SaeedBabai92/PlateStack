@@ -1,7 +1,170 @@
-import { Text } from 'react-native';
+// Load the selected day and keep its meals and totals in sync.
+import { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { typography } from '../theme';
+import { colors, layout, typography } from '../theme';
+import { Plate } from '../components/Illustrations';
+import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
+import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
+import { nutritionTotal } from '../nutrition';
+import DailyProgress from './DailyProgress';
+import MealList, { Icon } from './MealList';
+import DiaryForm from './DiaryForm';
 
-export default function NutritionScreen({ t }) {
-  return <Text style={typography.note}>{t.nutritionNote}</Text>;
+export default function NutritionScreen({ t, language, onBack }) {
+  const { width, fontScale } = useWindowDimensions();
+  const wide = width >= 820 && fontScale < 1.4;
+  const [day, setDay] = useState(dayKey);
+  const [today, setToday] = useState(dayKey);
+  const [editor, setEditor] = useState(null);
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = dayKey();
+      if (today !== now && !editor) {
+        setToday(now);
+        if (day === today) setDay(now);
+      }
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [day, today, editor]);
+
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    setData(null);
+    Promise.all([readDay(day), readGoals()]).then(([entries, savedGoals]) => {
+      if (!active) return;
+      const goals = savedGoals === undefined ? demoGoals : parseGoals(savedGoals);
+      if (!goals) throw new Error('Invalid goals');
+      setData({ day, entries: validateDay(entries), goals });
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, [day, attempt]);
+
+  // Show the new values only after the device confirms the write.
+  async function save(value) {
+    if (editor.type === 'goals') {
+      await writeGoals(value);
+      setData({ ...data, goals: value });
+    } else {
+      const entries = [...data.entries];
+      if (editor.index === undefined) entries.push(value);
+      else if (value === null) entries.splice(editor.index, 1);
+      else entries[editor.index] = value;
+      await writeDay(day, validateDay(entries), data.entries);
+      setData({ ...data, entries });
+    }
+    setEditor(null);
+  }
+
+  const current = day === today;
+  const date = new Date(day + 'T12:00:00').toLocaleDateString(language === 'fi' ? 'fi-FI' : 'en-GB',
+    { day: 'numeric', month: 'short', year: 'numeric' });
+  const label = current ? t.today : day === shiftDay(today, -1) ? t.yesterday : '';
+  const shownDate = label ? label + ' · ' + date : date;
+
+  return (
+    <View style={styles.page}>
+      <View style={styles.top}>
+        <Pressable onPress={onBack} accessibilityRole="button" style={styles.back}>
+          <Icon path="M20 12H4m7-7-7 7 7 7" size={18} />
+          <Text style={styles.bold}>{t.home}</Text>
+        </Pressable>
+        <View style={styles.date}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.previousDay} style={styles.arrow}
+            onPress={() => setDay(shiftDay(day, -1))}>
+            <Icon path="m15 6-6 6 6 6" size={18} />
+          </Pressable>
+          <Pressable disabled={current} accessibilityRole="button" accessibilityLabel={current ? shownDate : t.toToday + ' · ' + shownDate}
+            onPress={() => setDay(today)} style={styles.dateLabel}>
+            <Text style={styles.bold}>{shownDate}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.nextDay} disabled={current}
+            style={[styles.arrow, current && styles.disabled]} onPress={() => setDay(shiftDay(day, 1))}>
+            <Icon path="m9 6 6 6-6 6" size={18} />
+          </Pressable>
+        </View>
+      </View>
+      <Text accessibilityRole="header" style={typography.heading}>{t.diary}</Text>
+      {failed ? (
+        <View style={styles.notice}>
+          <Text accessibilityRole="alert" style={styles.note}>{t.diaryReadError}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setAttempt(attempt + 1)} style={styles.back}>
+            <Text style={styles.bold}>{t.retry}</Text>
+          </Pressable>
+        </View>
+      ) : data?.day !== day ? <Text style={styles.note}>{t.loadingDiary}</Text> : (
+        <>
+          <View style={[styles.columns, wide && styles.wide]}>
+            <View style={[styles.left, wide && styles.column]}>
+              <DailyProgress total={nutritionTotal(data.entries)} goals={data.goals} t={t} language={language}
+                onEditGoals={() => setEditor({ type: 'goals' })} />
+              {data.entries.length === 0 ? (
+                <Pressable accessibilityRole="button" style={styles.first} onPress={() => setEditor({ meal: 'lunch' })}>
+                  <View style={styles.art}><Plate /></View>
+                  <View style={styles.copy}>
+                    <Text style={styles.bold}>{t.firstEntry}</Text>
+                    <Text style={styles.note}>{t.nutritionNote}</Text>
+                  </View>
+                  <Icon path="m9 6 6 6-6 6" size={18} />
+                </Pressable>
+              ) : (
+                <View style={styles.copy}>
+                  <Text style={styles.bold}>{t.repeat}</Text>
+                  <View style={styles.pills}>
+                    {data.entries.slice(-4).reverse().map((entry, i) => (
+                      <Pressable key={i} style={styles.pill} onPress={() => setEditor({ entry })}
+                        accessibilityRole="button" accessibilityLabel={t.repeat + ' · ' + entry.name + ' · ' + t[entry.preparation]}>
+                        <Text numberOfLines={1} style={styles.note}>+ {entry.name} · {entry.grams.toLocaleString(language)} g</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
+            <View style={wide && styles.column}>
+              <MealList key={day} t={t} language={language} entries={data.entries} open={setEditor} />
+            </View>
+          </View>
+          <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
+          {editor && (
+            <DiaryForm t={t} language={language} editor={editor} goals={data.goals}
+              date={shownDate} close={() => {
+                setEditor(null);
+                setAttempt((count) => count + 1);
+              }} save={save} />
+          )}
+        </>
+      )}
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  page: { gap: layout.gap },
+  top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 5 },
+  back: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6 },
+  bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
+  date: { flexDirection: 'row', alignItems: 'center', borderRadius: 24, borderWidth: 1, borderColor: colors.divider, backgroundColor: '#FFF', maxWidth: '100%' },
+  dateLabel: { flexShrink: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
+  arrow: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  disabled: { opacity: 0.3 },
+  columns: { gap: 21 },
+  wide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
+  column: { flex: 1, minWidth: 0 },
+  left: { gap: layout.gap },
+  first: { backgroundColor: '#EAF3DF', padding: 14, gap: 10, borderRadius: 20, flexDirection: 'row', alignItems: 'center' },
+  art: { width: 64, height: 56 },
+  copy: { gap: 6, flexShrink: 1 },
+  note: { color: colors.mutedText, fontSize: 14, lineHeight: 20 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  pill: { maxWidth: '100%', minHeight: 42, borderRadius: 22, backgroundColor: '#EAF3DF', justifyContent: 'center', paddingHorizontal: 14 },
+  storage: { color: '#52695C', fontSize: 13 },
+  notice: { backgroundColor: colors.warning, gap: 7, borderRadius: 15, padding: 16 },
+});

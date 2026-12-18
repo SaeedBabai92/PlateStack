@@ -1,3 +1,4 @@
+// Calculate meal totals from grams and nutrients per 100 g.
 // Both weight and nutrition values can have two decimal places.
 const scale = 100;
 const referenceGrams = 100;

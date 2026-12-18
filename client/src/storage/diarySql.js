@@ -1,0 +1,61 @@
+// Store each local date as one row so an edit replaces the entire day atomically.
+export function createSqlDiary(openDatabase) {
+  let connection;
+
+  async function open() {
+    const db = await openDatabase();
+    try {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS diary (
+          name TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
+        )
+      `);
+      return db;
+    } catch (error) {
+      await db.closeAsync();
+      throw error;
+    }
+  }
+
+  function database() {
+    connection ??= open().catch((error) => {
+      connection = undefined;
+      throw error;
+    });
+    return connection;
+  }
+
+  async function read(key) {
+    const db = await database();
+    const row = await db.getFirstAsync('SELECT value FROM diary WHERE name = ?', key);
+    return row ? JSON.parse(row.value) : undefined;
+  }
+
+  async function write(key, value) {
+    const json = JSON.stringify(value);
+    const db = await database();
+    await db.runAsync(`
+      INSERT INTO diary (name, value) VALUES (?, ?)
+      ON CONFLICT(name) DO UPDATE SET value = excluded.value
+    `, key, json);
+  }
+
+  return {
+    async readDay(date) {
+      const entries = await read(`day:${date}`);
+      if (entries === undefined) return [];
+      if (!Array.isArray(entries)) throw new Error('Invalid saved day');
+      return entries;
+    },
+    async writeDay(date, entries) {
+      if (!Array.isArray(entries)) throw new TypeError('Expected diary entries');
+      await write(`day:${date}`, entries);
+    },
+    readGoals: () => read('goals'),
+    async writeGoals(goals) {
+      if (!goals || typeof goals !== 'object' || Array.isArray(goals)) throw new TypeError('Expected goals');
+      await write('goals', goals);
+    },
+  };
+}

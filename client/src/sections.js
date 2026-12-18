@@ -6,6 +6,7 @@ import TrainingScreen from './screens/TrainingScreen';
 export const sections = {
   nutrition: {
     Screen: NutritionScreen,
+    fullPage: true,
     Art: Plate,
     backgroundColor: '#DBF3BE',
     ink: '#123E2E',

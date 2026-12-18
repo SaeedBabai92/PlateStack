@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
+import * as web from '../src/storage/diary.web.js';
+import { createSqlDiary } from '../src/storage/diarySql.js';
+
+const day = '2026-03-29';
+const nextDay = '2026-03-30';
+const entry = {
+  id: '1', meal: 'lunch', preparation: 'asIs', name: "Äidin salaatti 'iso'", grams: 120.5,
+  per100g: { kcal: 135, protein: 8.3, carbs: 12, fat: 6 },
+};
+const goals = { kcal: 2150, protein: 135, carbs: 245, fat: 70 };
+
+function browser() {
+  globalThis.indexedDB = new IDBFactory();
+  return web;
+}
+
+function sqlite(t) {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  // Run the Android queries against a real SQLite database in memory.
+  const diary = createSqlDiary(() => ({
+    execAsync: (sql) => db.exec(sql),
+    getFirstAsync: (sql, ...args) => db.prepare(sql).get(...args),
+    runAsync: (sql, ...args) => db.prepare(sql).run(...args),
+  }));
+  return { db, diary };
+}
+
+for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).diary]]) {
+  test(`${name} saves, updates and clears one local day without changing other data`, async (t) => {
+    const store = open(t);
+    assert.deepEqual(await store.readDay(day), []);
+    assert.equal(await store.readGoals(), undefined);
+
+    await store.writeGoals(goals);
+    await store.writeDay(day, [entry]);
+    const second = { ...entry, id: '2', grams: 60 };
+    await store.writeDay(nextDay, [entry, second]);
+    await assert.rejects(store.writeDay(day, undefined));
+    await assert.rejects(store.writeGoals(undefined));
+    assert.deepEqual(await store.readDay(day), [entry]);
+    assert.deepEqual(await store.readGoals(), goals);
+
+    const edited = { ...entry, grams: 87.5 };
+    await store.writeDay(day, [edited]);
+    assert.deepEqual(await store.readDay(day), [edited]);
+    await store.writeDay(day, []);
+    await store.writeGoals({ ...goals, protein: 140 });
+    assert.deepEqual(await store.readDay(day), []);
+    assert.deepEqual(await store.readDay(nextDay), [entry, second]);
+    assert.deepEqual(await store.readGoals(), { ...goals, protein: 140 });
+  });
+}
+
+test('a stale browser tab cannot replace another tab’s meals', async () => {
+  const store = browser();
+  const firstView = await store.readDay(day);
+  const secondView = await store.readDay(day);
+  await store.writeDay(day, [entry], firstView);
+  await assert.rejects(store.writeDay(day, [], secondView), /day changed/i);
+  assert.deepEqual(await store.readDay(day), [entry]);
+
+  const updated = await store.readDay(day);
+  await store.writeDay(day, [], updated);
+  assert.deepEqual(await store.readDay(day), []);
+});
+
+test('IndexedDB reports aborted writes and preserves the previous day and goals', async (t) => {
+  const store = browser();
+  await store.writeDay(day, [entry]);
+  await store.writeGoals(goals);
+  const put = IDBObjectStore.prototype.put;
+  t.mock.method(IDBObjectStore.prototype, 'put', function (...args) {
+    const request = put.apply(this, args);
+    request.onsuccess = () => this.transaction.abort();
+    return request;
+  });
+  await assert.rejects(store.writeDay(day, []));
+  await assert.rejects(store.writeGoals({ ...goals, kcal: 2300 }));
+  assert.deepEqual(await store.readDay(day), [entry]);
+  assert.deepEqual(await store.readGoals(), goals);
+});
+
+test('SQLite reports failed writes and keeps the previous day and goals', async (t) => {
+  const { db, diary } = sqlite(t);
+  await diary.writeDay(day, [entry]);
+  await diary.writeGoals(goals);
+  db.exec('PRAGMA query_only = ON');
+  await assert.rejects(diary.writeDay(day, []), /readonly/);
+  await assert.rejects(diary.writeGoals({ ...goals, kcal: 2300 }), /readonly/);
+  assert.deepEqual(await diary.readDay(day), [entry]);
+  assert.deepEqual(await diary.readGoals(), goals);
+});
+
+test('SQLite never treats unreadable data as an empty day', async (t) => {
+  const { db, diary } = sqlite(t);
+  await diary.writeDay(day, [entry]);
+  db.exec("UPDATE diary SET value = '{'");
+  await assert.rejects(diary.readDay(day), SyntaxError);
+});
