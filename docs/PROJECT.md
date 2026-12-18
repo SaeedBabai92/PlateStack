@@ -17,8 +17,10 @@ Use synthetic records until recovery from a backup has been tested.
 ## Meal calculation
 
 Run `npm test` in `client/`. The calculation runs locally without a database.
-Each portion needs a weight in grams and the values per 100 g for the food
-as weighed. Use cooked values for a cooked weight. Keep the energy value
+Each weighed portion needs values per 100 g for the food as weighed.
+For a label expressed per 100 ml, use only a measured volume in ml or dl.
+Never convert between volume and mass without a known conversion.
+Use cooked values for a cooked weight. Keep the energy value
 from the source. Round only when displaying the result.
 
 | Case | Expected result |
@@ -125,3 +127,5 @@ in the backlog. Routine fixes can use the current process.
 | D03 · 2026-12-15 | Store the language locally with SQLite on Android and IndexedDB on web. Keep storage behind one interface so the UI stays shared. | Device and browser profiles are independent. Clearing site data or uninstalling can reset preferences. Verify F3–F5. |
 | D04 · 2026-12-15 | Keep this guide and the PR checklist in the repository so reviewers can trace changes. | Retire conflicting implementation orders in older planning notes. Confirm one goal and evidence in each PR. |
 | D05 · 2026-12-16 | Extend D04 with one active branch and tests planned up front. Four drafts were open while offline startup was still untested. | Work proceeds sequentially. Check F5 early and review rework after the first usable version. |
+| D06 · 2026-12-18 | Keep D01–D03. Store personal labels and recipes independently from meals. Use a user-controlled file for transfer. Disable automatic cloud backup. | Exports contain personal data in plain JSON. Verify restore with synthetic data before using real entries. Preserve original meal values on later edits. |
+| D07 · 2026-12-18 | Retain both Home routes and all mandatory nutrient fields. Scanning is an optional shortcut to a local EAN match. | No online lookup, API credits or account. Test camera denial, cancel and unknown codes with a standalone build. Fall back to typed codes. F5 remains pending. |

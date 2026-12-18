@@ -37,4 +37,17 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 
 Fineli 20 on vuoden 2019 aineisto. Kaikille tuotteille ei löydy tuotemerkkiä tai kappalepainoa. Valmis annospaino on arvio. Muokattu paino vaikuttaa kirjaukseen ja sen uudelleenkäyttöön. Se ei muuta Finelin tietoja.
 
-Kokonaisen aterian kopiointi ja omien reseptien tallennus puuttuvat vielä. Testaa erikseen asennettu Android-sovellus lentotilassa tietokone sammutettuna. Tarkista myös tekstikentät näppäimistön ollessa auki ja puhelimen takaisin-painike.
+## Paikallinen päiväkirja ja palautus
+
+| Kokeile | Odotettu tulos |
+| --- | --- |
+| Hae ensin kananmunaa, valitse Kypsänä ja vaihda hakusana banaaniksi. Kokeile sitten tofua. | Tavallinen banaani ja tofu löytyvät ennen paistettuja vaihtoehtoja. |
+| Hae `puoli banaania`, `1 prk rahkaa` ja `2 kananmunaa ja 1 valkuainen`. | Banaani on puolikas. Varmistamattoman purkkikoon paino pyydetään. Kaksi ruokaa hyväksytään erikseen. |
+| Kokeile 80 g proteiinia, 60 g hiilihydraattia ja 20 g rasvaa sadassa grammassa. | Tallennus estyy. Vanhat kirjaukset voi silti lukea. |
+| Syötä tavoitteiksi 2 000 kcal, 180 g, 250 g ja 67 g. | Arvio on 2 323 kcal. Yli viiden prosentin erosta huomautetaan, mutta käyttäjä päättää tavoitteista. |
+| Luo testijuoma, EAN 96385074, 40 kcal / 100 ml. Kirjaa 250 ml ja poista merkintä. | Annos on 100 kcal. Tuote löytyy koodilla myös uudelleenavauksen jälkeen. Tuntematon koodi vaatii pakkaustiedot. |
+| Kopioi edelliseltä päivältä 5 kuoretonta raakaa munaa ja 60 g hiutaleita. | Aamupala on 598,3 kcal. Voit muuttaa määrää, estää kaksoiskirjauksen ja kumota kopion. |
+| Tee resepti 60 grammasta hiutaleita. Valmis paino on 300 g ja annos 150 g. | Päivään kirjautuu noin 114,6 kcal vasta annoksen lisäämisen jälkeen. Valmiin painon muutos ei muuta menneitä päiviä. |
+| Vie varmuuskopio. Palauta tyhjään testiprofiiliin ja kokeile myös rikkinäistä tiedostoa. | Näet sisällön määrät ennen vahvistusta. Virhe ei tyhjennä päiväkirjaa. Tiedosto on salaamaton ja pidetään yksityisenä. |
+
+Pidä F5 avoimena, kunnes erillinen APK on käynnistetty uudelleen puhelimessa tietokone sammutettuna sekä Wi-Fi ja mobiilidata pois päältä. Kokeile kirjauksia, kielenvaihtoa, varmuuskopiota ja palautusta molemmilla kielillä. Tarkista kameran ja mikrofonin luvan epääminen, peruutus, näppäimistö ja takaisin-painike. Käytä testitietoja.

@@ -14,9 +14,12 @@ change your goals and compare daily totals over time. Training is still a placeh
 1. Open Nutrition and tap the plus button beside a meal.
 2. Search for `chicken 200 g` or `kana 200 g`. Pick the exact cut and
    preparation you weighed. A star adds it to the empty search screen.
-   For a missing product, enter the values per 100 g from the label.
-   Search by name to reuse a manual entry from the last 90 days. The
-   latest values for that name and preparation appear above Fineli results.
+   For a missing product, enter label values per 100 g or 100 ml. The
+   product remains searchable by name or EAN even after the last meal is
+   removed. The empty picker shows recent portions and your own library.
+   A barcode identifies a package. Enter its label once on each device.
+   Android can scan EAN-8/13 in a native build using embedded ZXing.
+   The reader is optional. Typed codes work on both platforms.
    Try `2 boiled eggs`, `2 dl kaurahiutaleita` or `1 rkl oliiviöljyä`.
    Check the selected unit and total weight. You can edit the weight of
    one piece or serving. A missing conversion requires your own weight.
@@ -31,8 +34,19 @@ change your goals and compare daily totals over time. Training is still a placeh
    date with the previous period. Select energy, protein, carbs or fat.
    The average counts only days with entries. Tap a history row to open it.
 
-Use test entries for now. There is no backup or sync. Clearing browser data
-or uninstalling the app can remove all saved entries.
+7. Copy a meal from the previous day, adjust the quantities and confirm.
+   Use Undo before making further changes. For two foods, try
+   `2 eggs and 1 egg white` and review each part separately.
+8. Under My recipes, enter ingredients and the finished batch weight.
+   Save it, then use a meal's plus button to log only the portion eaten.
+9. Backup exports local entries, products, recipes, goals and favorites
+   as **unencrypted JSON**. Keep the file private. Restore previews both
+   copies and requires confirmation before replacing the current diary.
+   Language is device-specific. There is no sync or required cloud service.
+
+Use test entries until a full restore and standalone startup have been
+verified on a real phone. Uninstalling or clearing local data can erase it.
+Android Auto Backup is disabled in this project's Expo configuration.
 
 [Projektikartta suomeksi](docs/RAKENNE.md) · [Avaa rakennekuva](docs/rakenne.svg) · [Ruokapäiväkirjan testit](docs/RUOKAPAIVAKIRJA.md)
 
@@ -88,11 +102,22 @@ For Android development, run `npm start` in `client/` and scan the QR code
 with a compatible version of Expo Go on the same network. With an Android
 emulator already running, use `npm run android`.
 
-Expo Go supports typed search. To include the local speech module, use
+Expo Go supports typed search. To include the local speech and barcode modules, use
 `npx expo run:android` from `client/` with the Android SDK and a connected
 test device. Use `npx expo run:android --variant release` to test standalone
 startup. Expo generates `client/android/` locally. Keep native speech code
-in `client/modules/food-speech/`.
+in `client/modules/food-speech/` and camera code in `client/modules/food-barcode/`.
+
+For a standalone **test APK**, run `npm run apk:test` from `client/` with
+Node 22, npm, JDK 17+ and the Android SDK installed. The command builds a
+temporary copy locally. The first build needs access to npm and Gradle
+dependencies, the SDK, NDK and CMake. No EAS account or running server is
+needed. Only a successful build copies `dist/PlateStack-test.apk`. Remove
+the printed temporary folder once you no longer need its build logs.
+The generated project uses a test key. Keep a separate stable private
+signing key before distributing a version for long-term family use.
+Never commit signing keys or private data. A successful export alone
+does not pass the standalone F5 check.
 
 ## Local settings and diary data
 
