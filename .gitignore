@@ -41,3 +41,4 @@ PlateStack-*.json
 /client/modules/food-speech/android/.cxx/
 /client/modules/food-barcode/android/build/
 /client/modules/food-barcode/android/.cxx/
+client/build-log.txt
