@@ -1,9 +1,11 @@
 // Show saved favorites until the user starts a search.
-import { useEffect, useMemo, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { foods, readQuery, searchFoods } from '../foodSearch';
+import { listen } from '../speech';
+import { voiceQuery } from '../voiceQuery';
 import { readFavorites, writeFavorites } from '../storage/diary';
 import { colors } from '../theme';
 import { Icon } from './MealList';
@@ -18,12 +20,19 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [limit, setLimit] = useState(pageSize);
+  const microphone = useRef(null);
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState(null);
   const results = useMemo(() => text
     ? searchFoods(text, filter)
     : (ids ?? []).map((id) => foods.get(id)).filter(Boolean), [text, filter, ids]);
 
   useEffect(() => {
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
+    return () => {
+      microphone.current?.abort();
+      microphone.current = null;
+    };
   }, []);
 
   async function toggle(id) {
@@ -42,14 +51,59 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   }
 
   function update(query, filter) {
+    // Typing or clearing a search always takes priority over a late voice result.
+    microphone.current?.abort();
+    microphone.current = null;
+    setListening(false);
+    setVoiceError(null);
     setSearch({ query, filter });
     setLimit(pageSize);
+  }
+
+  async function toggleVoice() {
+    if (microphone.current) {
+      update(query, filter);
+      return;
+    }
+    Keyboard.dismiss();
+    const request = new AbortController();
+    microphone.current = request;
+    setVoiceError(null);
+    setListening(true);
+    const timer = setTimeout(() => {
+      if (request.signal.aborted) return;
+      request.abort();
+      microphone.current = null;
+      setListening(false);
+      setVoiceError('voiceRetry');
+    }, 15000);
+    try {
+      const transcript = await listen(language === 'fi' ? 'fi-FI' : 'en-US', request.signal);
+      if (request.signal.aborted) return;
+      const text = voiceQuery(transcript);
+      // The user checks the food and portion before saving a diary entry.
+      if (!text || text.length > 100) throw new Error('ERR_SPEECH');
+      setSearch({ query: text, filter: 'all' });
+      setLimit(pageSize);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      const code = error.code || error.message;
+      if (code === 'ERR_PERMISSION') setVoiceError('voiceDenied');
+      else if (code === 'ERR_UNAVAILABLE') setVoiceError('voiceUnavailable');
+      else if (code !== 'ERR_CANCELLED') setVoiceError('voiceRetry');
+    } finally {
+      clearTimeout(timer);
+      if (microphone.current === request) {
+        microphone.current = null;
+        setListening(false);
+      }
+    }
   }
 
   return (
     <View style={styles.picker}>
       <View style={[styles.search, focused && styles.focused]}>
-        <Icon path="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6" />
+        {!query && <Icon path="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6" />}
         <TextInput autoFocus accessibilityLabel={t.searchFood} value={query} placeholder={t.searchHint}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           autoCorrect={false} returnKeyType="search" maxLength={100} placeholderTextColor="#61786D"
@@ -60,7 +114,13 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
             <Icon path="M6 6l12 12M6 18 18 6" size={18} />
           </Pressable>
         )}
+        <Pressable accessibilityRole="button" accessibilityLabel={listening ? t.stopVoice : t.voiceSearch}
+          style={[styles.square, styles.mic, listening && styles.recording]} onPress={toggleVoice}>
+          <Icon path={listening ? 'M6 6h12v12H6z' : 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6'} />
+        </Pressable>
       </View>
+      {listening && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.listening}</Text>}
+      {voiceError && <Text accessibilityRole="alert" style={styles.error}>{t[voiceError]}</Text>}
       {text ? (
         <View style={styles.filters}>
           {['all', 'raw', 'cooked'].map((key) => (
@@ -117,7 +177,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
 
 const styles = StyleSheet.create({
   picker: { flexShrink: 1, paddingHorizontal: 19, paddingTop: 6, paddingBottom: 15, gap: 10 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#F6F9F3', borderWidth: 1, borderColor: '#A8C4B5', borderRadius: 16, paddingLeft: 13 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#F6F9F3', borderWidth: 1, borderColor: '#A8C4B5', borderRadius: 16, paddingLeft: 11 },
   focused: { borderColor: colors.primary, backgroundColor: '#FFF' },
   input: { ...Platform.select({ web: { outlineStyle: 'none' } }), flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, color: colors.primary },
   filters: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
@@ -132,6 +192,8 @@ const styles = StyleSheet.create({
   detail: { color: '#466054', fontSize: 13, lineHeight: 18 },
   empty: { fontSize: 15, color: colors.mutedText, lineHeight: 22, paddingVertical: 5 },
   square: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  mic: { borderRadius: 14, marginRight: 2, backgroundColor: '#E1F1D1' },
+  recording: { backgroundColor: '#FFBD75' },
   manual: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#E1F1D1', minHeight: 46, borderRadius: 23 },
   more: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   source: { color: '#52695C', fontSize: 12, textAlign: 'center', lineHeight: 16 },
