@@ -13,7 +13,10 @@ change your goals and compare daily totals over time. Training is still a placeh
 
 1. Open Nutrition and tap the plus button beside a meal.
 2. Search for `chicken 200 g` or `kana 200 g`. Pick the exact cut and
-   preparation you weighed. A star adds it to the empty search screen.
+   preparation you weighed. Switch between the available preparations on the portion
+   screen. The grams you entered stay the same. The energy and macros change to
+   the chosen food. For a piece or volume the new food supplies the weight.
+   A star adds it to the empty search screen.
    For a missing product, enter label values per 100 g or 100 ml. The
    product remains searchable by name or EAN even after the last meal is
    removed. The empty picker shows recent portions and your own library.
@@ -66,13 +69,31 @@ language packs and never falls back to a cloud speech service.
 
 ## Food data
 
-The app includes 4,232 foods from [Fineli, release 20 (2019), basic package 1](https://fineli.fi/fineli/fi/avoin-data)
+The base catalog contains 4,232 foods from [Fineli, release 20 (2019), basic package 1](https://fineli.fi/fineli/fi/avoin-data)
 by Terveyden ja hyvinvoinnin laitos (THL), © 2015 THL,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Search runs on the device. It needs no API key or connection after the app
 has loaded. The list is a snapshot and does not cover every brand.
 
-We keep the Finnish and English names, ID, preparation and four values per
+**Partial update, 18 December 2026.** THL, Fineli [release 21.2](https://fineli.fi/fineli/fi/tietoa-palvelusta)
+(16 September 2026), CC BY 4.0. The official download is release 20.
+The app applies 154 verified replacements in `client/src/fineli21.json` at
+load time. A row is keyed by Fineli ID with kcal, protein, available carbs,
+fat and optionally revised FI and EN names. Values per 100 g use the
+[food pages](https://fineli.fi/fineli/fi/elintarvikkeet/7549) for 104 items
+and the [public API](https://fineli.fi/fineli/api/v1/foods) for 50 items,
+rounding API energyKcal to whole kcal. Some names were shortened or translated.
+Results show which nutrient release is in use. The other 4,078 entries and
+the household measures still use release 20. A full update needs a verified
+export of all 3,994 current entries and a review of retired IDs and measures.
+Neither the app nor its tests call THL at runtime.
+
+The separate [Pirkka beef label](https://www.k-ruoka.fi/kauppa/tuote/pirkka-naudan-jauheliha-10-400g-6410405290175)
+(EAN 6410405290175, checked 18 December 2026) applies to the raw product only.
+Search by barcode or exact name and fat percentage. Verify the label on your
+own package. A saved product with that EAN takes precedence.
+
+For the base catalog we keep the Finnish and English names, ID, preparation and four values per
 100 g. Energy is converted from kJ to kcal by dividing by 4.184. Protein,
 available carbohydrate and fat are in grams. Imported values are rounded
 to two decimal places. Foods with missing values are left out. A logged

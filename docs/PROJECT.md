@@ -42,9 +42,11 @@ from the source. Round only when displaying the result.
 
 ## Food search checks
 
-- Search for `kana 200 g`. Choose raw breast #11565 and expect 217.9 kcal.
-  Switch to fried breast #7530 and expect 334.3 kcal. Star it and reload.
-  The favorite should be there in both languages.
+- Search for `kana 200 g`. Choose raw breast #11565 and expect 218 kcal.
+  Switch to fried breast #7530 and expect 312 kcal. Star it and reload.
+  The favorite should be there in both languages. Oven-baked #7549
+  should show 288 kcal and 60.6 g protein. Neither fried nor raw entries
+  should silently change. A missing preparation should have no button.
 - Try two different weights in one search. The app must not choose one.
   A failed favorites write must keep the previous list.
 - Add a food manually and change the date. Earlier entries and goals must
@@ -52,9 +54,10 @@ from the source. Round only when displaying the result.
 - Search for `200 g kypsää kanaa`, change the portion to 150 g and switch
   to another food. Keep 150 g unless the new search gives a new weight.
 - Try `kanamuna`, `kanan muna` and `2 kananmunaa`. Whole eggs should come
-  first. A count alone should leave the weight blank. Check that `banaami`
+  first. Two boiled eggs should use the 110 g default. Check that `banaami`
   shows a spelling suggestion and `naudan jauheliha 10 %` never offers a
-  pork mixture or changes the requested percentage.
+  pork mixture or changes the requested percentage. A Pirkka result is a
+  raw package label and must disappear when asking for cooked beef.
 
 ## Calendar, trends and voice checks
 
@@ -129,3 +132,4 @@ in the backlog. Routine fixes can use the current process.
 | D05 · 2026-12-16 | Extend D04 with one active branch and tests planned up front. Four drafts were open while offline startup was still untested. | Work proceeds sequentially. Check F5 early and review rework after the first usable version. |
 | D06 · 2026-12-18 | Keep D01–D03. Store personal labels and recipes independently from meals. Use a user-controlled file for transfer. Disable automatic cloud backup. | Exports contain personal data in plain JSON. Verify restore with synthetic data before using real entries. Preserve original meal values on later edits. |
 | D07 · 2026-12-18 | Retain both Home routes and all mandatory nutrient fields. Scanning is an optional shortcut to a local EAN match. | No online lookup, API credits or account. Test camera denial, cancel and unknown codes with a standalone build. Fall back to typed codes. F5 remains pending. |
+| D08 · 2026-12-18 | Keep D01–D03 and D06. Link matching preparation IDs and rank the most recent matching choice from 90 days of local history. | Distinct nutrients for each preparation. Check both languages and old entries. Revert this branch to roll back the catalog and controls without deleting diary data. |
