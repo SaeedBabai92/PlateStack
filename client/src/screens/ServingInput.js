@@ -73,7 +73,7 @@ export default function ServingInput({ values, onChange, t, language }) {
           <Text style={[styles.symbol, !(quantity > 1) && styles.dim]}>−</Text>
         </Pressable>}
         <TextInput accessibilityLabel={label} inputMode="decimal" selectTextOnFocus
-          value={display(serving ? serving.quantity : grams)} placeholder={pendingGrams ? '' : serving ? '1' : '150'}
+          value={display(serving ? serving.quantity : grams)}
           onChangeText={value => serving ? update({ quantity: value }) : onChange({ grams: value })}
           style={[styles.input, !!serving && styles.center]} />
         {serving && <Pressable accessibilityRole="button" accessibilityLabel={t.increase}
