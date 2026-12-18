@@ -67,6 +67,12 @@ test('food names and preparation work in everyday Finnish', () => {
     ['banaania', 11049], ['keitettyä riisiä', 1379], ['keitettyä makaronia', 1372],
     ['lohta', 817], ['perunoita', 204], ['täysjyvämakaroni', 34713],
     ['kanafileetä', 7530], ['proteiinijauhe', 34983], ['oliiviöljyä', 536],
+    ['paistettua broilerin rintafileetä', 7530], ['raakaa kananrintaa', 11565],
+    ['heraproteiinia', 34983], ['heraproteiinijauhetta', 34983],
+    ['kananmunan valkuaista keitettynä', 34691], ['munanvalkuaista raakana', 852],
+    ['keitettyä kananmunanvalkuaista', 34691], ['raakaa munankeltuaista', 851],
+    ['keittämätöntä makaronia', 117], ['egg whites boiled', 34691],
+    ['omenaa kuorittuna', 11060], ['kuoretonta kananmunaa', 858],
   ];
   for (const [term, id] of examples) assert.equal(searchFoods(term)[0]?.id, id, term);
   assert.ok(searchFoods('maitoa')[0].fi.startsWith('Maito,'));
@@ -74,6 +80,9 @@ test('food names and preparation work in everyday Finnish', () => {
   assert.ok(searchFoods('kevytmaitoa')[0].fi.startsWith('Maito, kevytmaito'));
   assert.ok(searchFoods('apples')[0].fi.startsWith('Omena,'));
   assert.equal(searchFoods('bananas')[0].id, 11049);
+  assert.deepEqual(searchFoods('keittämätöntä makaronia', 'cooked'), []);
+  assert.deepEqual(searchFoods('keitettyä munanvalkuaista', 'raw'), []);
+  assert.deepEqual(searchFoods('paistettua raakaa broilerin rintafileetä'), []);
 });
 
 test('Finnish inflections work for bread, milk and egg parts', () => {

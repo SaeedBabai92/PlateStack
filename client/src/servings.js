@@ -26,7 +26,8 @@ export function measuresFor(id) {
   return measures;
 }
 
-export function defaultWeight(options = []) {
+export function defaultWeight(options = [], size) {
+  if (size) return options.find(item => item.label === size)?.grams;
   return options.find(item => item.label === 'medium')?.grams ?? options[0]?.grams;
 }
 
@@ -36,7 +37,9 @@ export function foodAmount(food, query, previous = {}) {
   if (query.unit) {
     const { unit, quantity } = query;
     const saved = food?.serving;
-    const unitGrams = saved?.unit === unit ? saved.unitGrams : defaultWeight(options[unit]);
+    // A previous or average weight cannot stand in for an explicitly requested size.
+    const unitGrams = !query.size && saved?.unit === unit
+      ? saved.unitGrams : defaultWeight(options[unit], query.size);
     return { grams: '', serving: { unit, quantity, unitGrams: unitGrams ?? '' } };
   }
   // A conflicting amount must not silently reuse the previous food's weight.

@@ -32,7 +32,8 @@ function alias(name, forms) {
   for (const word of normalize(forms).split(' ')) aliases.set(word, name);
 }
 alias('kana', 'kanaa');
-alias('kanafilee', 'kanafileetä kanafileitä kananfilee kananfileetä');
+alias('kanafilee', 'kanafileetä kanafileitä kananfilee kananfileetä kananrintaa kananrinta');
+alias('rintafilee', 'rintafileetä rintafileitä');
 alias('broileri', 'broilerin broileria');
 alias('riisi', 'riisiä');
 alias('peruna', 'perunaa perunat perunoita perunan');
@@ -44,6 +45,7 @@ alias('omena', 'omenaa omenat omenoita');
 alias('banaani', 'banaania banaanit banaaneja');
 alias('kaurahiutale', 'kaurahiutaleet kaurahiutaleita kaurahiutaletta');
 alias('proteiinijauhe', 'proteiinijauhetta proteiinijauheet');
+alias('heraproteiini', 'heraproteiinia heraproteiinijauhe heraproteiinijauhetta');
 alias('kaurapuuro', 'kaurapuuroa');
 alias('maito', 'maitoa maidon');
 alias('kevytmaito', 'kevytmaitoa');
@@ -59,18 +61,26 @@ alias('rahka', 'rahkaa');
 alias('raejuusto', 'raejuustoa');
 alias('kananmuna', 'kanamuna kanamunaa kanamunat kanamunia kananmunaa kananmunat kananmunia');
 alias('muna', 'munaa munat munia');
-alias('valkuainen', 'valkuaista valkuaisen valkuaiset valkuaisia valkuaisten munanvalkuainen kananmunanvalkuainen');
-alias('keltuainen', 'keltuaista keltuaisen keltuaiset keltuaisia keltuaisten munankeltuainen kananmunankeltuainen');
+alias('valkuainen', 'valkuaista valkuaisen valkuaiset valkuaisia valkuaisten');
+alias('keltuainen', 'keltuaista keltuaisen keltuaiset keltuaisia keltuaisten');
 alias('munakas', 'omeletti munakasta');
 alias('egg', 'eggs');
-alias('keitetty', 'keitettyä keitettynä keitetyt');
-alias('paistettu', 'paistettua paistettuna paistetut');
+alias('white', 'whites');
+alias('yolk', 'yolks');
+alias('keitetty', 'keitettyä keitettynä keitetyt keitettyjä');
+alias('paistettu', 'paistettua paistettuna paistetut paistettuja');
+alias('raaka', 'keittämätön keittämätöntä keittämättömänä raakoja uncooked');
+alias('kypsa', 'kypsiä kypsät kypsennettynä');
+alias('kuorittu', 'kuorittua kuorittuna kuoritut kuorittuja');
+alias('kuoreton', 'kuoretonta kuorettomana kuorettomat');
 const rawTerms = ['raaka', 'raakaa', 'raakana', 'raw'];
 const cookedTerms = ['kypsa', 'kypsaa', 'kypsana', 'cooked'];
+const cookingMethods = ['keitetty', 'paistettu', 'boiled', 'fried'];
 
 function foodWords(text) {
   const phrase = normalize(text)
     .replace(/\bkanan? (muna\w*)\b/g, 'kanan$1')
+    .replace(/\b(?:kanan?)?munan ?(valku|keltu)/g, '$1')
     .replace(/\b(naudan|nauta)jauheliha(a|n)?\b/g, '$1 jauheliha')
     .replace(/\bproteiini jauhe/g, 'proteiinijauhe')
     .replace(/\btaysjyvamakaronia?\b/g, 'taysjyva makaroni')
@@ -81,6 +91,15 @@ function foodWords(text) {
     return words.map(word => word === 'nauta' ? 'naudan' : word);
   }
   return words;
+}
+
+// Ignore preparation words only when checking if a leading number means pieces.
+// The search still receives the full phrase to distinguish raw and cooked foods.
+export function isCountableFood(text) {
+  const modifiers = [...rawTerms, ...cookedTerms, ...cookingMethods, 'kuorineen', 'kuorittu', 'kuoreton'];
+  const name = foodWords(text).filter(word => !modifiers.includes(word)).join(' ');
+  return ['kananmuna', 'muna', 'valkuainen', 'keltuainen', 'omena', 'banaani', 'peruna',
+    'egg', 'egg white', 'egg yolk', 'apple', 'banana', 'potato'].includes(name);
 }
 
 function queryWords(text) {
@@ -156,7 +175,7 @@ function suggestions(terms) {
 export function findFoods(text, filter = 'all') {
   const words = queryWords(text);
   const raw = words.some((word) => rawTerms.includes(word));
-  const cooked = words.some((word) => cookedTerms.includes(word));
+  const cooked = words.some(word => cookedTerms.includes(word) || cookingMethods.includes(word));
   const terms = words.filter((word) => !rawTerms.includes(word) && !cookedTerms.includes(word));
   if (!terms.length || (raw && cooked)) return { results: [], approximate: false };
   const candidates = catalog.filter(food =>
@@ -164,7 +183,7 @@ export function findFoods(text, filter = 'all') {
     (!raw || food.preparation === 'raw') && (!cooked || food.preparation === 'cooked'));
   const results = new Map();
   function collect(query) {
-    const main = query.find(term => !['keitetty', 'paistettu', 'rasvaton', 'boiled', 'fried'].includes(term)) ?? query[0];
+    const main = query.find(term => !cookingMethods.includes(term) && term !== 'rasvaton') ?? query[0];
     for (const food of candidates) {
       if (!query.every(term => matches(food, term))) continue;
       const score = rank(food, main);

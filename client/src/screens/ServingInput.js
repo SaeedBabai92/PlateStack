@@ -91,7 +91,7 @@ export default function ServingInput({ values, onChange, t, language }) {
       )}
       {!!serving && (custom || !options.length || !options.some(item => item.grams === weight) ? (
         <View style={styles.block}>
-          {!options.length && !weight && <Text style={styles.note}>{t.missingWeight}</Text>}
+          {!weight && !custom && <Text style={styles.note}>{t.missingWeight}</Text>}
           <Text style={styles.label}>{t.gramsPerUnit}</Text>
           <TextInput accessibilityLabel={t.gramsPerUnit} inputMode="decimal" selectTextOnFocus
             style={styles.input} value={display(serving.unitGrams)}

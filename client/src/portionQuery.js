@@ -1,5 +1,5 @@
 // Extract a measure for the form. Only the selected food can tell us its weight.
-import { readQuery } from './foodSearch.js';
+import { isCountableFood, readQuery } from './foodSearch.js';
 import { voiceQuery } from './voiceQuery.js';
 
 const units = new Map();
@@ -13,13 +13,12 @@ register('ml', 'ml millilitra millilitraa');
 register('tbsp', 'rkl ruokalusikka ruokalusikallista ruokalusikkaa tbsp tablespoon tablespoons');
 register('tsp', 'tl teelusikka teelusikallista teelusikkaa tsp teaspoon teaspoons');
 
-const countable = new Set([
-  'kananmuna', 'kananmunaa', 'kananmunat', 'kanan munaa', 'kanan muna', 'kanamuna', 'kanamunaa',
-  'muna', 'munaa', 'munia', 'munat', 'egg', 'eggs',
-  'valkuainen', 'valkuaista', 'keltuainen', 'keltuaista', 'egg white', 'egg whites', 'egg yolk', 'egg yolks',
-  'omena', 'omenaa', 'apple', 'apples', 'banaani', 'banaania', 'banana', 'bananas',
-  'peruna', 'perunaa', 'potato', 'potatoes',
-]);
+function sizeOf(word) {
+  const name = word.toLowerCase();
+  if (['pieni', 'pientä', 'small'].includes(name)) return 'small';
+  if (['keskikokoinen', 'keskikokoista', 'medium'].includes(name)) return 'medium';
+  if (['iso', 'isoa', 'suuri', 'suurta', 'large'].includes(name)) return 'large';
+}
 
 function otherAmount(text) {
   // A product's fat percentage is not another serving size.
@@ -36,6 +35,10 @@ export function portionQuery(query) {
   }
 
   const words = query.trim().split(/\s+/);
+  const sizes = words.map(sizeOf).filter(Boolean);
+  if (sizes.length > 1) return result;
+  const size = sizes[0];
+  if (size) words.splice(words.findIndex(sizeOf), 1);
   for (let i = 0; i < words.length; i++) {
     const token = voiceQuery(words[i]);
     const match = token.match(/^(\d+(?:[.,]\d{1,2})?)([a-zäö]*)$/);
@@ -46,15 +49,20 @@ export function portionQuery(query) {
     let unit = units.get(suffix || words[i + 1]?.toLowerCase());
     if (!unit) {
       if (i !== 0 || suffix) continue;
-      const food = words.slice(1).join(' ').toLowerCase().replace(/^(keitettyä|keitetty|paistettua|paistettu|raakaa|boiled|fried|raw) /, '');
-      if (!countable.has(food)) continue;
+      if (!isCountableFood(words.slice(1).join(' '))) continue;
       unit = 'piece';
     } else if (!suffix) words.splice(i + 1, 1);
     if (['-', '–', '/', 'minus', 'miinus'].includes(words[i - 1]?.toLowerCase())) return result;
     words.splice(i, 1);
     const text = words.join(' ');
     if (otherAmount(text)) return result;
+    if (size) {
+      if (unit !== 'piece' && unit !== 'portion') return result;
+      return { text, grams: '', unit, quantity, size };
+    }
     return { text, grams: '', unit, quantity };
   }
+  const text = words.join(' ');
+  if (size && isCountableFood(text)) return { text, grams: '', unit: 'piece', quantity: 1, size };
   return result;
 }

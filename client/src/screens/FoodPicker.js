@@ -37,11 +37,11 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
     if (unit) {
       // Within the same food, show variants with a known weight for the requested unit first.
       const firstName = found.results[0]?.names[0];
-      const preferred = food => food.names[0] === firstName && !!measuresFor(food.id)[unit]?.length;
+      const preferred = food => food.names[0] === firstName && !!defaultWeight(measuresFor(food.id)[unit], request.size);
       found.results.sort((a, b) => Number(preferred(b)) - Number(preferred(a)));
     }
     return found;
-  }, [text, filter, ids, unit]);
+  }, [text, filter, ids, unit, request.size]);
   const ownFoods = useMemo(() => searchDiaryFoods(products, text, filter), [products, text, filter]);
 
   useEffect(() => {
@@ -207,7 +207,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
           const selected = ids?.includes(food.id);
           const { kcal, protein } = food.per100g;
           const name = food[language];
-          const unitWeight = unit && defaultWeight(measuresFor(food.id)[unit]);
+          const unitWeight = unit && defaultWeight(measuresFor(food.id)[unit], request.size);
           return (
             <View key={food.id} style={styles.row}>
               <Pressable accessibilityRole="button" onPress={() => choose(food, request)}

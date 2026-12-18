@@ -64,6 +64,17 @@ test('food-specific volumes, slices and fractions use the edible weight', () => 
   assert.equal(log('2 viipaletta ruisleipää').grams, 60);
 });
 
+test('use the requested size or leave its weight blank when the food lacks this measure', () => {
+  assert.equal(log('1 pieni banaani').grams, 100);
+  assert.equal(log('2 isoa omenaa kuorineen').grams, 560);
+  assert.equal(log('2 keskikokoista omenaa kuorineen').grams, 370);
+  assert.equal(log('2 kananmunaa keitettynä').grams, 110);
+  assert.equal(log('2 kananmunan valkuaista').grams, 70);
+  const large = portionQuery('2 isoa kananmunaa');
+  assert.equal(foodAmount({ id: 8513 }, large).serving.unitGrams, '');
+  assert.equal(log('2 isoa keitettyä kananmunaa'), null);
+});
+
 test('switches between household units never turn several units into one', () => {
   const oats = log('1,5 dl kaurahiutaleita');
   const spoon = measuresFor(oats.fineliId).tbsp[0].grams;
