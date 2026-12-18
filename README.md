@@ -62,7 +62,11 @@ portion keeps its own values if the catalog changes.
 To reproduce the catalog, unzip the package and run
 `node scripts/import-fineli.mjs "path/to/extracted-folder"` from `client/`.
 The generated `src/fineli.json` is part of the app. No import is needed
-during setup.
+during setup. Run `node scripts/import-portions.mjs "path/to/extracted-folder"`
+after the food import to rebuild `src/portions.json` from the same release's
+`foodaddunit.csv`. The two files are linked by Fineli ID. Both use the THL
+license above. The v20 food measures were checked against this
+[archived copy of the THL package](https://github.com/torava/pim-api/tree/9de11c6737ca14ab869a5574d50b67549b4585f4/seeds/Fineli_Rel20__74_ravintotekij__).
 
 ## Run locally
 
