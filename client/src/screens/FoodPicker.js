@@ -136,8 +136,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     setError(null);
     const next = ids.includes(id) ? ids.filter((item) => item !== id) : [id, ...ids];
     try {
-      await writeFavorites(next);
-      setIds(next);
+      setIds(await writeFavorites(next, ids));
     } catch {
       setError('diaryWriteError');
     } finally {

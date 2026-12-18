@@ -182,7 +182,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
       const product = !confirm && !isGoals ? productToRemember(parsed, source) : undefined;
       await save(confirm ? null : parsed, review?.addNext ?? addNext, product, nextFood);
     } catch (error) {
-      if (error.name === 'DayChangedError') setDayChanged(true);
+      if (error.name === 'DayChangedError' || error.name === 'GoalsChangedError') setDayChanged(true);
       else setError('diaryWriteError');
       setBusy(false);
     }
@@ -346,7 +346,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                 {compact && addAnother}
               </ScrollView>
               {(dayChanged || error) && (
-                <Text accessibilityRole="alert" style={styles.error}>{dayChanged ? t.dayChanged : labels[error] ?? t[error]}</Text>
+                <Text accessibilityRole="alert" style={styles.error}>{dayChanged ? (isGoals ? t.goalsChanged : t.dayChanged) : labels[error] ?? t[error]}</Text>
               )}
               {!compact && addAnother}
               {compact && !confirm && !error && !dayChanged && !review && summary && (

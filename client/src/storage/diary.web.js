@@ -1,5 +1,6 @@
 // Keep meals, favorites and daily goals in this browser profile.
 import { productKey, productsFromDays, validateProduct } from '../products.js';
+import { demoGoals, nutrients } from '../diary.js';
 
 function open() {
   return new Promise((resolve, reject) => {
@@ -115,9 +116,24 @@ export function readGoals() {
   return transaction('readonly', (store) => store.get('goals'));
 }
 
-export async function writeGoals(goals) {
+export async function writeGoals(goals, previous) {
   if (!goals || typeof goals !== 'object' || Array.isArray(goals)) throw new TypeError('Expected goals');
-  await transaction('readwrite', (store) => store.put(goals, 'goals'));
+  let changed = false;
+  await transaction('readwrite', (store) => {
+    const request = store.get('goals');
+    request.onsuccess = () => {
+      // The form starts with the example goals until the first save.
+      const saved = request.result === undefined ? demoGoals : request.result;
+      changed = previous !== undefined && nutrients.some(key => saved?.[key] !== previous[key]);
+      if (!changed) store.put(goals, 'goals');
+    };
+    return request;
+  });
+  if (changed) {
+    const error = new Error('Goals changed in another tab');
+    error.name = 'GoalsChangedError';
+    throw error;
+  }
 }
 
 function validIds(ids) {
@@ -135,16 +151,25 @@ export async function readFavorites() {
   return saved;
 }
 
-export async function writeFavorites(ids) {
-  if (!validIds(ids)) throw new TypeError('Expected positive food IDs');
-  const next = [...ids];
+export async function writeFavorites(ids, previous) {
+  if (!validIds(ids) || (previous !== undefined && !validIds(previous))) {
+    throw new TypeError('Expected positive food IDs');
+  }
+  let next = [...ids];
   await transaction('readwrite', (store) => {
-    // Check and replace in the same transaction so a bad record stays untouched.
     const request = store.get('favorites');
     request.onsuccess = () => {
-      if (request.result !== undefined && !validIds(request.result)) store.transaction.abort();
-      else store.put(next, 'favorites');
+      const saved = request.result === undefined ? [] : request.result;
+      if (!validIds(saved)) return store.transaction.abort();
+      // Apply only the stars changed in this tab to the latest list.
+      if (previous !== undefined) {
+        const added = next.filter(id => !previous.includes(id) && !saved.includes(id));
+        const removed = previous.filter(id => !next.includes(id));
+        next = [...added, ...saved.filter(id => !removed.includes(id))];
+      }
+      store.put(next, 'favorites');
     };
     return request;
   });
+  return next;
 }

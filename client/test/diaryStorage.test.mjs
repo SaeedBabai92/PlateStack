@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import * as web from '../src/storage/diary.web.js';
 import { createSqlDiary } from '../src/storage/diarySql.js';
+import { demoGoals } from '../src/diary.js';
 
 const day = '2026-03-29';
 const nextDay = '2026-03-30';
@@ -53,7 +54,7 @@ for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).
     const ids = [23, 10];
     const pending = store.writeFavorites(ids);
     ids.pop();
-    await pending;
+    assert.deepEqual(await pending, [23, 10]);
     await store.writeGoals(goals);
     await store.writeDay(day, [entry]);
     assert.deepEqual(await store.readFavorites(), [23, 10]);
@@ -92,6 +93,29 @@ for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).
     assert.deepEqual(await store.readGoals(), { ...goals, protein: 140 });
   });
 }
+
+test('two browser tabs can add favorites without losing or duplicating a star', async () => {
+  const store = browser();
+  await Promise.all([store.writeFavorites([7549], []), store.writeFavorites([8513], [])]);
+  const merged = await store.readFavorites();
+  assert.deepEqual([...merged].sort(), [7549, 8513]);
+  assert.deepEqual(await store.writeFavorites([8513], []), merged);
+  assert.deepEqual(await store.writeFavorites([], [7549]), [8513]);
+  // An old list must not bring a removed star back.
+  assert.deepEqual(await store.writeFavorites([10, ...merged], merged), [10, 8513]);
+  assert.deepEqual(await store.readFavorites(), [10, 8513]);
+});
+
+test('browser goals reject stale edits until the user reloads the latest values', async () => {
+  const store = browser();
+  const first = { ...demoGoals, kcal: 2100 };
+  await store.writeGoals(first, demoGoals);
+  await assert.rejects(store.writeGoals({ ...demoGoals, protein: 120 }, demoGoals), { name: 'GoalsChangedError' });
+  assert.deepEqual(await store.readGoals(), first);
+  await store.writeGoals({ ...first, protein: 120 }, first);
+  await assert.rejects(store.writeGoals(goals, first), { name: 'GoalsChangedError' });
+  assert.deepEqual(await store.readGoals(), { ...first, protein: 120 });
+});
 
 test('a stale browser tab cannot replace another tab’s meals', async () => {
   const store = browser();

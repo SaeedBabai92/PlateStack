@@ -90,6 +90,7 @@ export function createSqlDiary(openDatabase) {
       // Stop before replacing unreadable favorites with a new list.
       await readFavorites();
       await write('favorites', next);
+      return next;
     },
     async readDays(from, to) {
       // ISO date keys sort in calendar order, including across years.
