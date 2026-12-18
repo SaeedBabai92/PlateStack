@@ -7,7 +7,7 @@ and no computer running at home.
 **Current status.** Open Nutrition or Training from Home, switch between
 Finnish and English, and return using the app or the device's Back action.
 In Nutrition you can search for food, star favorites, edit your diary,
-check daily totals and change your goals. Training is still a placeholder.
+change your goals and compare daily totals over time. Training is still a placeholder.
 
 ## Try the food diary
 
@@ -18,11 +18,29 @@ check daily totals and change your goals. Training is still a placeholder.
 3. Save, reopen the app and check the same date. Tap the entry to change
    or remove it. Use the date arrows to check another day.
 4. Tap Edit goals on the progress card, enter the new values and save.
+5. Open Calendar to see each day's energy, rounded to whole kcal. Pick
+   a date to view or edit that day. Today brings you back.
+6. Open Trends to compare the last 7 or 30 days ending on the selected
+   date with the previous period. Select energy, protein, carbs or fat.
+   The average counts only days with entries. Tap a history row to open it.
 
 Use test entries for now. There is no backup or sync. Clearing browser data
 or uninstalling the app can remove all saved entries.
 
 [Projektikartta suomeksi](docs/RAKENNE.md) · [Avaa rakennekuva](docs/rakenne.svg)
+
+## Voice search
+
+Tap the microphone in food search and say `kaksisataa grammaa kypsää kanaa`
+in Finnish or `two hundred grams of cooked chicken` in English. Speech
+fills the search box. Check the food, preparation and weight before saving.
+Tap again to cancel or type to replace the spoken search.
+
+Voice search needs microphone permission and a local speech model for the
+selected language. It works only in a browser with on-device recognition
+or a custom Android build on Android 12 or later with a compatible speech
+service. If local recognition is unavailable, you can still type. PlateStack
+does not fall back to a cloud speech service.
 
 ## Food data
 
@@ -58,6 +76,12 @@ For Android development, run `npm start` in `client/` and scan the QR code
 with a compatible version of Expo Go on the same network. With an Android
 emulator already running, use `npm run android`.
 
+Expo Go supports typed search. To include the local speech module, use
+`npx expo run:android` from `client/` with the Android SDK and a connected
+test device. Use `npx expo run:android --variant release` to test standalone
+startup. Expo generates `client/android/` locally. Keep native speech code
+in `client/modules/food-speech/`.
+
 ## Local settings and diary data
 
 Choose English, close the app and reopen it. The interface should still be
@@ -84,7 +108,9 @@ npx expo export --platform android --output-dir dist/android
 The Android export produces a JavaScript bundle. Offline startup still needs
 a standalone install on a phone with the computer off and networking disabled.
 
-The tests cover meal calculations, dates, validation, translations, SQLite and a simulated IndexedDB.
+The tests cover meal calculations, calendar dates, period comparisons,
+spoken portions, simulated speech events, validation, translations,
+SQLite and a simulated IndexedDB.
 Check navigation, the Android Back action and language persistence on a
 physical device as well.
 

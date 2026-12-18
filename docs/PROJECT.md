@@ -50,6 +50,23 @@ from the source. Round only when displaying the result.
 - Search for `200 g kypsää kanaa`, change the portion to 150 g and switch
   to another food. Keep 150 g unless the new search gives a new weight.
 
+## Calendar, trends and voice checks
+
+- Log 150 g of test food at 120 kcal per 100 g today and 200 g yesterday.
+  Leave the other five days empty. Calendar should show 180 and 240 kcal.
+  Trends should show two days logged and a 210 kcal average.
+- Log 100 g of that food exactly seven days before today. Return to today.
+  The previous week's average should be 120 kcal and the change +90 kcal.
+  Switch to 30 days and expect three days logged and a 180 kcal average.
+- Select protein, open yesterday's row, then return to today in Calendar.
+  Check both languages and the month and year arrows. Future dates stay disabled.
+- On a device with a local speech model, go offline and try the examples
+  in [Voice search](../README.md#voice-search). A result should fill the
+  search box and leave the diary unchanged until you choose a food and save.
+- Cancel listening, type while listening and deny microphone permission.
+  No late result should overwrite typed text. On a device without the
+  model, check that manual search and saving still work.
+
 ## How to ship a change
 
 1. **Plan one outcome.** Check the working tree and start from the latest
