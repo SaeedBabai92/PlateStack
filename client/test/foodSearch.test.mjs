@@ -120,7 +120,7 @@ test('a saved label can be found again without copying its old serving or meal',
   const raw = { name: 'Naudan jauheliha 10 %', preparation: 'raw', grams: 120, meal: 'lunch',
     per100g: { kcal: 172, protein: 20, carbs: 0, fat: 10 } };
   const cooked = { ...raw, preparation: 'cooked', per100g: { ...raw.per100g, kcal: 205 } };
-  const products = diaryFoods({
+  const { products } = diaryFoods({
     '2026-12-18': [raw, cooked, { ...raw, fineliId: 712 }],
     '2026-12-17': [{ ...raw, per100g: { ...raw.per100g, kcal: 170 } }],
   });
@@ -136,7 +136,7 @@ test('a saved label can be found again without copying its old serving or meal',
   assert.equal(searchDiaryFoods(products, 'kypsä jauheliha', 'all')[0].per100g.kcal, 205);
   assert.deepEqual(searchDiaryFoods(products, 'naudan 7 %', 'all'), []);
   assert.deepEqual(searchDiaryFoods(products, 'kypsä jauheliha', 'raw'), []);
-  assert.deepEqual(diaryFoods({ '2026-12-18': [] }), []);
+  assert.deepEqual(diaryFoods({ '2026-12-18': [] }), { products: [], recent: [] });
   assert.throws(() => diaryFoods({ '2026-12-18': [{ ...raw, grams: 0 }] }));
 });
 

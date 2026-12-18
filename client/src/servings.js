@@ -41,6 +41,9 @@ export function foodAmount(food, query, previousServing) {
   }
   // A conflicting amount must not silently reuse the previous food's weight.
   if (/\d/.test(query.text.replace(/\d+([.,]\d+)?\s*%/g, ''))) return { grams: '' };
+  if (food?.serving) {
+    return { grams: '', serving: { ...food.serving, quantity: 1 } };
+  }
   const piece = defaultWeight(options.piece);
   if (previousServing?.unit === 'piece' && piece) {
     return { grams: '', serving: { unit: 'piece', quantity: previousServing.quantity, unitGrams: piece } };

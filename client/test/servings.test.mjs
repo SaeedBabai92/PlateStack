@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseEntry, validateDay } from '../src/diary.js';
-import { findFoods } from '../src/foodSearch.js';
+import { diaryFoods, findFoods } from '../src/foodSearch.js';
 import { messages } from '../src/i18n/messages.js';
 import { nutritionTotal } from '../src/nutrition.js';
 import { portionQuery } from '../src/portionQuery.js';
@@ -32,6 +32,23 @@ test('two boiled eggs have a different weight from two servings of boiled egg', 
   assert.equal(servingLabel(saved[0], messages.en, 'en'), '2 pcs · 110 g');
   assert.equal(nutritionTotal(saved).kcal, 147.587);
   assert.equal(nutritionTotal(saved).protein, 13.871);
+});
+
+test('recent portions preserve the latest quantity while product searches reuse just the unit weight', () => {
+  const bar = parseEntry({ name: 'Oma patukka', meal: 'lunch', preparation: 'asIs',
+    kcal: 400, protein: 20, carbs: 40, fat: 17, serving: { unit: 'piece', quantity: 3, unitGrams: 44 } });
+  const eggs = log('2 keitettyä kananmunaa');
+  const { recent, products } = diaryFoods({
+    '2026-12-18': [bar, eggs],
+    '2026-12-17': [log('1 boiled egg')],
+  });
+  assert.deepEqual(recent, [eggs, bar]);
+  assert.equal(products.length, 1);
+  assert.equal(products[0].meal, undefined);
+  assert.equal(products[0].serving.quantity, undefined);
+  assert.equal(foodAmount(products[0], portionQuery('Oma patukka')).serving.quantity, 1);
+  assert.equal(servingGrams(foodAmount(products[0], portionQuery('2 kpl oma patukka')).serving), 88);
+  assert.equal(foodAmount(products[0], portionQuery('oma patukka 50 g')).grams, 50);
 });
 
 test('food-specific volumes, slices and fractions use the edible weight', () => {

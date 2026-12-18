@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { dayKey, shiftDay } from '../diary';
 import { diaryFoods, findFoods, foods, searchDiaryFoods } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
-import { defaultWeight, measuresFor } from '../servings';
+import { defaultWeight, measuresFor, servingLabel } from '../servings';
 import { listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
 import { readDays, readFavorites, writeFavorites } from '../storage/diary';
@@ -21,7 +21,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const { text, unit } = request;
   const [focused, setFocused] = useState(false);
   const [ids, setIds] = useState(null);
-  const [products, setProducts] = useState([]);
+  const [{ products, recent }, setHistory] = useState({ products: [], recent: [] });
   const [historyFailed, setHistoryFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -46,13 +46,19 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
     // Load recent labels once per search screen, not on each keystroke.
     const today = dayKey();
-    readDays(shiftDay(today, -89), today).then(diaryFoods).then(setProducts)
+    readDays(shiftDay(today, -89), today).then(diaryFoods).then(setHistory)
       .catch(() => setHistoryFailed(true));
     return () => {
       microphone.current?.abort();
       microphone.current = null;
     };
   }, []);
+
+  function repeat(entry, name) {
+    const food = { ...entry, name, id: entry.fineliId };
+    const amount = entry.serving ?? { grams: entry.grams };
+    choose(food, { text: name, ...amount });
+  }
 
   async function toggle(id) {
     if (!ids || busy) return;
@@ -149,10 +155,28 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
             </Pressable>
           ))}
         </View>
-      ) : <Text style={styles.bold}>{t.favorites}</Text>}
+      ) : null}
       {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
       <ScrollView key={text + ':' + filter} keyboardShouldPersistTaps="handled" style={styles.list}>
-        {historyFailed && !!text && <Text style={styles.empty}>{t.productsError}</Text>}
+        {historyFailed && <Text style={styles.empty}>{t.productsError}</Text>}
+        {!query.trim() && recent.length > 0 && (
+          <View style={styles.recent}>
+            <Text style={styles.bold}>{t.recentFoods}</Text>
+            {recent.map(entry => {
+              const name = foods.get(entry.fineliId)?.[language] ?? entry.name;
+              const amount = servingLabel(entry, t, language);
+              return (
+                <Pressable key={entry.fineliId ?? name + ':' + entry.preparation} accessibilityRole="button"
+                  accessibilityLabel={t.repeatFood + ' · ' + name + ' · ' + amount + ' · ' + t[entry.preparation]}
+                  style={styles.recentItem} onPress={() => repeat(entry, name)}>
+                  <Text style={styles.bold}>{name}</Text>
+                  <Text style={styles.detail}>{amount} · {t[entry.preparation]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+        {!text && <Text style={styles.bold}>{t.favorites}</Text>}
         {ownFoods.length > 0 && <Text style={styles.bold}>{t.myProducts}</Text>}
         {ownFoods.slice(0, limit).map(food => (
           <Pressable key={food.name + ':' + food.preparation} accessibilityRole="button"
@@ -218,6 +242,8 @@ const styles = StyleSheet.create({
   white: { color: '#fff' },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   list: { flexShrink: 1, maxHeight: 400 },
+  recent: { gap: 5, marginBottom: 15 },
+  recentItem: { backgroundColor: '#EFF3EC', padding: 10, borderRadius: 12, gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: colors.divider },
   result: { flex: 1, gap: 4, paddingVertical: 13 },
   pressed: { opacity: 0.6 },

@@ -186,20 +186,31 @@ export function searchFoods(text, filter) {
   return findFoods(text, filter).results;
 }
 
-// Reuse the product label, never the portion or meal from an earlier day.
+// Search results reuse the label. Only a tap on a recent food repeats its amount.
 export function diaryFoods(days) {
   const products = new Map();
+  const recent = new Map();
   for (const date of Object.keys(days).sort()) {
     for (const entry of validateDay(days[date])) {
-      if (entry.fineliId) continue;
       const { name, preparation, per100g } = entry;
-      const key = name.trim().toLowerCase() + ':' + preparation;
+      const key = entry.fineliId ?? name.trim().toLowerCase() + ':' + preparation;
+      recent.delete(key);
+      recent.set(key, entry);
+      if (entry.fineliId) continue;
       // When the label changes, prefer the most recent entry for this preparation.
+      const product = { name, preparation, per100g };
+      if (entry.serving) {
+        const { unit, unitGrams } = entry.serving;
+        product.serving = { unit, unitGrams };
+      }
       products.delete(key);
-      products.set(key, { name, preparation, per100g });
+      products.set(key, product);
     }
   }
-  return [...products.values()].reverse();
+  return {
+    products: [...products.values()].reverse(),
+    recent: [...recent.values()].reverse().slice(0, 5),
+  };
 }
 
 export function searchDiaryFoods(products, text, filter) {
