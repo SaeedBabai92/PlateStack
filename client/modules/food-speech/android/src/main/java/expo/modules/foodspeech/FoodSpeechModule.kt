@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import expo.modules.kotlin.Promise
@@ -21,12 +23,18 @@ class FoodSpeechModule : Module() {
   private var recognizer: SpeechRecognizer? = null
   private var pending: Promise? = null
   private val timeout = Runnable { finish("ERR_SPEECH") }
+  private var checking = false
 
   override fun definition() = ModuleDefinition {
     Name("FoodSpeech")
 
+    AsyncFunction("canListen") { locale: String, promise: Promise ->
+      if (pending != null && !checking) promise.resolve(false)
+      else request(locale, promise, checkOnly = true)
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("listen") { locale: String, promise: Promise ->
-      listen(locale, promise)
+      request(locale, promise, checkOnly = false)
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("cancel") {
@@ -37,14 +45,15 @@ class FoodSpeechModule : Module() {
     OnDestroy { main.post { finish("ERR_CANCELLED") } }
   }
 
-  private fun listen(locale: String, promise: Promise) {
+  private fun request(locale: String, promise: Promise, checkOnly: Boolean) {
     finish("ERR_CANCELLED")
     pending = promise
+    checking = checkOnly
     val context = appContext.reactContext
-    if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+    if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
       return finish("ERR_UNAVAILABLE")
     }
-    if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+    if (!checkOnly && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
       return finish("ERR_PERMISSION")
     }
 
@@ -53,14 +62,32 @@ class FoodSpeechModule : Module() {
       if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return finish("ERR_UNAVAILABLE")
       val speech = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
       recognizer = speech
-      speech.setRecognitionListener(Listener(promise))
       val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
       }
-      main.postDelayed(timeout, 15000)
-      speech.startListening(intent)
+      if (checkOnly) {
+        // Check the installed model without starting the microphone or a download.
+        main.postDelayed(timeout, 3000)
+        speech.checkRecognitionSupport(intent, context.mainExecutor, object : RecognitionSupportCallback {
+          override fun onSupportResult(support: RecognitionSupport) {
+            if (pending !== promise) return
+            val installed = support.installedOnDeviceLanguages.any {
+              it.replace('_', '-').equals(locale, ignoreCase = true)
+            }
+            finish(result = installed)
+          }
+
+          override fun onError(error: Int) {
+            if (pending === promise) finish(result = false)
+          }
+        })
+      } else {
+        speech.setRecognitionListener(Listener(promise))
+        main.postDelayed(timeout, 15000)
+        speech.startListening(intent)
+      }
     } catch (error: SecurityException) {
       finish("ERR_PERMISSION")
     } catch (error: RuntimeException) {
@@ -68,15 +95,17 @@ class FoodSpeechModule : Module() {
     }
   }
 
-  private fun finish(error: String? = null, text: String? = null) {
+  private fun finish(error: String? = null, result: Any? = null) {
     val promise = pending ?: return
     pending = null
     main.removeCallbacks(timeout)
-    if (error != null) recognizer?.cancel()
-    recognizer?.destroy()
+    val speech = recognizer
     recognizer = null
-    if (error != null) promise.reject(error, "Speech recognition stopped", null)
-    else promise.resolve(text)
+    if (!checking && error != null) runCatching { speech?.cancel() }
+    runCatching { speech?.destroy() }
+    if (checking) promise.resolve(result == true)
+    else if (error != null) promise.reject(error, "Speech recognition stopped", null)
+    else promise.resolve(result)
   }
 
   private inner class Listener(private val request: Promise) : RecognitionListener {
@@ -84,7 +113,7 @@ class FoodSpeechModule : Module() {
       // A cancelled request can still deliver a late callback.
       if (request !== pending) return
       val text = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
-      if (text.isNullOrEmpty()) finish("ERR_SPEECH") else finish(text = text)
+      if (text.isNullOrEmpty()) finish("ERR_SPEECH") else finish(result = text)
     }
 
     override fun onError(error: Int) {

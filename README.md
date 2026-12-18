@@ -43,11 +43,12 @@ in Finnish or `two hundred grams of cooked chicken` in English. Speech
 fills the search box. Check the food, preparation and weight before saving.
 Tap again to cancel or type to replace the spoken search.
 
-Voice search needs microphone permission and a local speech model for the
-selected language. It works only in a browser with on-device recognition
-or a custom Android build on Android 12 or later with a compatible speech
-service. If local recognition is unavailable, you can still type. PlateStack
-does not fall back to a cloud speech service.
+The mic appears only when the device confirms an installed offline model for
+the selected language. This check needs a compatible browser or a custom
+build on Android 13 or later. A missing model, an inconclusive check or
+Expo Go leaves the text field available on its own. The check never starts
+recording. PlateStack requests permission only after a tap, never installs
+language packs and never falls back to a cloud speech service.
 
 ## Food data
 

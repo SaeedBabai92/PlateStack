@@ -7,7 +7,7 @@ import { dayKey, shiftDay } from '../diary';
 import { diaryFoods, findFoods, foods, searchDiaryFoods } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
 import { defaultWeight, measuresFor, servingLabel } from '../servings';
-import { listen } from '../speech';
+import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
 import { readDays, readFavorites, writeFavorites } from '../storage/diary';
 import { colors } from '../theme';
@@ -27,6 +27,8 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const [error, setError] = useState(null);
   const [limit, setLimit] = useState(pageSize);
   const microphone = useRef(null);
+  const locale = language === 'fi' ? 'fi-FI' : 'en-US';
+  const [voiceLocale, setVoiceLocale] = useState(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
   const { results, approximate } = useMemo(() => {
@@ -41,6 +43,14 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
     return found;
   }, [text, filter, ids, unit]);
   const ownFoods = useMemo(() => searchDiaryFoods(products, text, filter), [products, text, filter]);
+
+  useEffect(() => {
+    let active = true;
+    canListen(locale).then(ready => {
+      if (active) setVoiceLocale(ready ? locale : null);
+    });
+    return () => { active = false; };
+  }, [locale]);
 
   useEffect(() => {
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
@@ -103,7 +113,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
       setVoiceError('voiceRetry');
     }, 15000);
     try {
-      const transcript = await listen(language === 'fi' ? 'fi-FI' : 'en-US', request.signal);
+      const transcript = await listen(locale, request.signal);
       if (request.signal.aborted) return;
       const text = voiceQuery(transcript);
       // The user checks the food and portion before saving a diary entry.
@@ -114,7 +124,10 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
       if (request.signal.aborted) return;
       const code = error.code || error.message;
       if (code === 'ERR_PERMISSION') setVoiceError('voiceDenied');
-      else if (code === 'ERR_UNAVAILABLE') setVoiceError('voiceUnavailable');
+      else if (code === 'ERR_UNAVAILABLE') {
+        setVoiceLocale(null);
+        setVoiceError('voiceUnavailable');
+      }
       else if (code !== 'ERR_CANCELLED') setVoiceError('voiceRetry');
     } finally {
       clearTimeout(timer);
@@ -139,10 +152,12 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
             <Icon path="M6 6l12 12M6 18 18 6" size={18} />
           </Pressable>
         )}
-        <Pressable accessibilityRole="button" accessibilityLabel={listening ? t.stopVoice : t.voiceSearch}
-          style={[styles.square, styles.mic, listening && styles.recording]} onPress={toggleVoice}>
-          <Icon path={listening ? 'M6 6h12v12H6z' : 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6'} />
-        </Pressable>
+        {voiceLocale === locale && (
+          <Pressable accessibilityRole="button" accessibilityLabel={listening ? t.stopVoice : t.voiceSearch}
+            style={[styles.square, styles.mic, listening && styles.recording]} onPress={toggleVoice}>
+            <Icon path={listening ? 'M6 6h12v12H6z' : 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6'} />
+          </Pressable>
+        )}
       </View>
       {listening && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.listening}</Text>}
       {voiceError && <Text accessibilityRole="alert" style={styles.error}>{t[voiceError]}</Text>}

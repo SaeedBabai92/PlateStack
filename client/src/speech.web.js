@@ -1,4 +1,16 @@
 // Only use a local language model. Never send a food query to a speech service.
+export async function canListen(locale) {
+  try {
+    const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
+    if (!Recognition?.available || !('processLocally' in new Recognition())) return false;
+    const status = await Recognition.available({ langs: [locale], processLocally: true });
+    return status === 'available';
+  } catch {
+    // Some browsers expose the API but block the local language check.
+    return false;
+  }
+}
+
 export function listen(locale, signal) {
   return new Promise((resolve, reject) => {
     const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
