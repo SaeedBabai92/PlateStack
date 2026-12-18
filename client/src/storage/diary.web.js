@@ -1,4 +1,6 @@
 // Keep meals, favorites and daily goals in this browser profile.
+import { productKey, productsFromDays, validateProduct } from '../products.js';
+
 function open() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('platestack-diary', 1);
@@ -16,7 +18,7 @@ function open() {
   });
 }
 
-async function transaction(mode, action) {
+export async function transaction(mode, action) {
   const db = await open();
   try {
     return await new Promise((resolve, reject) => {
@@ -54,8 +56,39 @@ export async function readDay(date) {
   return entries;
 }
 
-export async function writeDay(date, entries, previous) {
+// Migrate before the first edit too: it might remove a product's only entry.
+function migrateProducts() {
+  return transaction('readwrite', (store) => {
+    const ready = store.get('productsInitialized');
+    ready.onsuccess = () => {
+      if (ready.result === true) return;
+      const days = store.getAll(IDBKeyRange.bound('day:', 'day;'));
+      days.onsuccess = () => {
+        for (const [key, entry] of productsFromDays(days.result)) store.put(entry, key);
+        store.put(true, 'productsInitialized');
+      };
+    };
+    return ready;
+  });
+}
+
+export async function readProducts() {
+  await migrateProducts();
+  const range = IDBKeyRange.bound('product:', 'product;');
+  const entries = await transaction('readonly', (store) => store.getAll(range));
+  return entries.map(validateProduct);
+}
+
+export async function writeProduct(entry) {
+  validateProduct(entry);
+  await migrateProducts();
+  await transaction('readwrite', (store) => store.put(entry, productKey(entry)));
+}
+
+export async function writeDay(date, entries, previous, productToRemember) {
   if (!Array.isArray(entries)) throw new TypeError('Expected diary entries');
+  if (productToRemember) validateProduct(productToRemember);
+  await migrateProducts();
   const key = `day:${date}`;
   let changed = false;
   await transaction('readwrite', (store) => {
@@ -64,7 +97,10 @@ export async function writeDay(date, entries, previous) {
     request.onsuccess = () => {
       const saved = request.result === undefined ? [] : request.result;
       changed = previous !== undefined && JSON.stringify(saved) !== JSON.stringify(previous);
-      if (!changed) store.put(entries, key);
+      if (changed) return;
+      store.put(entries, key);
+      // Repeating a meal must not replace a newer label with an old one.
+      if (productToRemember) store.put(productToRemember, productKey(productToRemember));
     };
     return request;
   });

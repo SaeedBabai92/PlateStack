@@ -1,4 +1,6 @@
 // Store meals by date. Favorites and goals are shared across days.
+import { productKey, productsFromDays, validateProduct } from '../products.js';
+
 function validIds(ids) {
   if (!Array.isArray(ids)) return false;
   for (const id of ids) {
@@ -57,8 +59,31 @@ export function createSqlDiary(openDatabase) {
     return saved;
   }
 
+  async function migrateProducts() {
+    if (await read('productsInitialized') === true) return;
+    const db = await database();
+    const days = await db.getAllAsync("SELECT value FROM diary WHERE name LIKE 'day:%' ORDER BY name");
+    const products = productsFromDays(days.map(row => JSON.parse(row.value)));
+    // A restart midway through the migration can safely retry the same rows.
+    for (const [key, entry] of products) {
+      await db.runAsync('INSERT OR IGNORE INTO diary (name, value) VALUES (?, ?)', key, JSON.stringify(entry));
+    }
+    await write('productsInitialized', true);
+  }
+
   return {
     readFavorites,
+    async readProducts() {
+      await migrateProducts();
+      const db = await database();
+      const rows = await db.getAllAsync("SELECT value FROM diary WHERE name LIKE 'product:%' ORDER BY name");
+      return rows.map(row => validateProduct(JSON.parse(row.value)));
+    },
+    async writeProduct(entry) {
+      validateProduct(entry);
+      await migrateProducts();
+      await write(productKey(entry), entry);
+    },
     async writeFavorites(ids) {
       if (!validIds(ids)) throw new TypeError('Expected positive food IDs');
       const next = [...ids];
@@ -87,9 +112,18 @@ export function createSqlDiary(openDatabase) {
       if (!Array.isArray(entries)) throw new Error('Invalid saved day');
       return entries;
     },
-    async writeDay(date, entries) {
+    async writeDay(date, entries, previous, productToRemember) {
       if (!Array.isArray(entries)) throw new TypeError('Expected diary entries');
-      await write(`day:${date}`, entries);
+      if (productToRemember) validateProduct(productToRemember);
+      await migrateProducts();
+      const key = `day:${date}`;
+      if (!productToRemember) return write(key, entries);
+      // SQLite commits the meal and the new label in one statement, or neither.
+      const db = await database();
+      await db.runAsync(`
+        INSERT INTO diary (name, value) VALUES (?, ?), (?, ?)
+        ON CONFLICT(name) DO UPDATE SET value = excluded.value
+      `, key, JSON.stringify(entries), productKey(productToRemember), JSON.stringify(productToRemember));
     },
     readGoals: () => read('goals'),
     async writeGoals(goals) {
