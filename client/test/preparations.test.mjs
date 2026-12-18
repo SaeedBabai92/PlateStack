@@ -63,6 +63,36 @@ test('a count survives a switch but the new food supplies the piece or volume we
   assert.equal(missing.serving.unitGrams, '');
 });
 
+test('switching back restores a weighed egg even after another preparation used its own weight', () => {
+  const boiled = { fineliId: 8513, meal: 'breakfast', serving: { unit: 'piece', quantity: '2', unitGrams: '50,5' } };
+  const raw = changePreparation(boiled, foods.get(858), 'fi');
+  assert.equal(parseEntry(raw).grams, 110);
+  raw.serving.unitGrams = '56';
+  const back = changePreparation(raw, foods.get(8513), 'fi');
+  assert.equal(parseEntry(back).grams, 101);
+  assert.equal(parseEntry(back).preparationWeights, undefined);
+  assert.equal(parseEntry(changePreparation(back, foods.get(858), 'fi')).grams, 112);
+  assert.equal(boiled.serving.unitGrams, '50,5');
+});
+
+test('a large egg white stays large and a missing piece weight still needs a measurement', () => {
+  const large = { fineliId: 34691, meal: 'lunch', serving: { unit: 'piece', quantity: 2, unitGrams: 40 } };
+  const raw = changePreparation(large, foods.get(852), 'fi');
+  assert.equal(parseEntry(raw).grams, 80);
+  const fried = changePreparation(raw, foods.get(32939), 'fi');
+  assert.equal(parseEntry(fried), null);
+  const back = changePreparation(fried, foods.get(34691), 'fi');
+  assert.equal(nutritionTotal([parseEntry(back)]).kcal, 44);
+});
+
+test('dry and cooked rice keep separate volume weights', () => {
+  const dry = { fineliId: 11521, meal: 'lunch', serving: { unit: 'dl', quantity: 2, unitGrams: 90 } };
+  const cooked = changePreparation(dry, foods.get(1376), 'fi');
+  assert.equal(parseEntry(cooked).grams, 160);
+  const back = changePreparation(cooked, foods.get(11521), 'fi');
+  assert.equal(parseEntry(back).grams, 180);
+});
+
 test('last match only changes ranking inside the same group and never overrides a precise search', () => {
   const last = preferredPreparations({
     '2026-12-18': [{ fineliId: 11565 }, { fineliId: 1372 }, { name: 'Home recipe' }],

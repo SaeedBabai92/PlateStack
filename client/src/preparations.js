@@ -84,8 +84,16 @@ export function changePreparation(values, food, language) {
     next[key] = language === 'fi' ? String(number).replace('.', ',') : String(number);
   }
   if (values.serving) {
-    const { unit, quantity } = values.serving;
-    const weight = defaultWeight(measuresFor(food.id)[unit]);
+    const { unit, quantity, unitGrams } = values.serving;
+    const grams = Number(String(unitGrams).replace(',', '.'));
+    // Keep custom weights on this draft only, separately for each food and unit.
+    const weights = values.preparationWeights ?? {};
+    next.preparationWeights = {
+      ...weights,
+      [values.fineliId]: { ...weights[values.fineliId], [unit]: grams > 0 ? grams : '' },
+    };
+    const size = measuresFor(values.fineliId)[unit]?.find(item => item.grams === grams)?.label;
+    const weight = weights[food.id]?.[unit] ?? defaultWeight(measuresFor(food.id)[unit], size);
     next.serving = { unit, quantity, unitGrams: weight ?? '' };
     next.grams = '';
   }

@@ -15,7 +15,7 @@ function Choice({ selected, onPress, children }) {
 
 export default function ServingInput({ values, onChange, t, language }) {
   const [custom, setCustom] = useState(false);
-  const [weights, setWeights] = useState({});
+  const [weights, setWeights] = useState(values.preparationWeights?.[values.fineliId] ?? {});
   const [pendingGrams, setPendingGrams] = useState(null);
   const { grams, serving, fineliId } = values;
   const measures = measuresFor(fineliId);
