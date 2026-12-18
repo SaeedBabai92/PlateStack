@@ -1,6 +1,6 @@
 // Edit a meal or daily goals without changing the saved values until submission.
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { meals, preparations, nutrients, parseEntry, parseGoals } from '../diary';
 import { nutritionTotal } from '../nutrition';
 import { colors } from '../theme';
@@ -54,6 +54,7 @@ function Macros({ t, value }) {
 export default function DiaryForm({ t, language, editor, goals, entries = [], date, close, save }) {
   const { entry, index, meal, ingredient } = editor;
   const labels = formMessages[language];
+  const compact = useWindowDimensions().height < 540;
   const [opener] = useState(() => Platform.OS === 'web' ? document.activeElement : null);
 
   // Return keyboard users to the meal that opened the dialog.
@@ -98,9 +99,10 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   const preview = !isGoals && parsed && !invalidSum && nutritionTotal([parsed]);
   const remaining = preview && !ingredient && remainingAfter(goals, entries, parsed, index);
 
+  const summary = preview && servingLabel(parsed, t, language) + ' · ' + decimal(Math.round(preview.kcal * 10) / 10) + ' kcal';
   const portionPreview = preview && (
     <View style={styles.preview} accessibilityLiveRegion="polite">
-      <Text style={styles.label}>{servingLabel(parsed, t, language)} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
+      <Text style={styles.label}>{summary}</Text>
       <Macros t={t} value={key => decimal(Math.round(preview[key] * 10) / 10)} />
     </View>
   );
@@ -202,7 +204,12 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     } else close();
   }
 
-  // Keep the weighed amount and its preview together on a small phone.
+  const addAnother = !isGoals && !editing && !dayChanged && !ingredient && !checkGoals && (
+    <Pressable accessibilityRole="button" disabled={busy} onPress={() => submit(true)}
+      style={compact ? styles.moreInline : styles.more}>
+      <Text style={styles.label}>{nextFood ? t.saveNext + ' · ' + nextFood : t.saveAndAdd}</Text>
+    </Pressable>
+  );
   const mealSelector = !ingredient && !isGoals && (
     <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />
   );
@@ -211,7 +218,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     <Modal visible transparent animationType="fade" onRequestClose={cancel}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
         <View style={styles.sheet}>
-          <View style={styles.head}>
+          <View style={[styles.head, compact && styles.compactHead]}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title} accessibilityRole="header">{confirm ? t.removePrompt : title}</Text>
               {!isGoals && !ingredient && <Text style={styles.hint}>{searching || variants ? t[values.meal] + ' · ' : ''}{date}</Text>}
@@ -333,16 +340,16 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                     )}
                   </>
                 )}
+                {compact && addAnother}
               </ScrollView>
               {(dayChanged || error) && (
                 <Text accessibilityRole="alert" style={styles.error}>{dayChanged ? t.dayChanged : labels[error] ?? t[error]}</Text>
               )}
-              {!isGoals && !editing && !dayChanged && !ingredient && (
-                <Pressable accessibilityRole="button" disabled={busy} onPress={() => submit(true)} style={styles.more}>
-                  <Text style={styles.label}>{nextFood ? t.saveNext + ' · ' + nextFood : t.saveAndAdd}</Text>
-                </Pressable>
+              {!compact && addAnother}
+              {compact && !confirm && !error && !dayChanged && !checkGoals && summary && (
+                <Text accessibilityLiveRegion="polite" style={[styles.label, styles.summary]}>{summary}</Text>
               )}
-              <View style={styles.actions}>
+              <View style={[styles.actions, compact && styles.compactActions]}>
                 <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
                   <Text style={styles.label}>{dayChanged ? t.close : checkGoals ? labels.edit : t.cancel}</Text>
                 </Pressable>
@@ -363,9 +370,13 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: '#0A251D77', justifyContent: 'center', alignItems: 'center', padding: 12 },
   sheet: { backgroundColor: '#fff', width: '100%', maxWidth: 490, maxHeight: '94%', borderRadius: 24, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 19, paddingBottom: 10 },
+  compactHead: { paddingVertical: 6, paddingBottom: 4 },
+  compactActions: { paddingVertical: 6 },
+  moreInline: { minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E1F1D1', borderRadius: 22 },
+  summary: { backgroundColor: '#EFF7E3', textAlign: 'center', padding: 5 },
   title: { color: colors.primary, fontSize: 23, letterSpacing: -0.8, fontWeight: '700' },
   subtitle: { color: colors.primary, fontWeight: '700', fontSize: 17 },
-  close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted, borderRadius: 20 },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted, borderRadius: 20 },
   body: { paddingVertical: 8, paddingHorizontal: 18, gap: 9 },
   foodRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   foodInfo: { flex: 1, gap: 4 },
@@ -375,7 +386,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 14, lineHeight: 20, color: '#52685E' },
   label: { fontSize: 15, fontWeight: '600', color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  option: { flexGrow: 1, flexBasis: '42%', minHeight: 41, paddingHorizontal: 7, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  option: { flexGrow: 1, flexBasis: '42%', minHeight: 44, paddingHorizontal: 7, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   optionText: { textAlign: 'center', paddingVertical: 5, color: colors.primary, fontSize: 14, fontWeight: '600' },
   green: { backgroundColor: colors.primary },
   white: { color: '#fff' },
