@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readQuery } from '../src/foodSearch.js';
-import { portionQuery } from '../src/portionQuery.js';
+import { portionQuery, twoFoods } from '../src/portionQuery.js';
 import { foodAmount, searchPortion } from '../src/servings.js';
+
+test('review two measured foods separately without guessing a second amount', () => {
+  assert.deepEqual(twoFoods('2 kananmunaa ja 1 valkuainen'), ['2 kananmunaa', '1 valkuainen']);
+  assert.deepEqual(twoFoods('2 eggs and 60 g oats'), ['2 eggs', '60 g oats']);
+  assert.equal(twoFoods('200 g chicken and rice'), null);
+  assert.equal(twoFoods('2 eggs and 1 banana and 3 apples'), null);
+});
 
 test('gram weights keep the normal search behavior', () => {
   for (const input of ['200 g kanaa', 'Kana 150,5g', 'jauheliha 10 % 200 g', 'rice 120 grams']) {

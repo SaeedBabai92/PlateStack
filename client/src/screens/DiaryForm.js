@@ -8,6 +8,7 @@ import FoodPicker from './FoodPicker';
 import ServingInput from './ServingInput';
 import { foodAmount, servingLabel } from '../servings';
 import { foods } from '../foodSearch';
+import { twoFoods } from '../portionQuery';
 import { validBarcode } from '../barcode';
 import { formMessages } from '../i18n/formMessages';
 import { goalDifference, macrosTooHigh, productToRemember, remainingAfter } from '../foodChecks';
@@ -56,7 +57,9 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   const editing = index !== undefined;
   const decimal = (n) => language === 'fi' ? String(n).replace('.', ',') : String(n);
   const [source, setSource] = useState(entry);
-  const [search, setSearch] = useState({ query: '', filter: 'all' });
+  const [search, setSearch] = useState({ query: editor.query ?? '', filter: 'all' });
+  const [nextFood, setNextFood] = useState('');
+  const pair = !ingredient && !editing && !isGoals && !nextFood && twoFoods(search.query);
   const [searching, setSearching] = useState(!isGoals && !entry);
   const [previousSearch, setPreviousSearch] = useState(null);
   const [showReference, setShowReference] = useState(false);
@@ -149,7 +152,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     setBusy(true);
     try {
       const product = !confirm && !isGoals ? productToRemember(parsed, source) : undefined;
-      await save(confirm ? null : parsed, addNext, product);
+      await save(confirm ? null : parsed, addNext, product, nextFood);
     } catch (error) {
       if (error.name === 'DayChangedError') setDayChanged(true);
       else setError('diaryWriteError');
@@ -190,7 +193,11 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
             </Pressable>
           </View>
           {searching ? (
-            <FoodPicker t={t} language={language} search={search} setSearch={setSearch} choose={choose} />
+            <FoodPicker t={t} language={language} search={search} setSearch={setSearch} choose={choose}
+              pair={pair} split={() => {
+                setSearch({ query: pair[0], filter: 'all' });
+                setNextFood(pair[1]);
+              }} />
           ) : (
             <>
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
@@ -295,7 +302,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
               )}
               {!isGoals && !editing && !dayChanged && !ingredient && (
                 <Pressable accessibilityRole="button" disabled={busy} onPress={() => submit(true)} style={styles.more}>
-                  <Text style={styles.label}>{t.saveAndAdd}</Text>
+                  <Text style={styles.label}>{nextFood ? t.saveNext + ' · ' + nextFood : t.saveAndAdd}</Text>
                 </Pressable>
               )}
               <View style={styles.actions}>

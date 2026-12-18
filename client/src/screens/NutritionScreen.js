@@ -97,7 +97,7 @@ export default function NutritionScreen({ t, language, onBack }) {
   }
 
   // Show the new values only after the device confirms the write.
-  async function save(value, addNext, productToRemember) {
+  async function save(value, addNext, productToRemember, nextFood) {
     if (editor.type === 'goals') {
       await writeGoals(value);
       setData({ ...data, goals: value });
@@ -111,7 +111,7 @@ export default function NutritionScreen({ t, language, onBack }) {
       setNotice('');
       setData({ ...data, entries });
       if (addNext) {
-        setEditor({ meal: value.meal });
+        setEditor({ meal: value.meal, query: nextFood });
         return;
       }
     }

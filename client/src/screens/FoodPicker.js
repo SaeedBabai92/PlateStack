@@ -36,7 +36,7 @@ function ResultDetails({ food, request, t, language }) {
   );
 }
 
-export default function FoodPicker({ t, language, search, setSearch, choose }) {
+export default function FoodPicker({ t, language, search, setSearch, choose, pair, split }) {
   const { height } = useWindowDimensions();
   const compact = height < 570;
   const { query, filter } = search;
@@ -246,6 +246,15 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
       ) : null}
       {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
       <ScrollView key={query + ':' + filter} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
+        {pair && (
+          <Pressable accessibilityRole="button" onPress={split} style={styles.library}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bold}>{t.splitFoods}</Text>
+              <Text style={styles.detail}>{pair.join(' → ')}</Text>
+            </View>
+            <Icon path="M9 6l6 6-6 6" size={18} />
+          </Pressable>
+        )}
         {historyFailed && <Text style={styles.empty}>{t.productsError}</Text>}
         {!query.trim() && products.length > 0 && (
           <Pressable accessibilityRole="button" onPress={() => setLibrary(!library)} style={styles.library}>
@@ -290,7 +299,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
         ))}
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {!ownFoods.length && !results.length && (text || ids?.length === 0) && (
+        {!pair && !ownFoods.length && !results.length && (text || ids?.length === 0) && (
           <Text style={styles.empty}>{validBarcode(text) ? t.unknownCode : text ? t.noFoods : t.favoriteHint}</Text>
         )}
         {results.slice(0, limit).map((food) => {

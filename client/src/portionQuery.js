@@ -27,6 +27,17 @@ function otherAmount(text) {
   return /\d|\b(puoli|half)\b/.test(rest) || rest.split(' ').some(word => units.has(word));
 }
 
+// Offer two separate reviews only when both sides give a clear amount.
+export function twoFoods(query) {
+  const parts = query.trim().split(/\s+(?:ja|and)\s+/i);
+  if (parts.length !== 2) return null;
+  for (const part of parts) {
+    const request = portionQuery(part);
+    if (!request.text || (!request.grams && !request.quantity)) return null;
+  }
+  return parts;
+}
+
 export function portionQuery(query) {
   const result = readQuery(query);
   if (result.text !== query.trim()) {
