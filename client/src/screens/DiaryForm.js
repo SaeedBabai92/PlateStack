@@ -4,6 +4,14 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { meals, preparations, nutrients, parseEntry, parseGoals } from '../diary';
 import { nutritionTotal } from '../nutrition';
 import { colors } from '../theme';
+import FoodPicker from './FoodPicker';
+import ServingInput from './ServingInput';
+import { foodAmount, servingLabel } from '../servings';
+import { foods } from '../foodSearch';
+import { twoFoods } from '../portionQuery';
+import { validBarcode } from '../barcode';
+import { formMessages } from '../i18n/formMessages';
+import { goalDifference, macrosTooHigh, productToRemember, remainingAfter } from '../foodChecks';
 
 function Field({ label, value, onChange, placeholder, numeric = true }) {
   return (
@@ -11,7 +19,7 @@ function Field({ label, value, onChange, placeholder, numeric = true }) {
       <Text style={styles.label}>{label}</Text>
       <TextInput accessibilityLabel={label} value={value ?? ''} onChangeText={onChange}
         inputMode={numeric ? 'decimal' : 'text'} placeholder={placeholder}
-        placeholderTextColor="#78877F" maxLength={numeric ? undefined : 70} style={styles.input} />
+        placeholderTextColor="#52695C" maxLength={numeric ? undefined : 70} style={styles.input} />
     </View>
   );
 }
@@ -32,56 +40,138 @@ function Options({ title, options, value, onChange, t }) {
   );
 }
 
-export default function DiaryForm({ t, language, editor, goals, date, close, save }) {
-  const { entry, index, meal } = editor;
+function Macros({ t, value }) {
+  return (
+    <View style={styles.macros}>
+      {nutrients.slice(1).map((key) => (
+        <Text key={key} style={styles.hint}>{t[key]} {value(key)} g</Text>
+      ))}
+    </View>
+  );
+}
+
+export default function DiaryForm({ t, language, editor, goals, entries = [], date, close, save }) {
+  const { entry, index, meal, ingredient } = editor;
+  const labels = formMessages[language];
   const isGoals = editor.type === 'goals';
   const editing = index !== undefined;
   const decimal = (n) => language === 'fi' ? String(n).replace('.', ',') : String(n);
-  const title = isGoals ? t.goalsTitle : editing ? t.editFood : t.addFood;
+  const [source, setSource] = useState(entry);
+  const [search, setSearch] = useState({ query: editor.query ?? '', filter: 'all' });
+  const [nextFood, setNextFood] = useState('');
+  const pair = !ingredient && !editing && !isGoals && !nextFood && twoFoods(search.query);
+  const [searching, setSearching] = useState(!isGoals && !entry);
+  const [previousSearch, setPreviousSearch] = useState(null);
+  const [showReference, setShowReference] = useState(false);
+  const title = searching ? t.searchFood : isGoals ? t.goalsTitle :
+    ingredient ? labels.ingredient : editing ? t.editFood : t.addFood;
   const [values, setValues] = useState(() => {
     const initial = isGoals ? goals : entry?.per100g;
     const form = {
-      name: entry?.name, grams: entry ? decimal(entry.grams) : '',
+      fineliId: entry?.fineliId, recipe: entry?.recipe, basis: entry?.basis, barcode: entry?.barcode,
+      name: entry?.name, grams: entry ? decimal(entry.grams) : '', serving: entry?.serving,
       preparation: entry?.preparation ?? 'asIs', meal: entry?.meal ?? meal,
     };
     for (const key of nutrients) form[key] = initial ? decimal(initial[key]) : '';
     return form;
   });
   const [confirm, setConfirm] = useState(false);
+  const [checkGoals, setCheckGoals] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [dayChanged, setDayChanged] = useState(false);
+  const fixedFood = values.fineliId || values.recipe;
+  const drink = values.basis === 'ml';
   const parsed = isGoals ? parseGoals(values) : parseEntry(values);
-  const preview = !isGoals && parsed && nutritionTotal([parsed]);
+  const estimate = isGoals && parsed ? goalDifference(parsed) : null;
+  const invalidSum = !isGoals && parsed && macrosTooHigh(parsed);
+  const preview = !isGoals && parsed && !invalidSum && nutritionTotal([parsed]);
+  const remaining = preview && !ingredient && remainingAfter(goals, entries, parsed, index);
+
+  function choose(food, query) {
+    const sameFood = food?.names && food.names[0] === foods.get(values.fineliId)?.names[0];
+    const barcodeSearch = !food && /^(\d{8}|\d{13})$/.test(query.text);
+    const volumeSearch = !food && (query.unit === 'ml' || query.unit === 'dl');
+    const next = {
+      fineliId: food?.id, name: barcodeSearch ? '' : food?.name ?? food?.[language] ?? query.text,
+      recipe: food?.recipe, barcode: barcodeSearch ? query.text : food?.barcode,
+      basis: volumeSearch ? 'ml' : food?.basis,
+      meal: values.meal, preparation: food?.preparation ?? 'asIs',
+      ...foodAmount(volumeSearch ? { basis: 'ml' } : food, query, {
+        grams: values.serving || values.basis !== food?.basis ? '' : values.grams,
+        serving: sameFood ? values.serving : undefined,
+      }),
+    };
+    if (next.basis === 'ml') next.grams = decimal(next.grams);
+    for (const key of nutrients) next[key] = food ? decimal(food.per100g[key]) : '';
+    setSource(food);
+    setSearch({ ...search, query: query.text });
+    setPreviousSearch(null);
+    setValues(next);
+    setError(null);
+    setSearching(false);
+  }
 
   const change = (key) => (value) => {
     setValues((prev) => {
+      // A millilitre need not weigh one gram. Ask for the new amount and label.
+      if (key === 'basis') {
+        if ((prev.basis ?? 'g') === value) return prev;
+        return { ...prev, basis: value === 'ml' ? 'ml' : undefined,
+          grams: '', serving: undefined, kcal: '', protein: '', carbs: '', fat: '' };
+      }
       // Changing preparation requires matching nutrition data for the new weight.
       if (key === 'preparation' && prev.preparation !== value) {
-        return { ...prev, preparation: value, kcal: '', protein: '', carbs: '', fat: '' };
+        return { ...prev, preparation: value, serving: undefined, kcal: '', protein: '', carbs: '', fat: '' };
       }
-      return { ...prev, [key]: value };
+      return { ...prev, [key]: key === 'barcode' ? value.trim() || undefined : value };
     });
     setError(null);
+    setCheckGoals(false);
   };
 
-  async function submit() {
+  async function submit(addNext = false) {
     if (busy) return;
-    if (!confirm && !parsed) {
-      setError(isGoals ? 'invalidGoal' : 'invalidEntry');
+    if (!confirm && values.barcode && !validBarcode(values.barcode)) {
+      setError('barcodeError');
+      return;
+    }
+    if (!confirm && (!parsed || remaining === null)) {
+      setError(isGoals ? 'invalidGoal' : drink ? 'drinkError' : !fixedFood ? 'invalidEntry' :
+        values.serving ? 'invalidServing' : 'invalidWeight');
+      return;
+    }
+    if (!confirm && invalidSum) {
+      setError('macroError');
+      return;
+    }
+    if (estimate !== null && !checkGoals) {
+      setCheckGoals(true);
       return;
     }
     setBusy(true);
     try {
-      await save(confirm ? null : parsed);
+      const product = !confirm && !isGoals ? productToRemember(parsed, source) : undefined;
+      await save(confirm ? null : parsed, addNext, product, nextFood);
     } catch (error) {
-      setError(error.name === 'DayChangedError' ? 'dayChanged' : 'diaryWriteError');
+      if (error.name === 'DayChangedError') setDayChanged(true);
+      else setError('diaryWriteError');
       setBusy(false);
     }
   }
 
   function cancel() {
     if (busy) return;
-    if (confirm) {
+    if (dayChanged) {
+      close(true);
+    } else if (checkGoals) {
+      setError(null);
+      setCheckGoals(false);
+    } else if (previousSearch) {
+      setSearch(previousSearch);
+      setPreviousSearch(null);
+      setSearching(false);
+    } else if (confirm) {
       setError(null);
       setConfirm(false);
     } else close();
@@ -94,64 +184,138 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title} accessibilityRole="header">{confirm ? t.removePrompt : title}</Text>
-              {!isGoals && <Text style={styles.hint}>{date}</Text>}
+              {!isGoals && !ingredient && <Text style={styles.hint}>{searching ? t[values.meal] + ' · ' : ''}{date}</Text>}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={cancel} style={styles.close}>
-              <Text style={{ color: colors.primary, fontSize: 24 }}>×</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={previousSearch || checkGoals ? t.backToEntry : t.close}
+              onPress={cancel} style={previousSearch || checkGoals ? styles.remove : styles.close}>
+              {previousSearch || checkGoals ? <Text style={styles.label}>{t.backToEntry}</Text>
+                : <Text style={{ color: colors.primary, fontSize: 24 }}>×</Text>}
             </Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-            {confirm ? (
-              <Text style={styles.label}>{entry.name} · {decimal(entry.grams)} g</Text>
-            ) : (
-              <>
-                {isGoals ? <Text style={styles.hint}>{t.goalsHint}</Text> : (
+          {searching ? (
+            <FoodPicker t={t} language={language} search={search} setSearch={setSearch} choose={choose}
+              pair={pair} split={() => {
+                setSearch({ query: pair[0], filter: 'all' });
+                setNextFood(pair[1]);
+              }} />
+          ) : (
+            <>
+              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+                {checkGoals ? (
+                  <View style={styles.block}>
+                    <Text style={styles.label}>{labels.energyEstimate} {estimate.toLocaleString(language)} kcal.</Text>
+                    <Text style={styles.hint}>{t.goal} {parsed.kcal.toLocaleString(language)} kcal</Text>
+                    <Macros t={t} value={key => decimal(parsed[key])} />
+                    <Text style={styles.label}>{labels.keepQuestion}</Text>
+                  </View>
+                ) : confirm ? (
+                  <Text style={styles.label}>{entry.name} · {servingLabel(entry, t, language)}</Text>
+                ) : (
                   <>
-                    <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />
-                    <Field label={t.foodName} value={values.name} onChange={change('name')} numeric={false}
-                      placeholder={t.exampleName} />
-                    <Options title={t.preparation} options={preparations} value={values.preparation}
-                      onChange={change('preparation')} t={t} />
-                    <Field label={t.weight} value={values.grams} onChange={change('grams')} placeholder="150" />
-                    <View style={styles.block}>
-                      <Text style={styles.subtitle}>{t.per100g}</Text>
-                      <Text style={styles.hint}>{t.weightHint}</Text>
-                    </View>
+                    {isGoals ? <Text style={styles.hint}>{t.goalsHint}</Text> : (
+                      <>
+                        {!ingredient && <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />}
+                        {fixedFood ? (
+                          <View style={styles.foodRow}>
+                            <View style={styles.foodInfo}>
+                              <Text style={styles.subtitle}>{values.name}</Text>
+                              <Text style={styles.hint}>{t[values.preparation]} · {values.recipe ? labels.recipe : 'THL / Fineli #' + values.fineliId}</Text>
+                            </View>
+                            <Pressable accessibilityRole="button" disabled={busy} style={styles.remove}
+                              onPress={() => { setPreviousSearch(search); setSearching(true); }}>
+                              <Text style={styles.label}>{t.changeFood}</Text>
+                            </Pressable>
+                          </View>
+                        ) : (
+                          <>
+                            <Field label={t.foodName} value={values.name} onChange={change('name')} numeric={false}
+                              placeholder={t.exampleName} />
+                            <Field label={labels.barcode} value={values.barcode} onChange={change('barcode')} />
+                            <Options title={labels.basis} options={['g', 'ml']} value={values.basis ?? 'g'}
+                              onChange={change('basis')} t={labels} />
+                            <Options title={drink ? labels.preparation : t.preparation} options={preparations} value={values.preparation}
+                              onChange={change('preparation')} t={t} />
+                          </>
+                        )}
+                        {drink ? (
+                          <Field label={labels.volume} value={values.grams} onChange={change('grams')} placeholder="250" />
+                        ) : (
+                          <ServingInput values={values} t={t} language={language} onChange={amount => {
+                            setValues(prev => ({ ...prev, ...amount }));
+                            setError(null);
+                          }} />
+                        )}
+                        {!fixedFood && (
+                          <View style={styles.block}>
+                            <Text style={styles.subtitle}>{drink ? labels.per100ml : t.per100g}</Text>
+                            <Text style={styles.hint}>{drink ? labels.volumeHint : t.weightHint}</Text>
+                          </View>
+                        )}
+                      </>
+                    )}
+                    {!fixedFood && (
+                      <View style={styles.fields}>
+                        {nutrients.map((key) => (
+                          <View key={key} style={styles.half}>
+                            <Field label={t[key] + (key === 'kcal' ? ' (kcal)' : ' (g)')}
+                              value={values[key]} onChange={change(key)} />
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                    {!!preview && (
+                      <View style={styles.preview} accessibilityLiveRegion="polite">
+                        <Text style={styles.label}>{servingLabel(parsed, t, language)} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
+                        <Macros t={t} value={(key) => decimal(Math.round(preview[key] * 10) / 10)} />
+                        {!!remaining && <View style={styles.after}>
+                          <Text style={styles.label}>
+                            {remaining.kcal < 0 ? Math.abs(remaining.kcal).toLocaleString(language) + ' ' + t.kcalOver
+                              : labels.remaining + ' · ' + remaining.kcal.toLocaleString(language) + ' kcal'}
+                          </Text>
+                          <Macros t={t} value={key => decimal(remaining[key])} />
+                        </View>}
+                      </View>
+                    )}
+                    {!!fixedFood && (
+                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showReference }}
+                        onPress={() => setShowReference(!showReference)} style={styles.reference}>
+                        <Text style={styles.hint}>{t.per100g} · {values.kcal} kcal  {showReference ? '−' : '+'}</Text>
+                        {showReference && <Macros t={t} value={(key) => values[key]} />}
+                      </Pressable>
+                    )}
+                    {!isGoals && !fixedFood && !entry && (
+                      <Pressable accessibilityRole="button" disabled={busy} style={styles.remove}
+                        onPress={() => { setPreviousSearch(search); setSearching(true); }}>
+                        <Text style={styles.label}>{t.changeFood}</Text>
+                      </Pressable>
+                    )}
+                    {editing && !ingredient && (
+                      <Pressable accessibilityRole="button" style={styles.remove} onPress={() => {setError(null); setConfirm(true);}}>
+                        <Text style={styles.removeText}>{t.remove}</Text>
+                      </Pressable>
+                    )}
                   </>
                 )}
-                <View style={styles.fields}>
-                  {nutrients.map((key) => (
-                    <View key={key} style={styles.half}>
-                      <Field label={t[key] + (key === 'kcal' ? ' (kcal)' : ' (g)')}
-                        value={values[key]} onChange={change(key)} />
-                    </View>
-                  ))}
-                </View>
-                {!!preview && (
-                  <View style={styles.preview} accessibilityLiveRegion="polite">
-                    <Text style={styles.label}>{t.portion} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
-                    <Text style={styles.hint}>{nutrients.slice(1).map((key) =>
-                      t[key] + ' ' + decimal(Math.round(preview[key] * 10) / 10) + ' g').join('  ·  ')}</Text>
-                  </View>
-                )}
-                {editing && (
-                  <Pressable accessibilityRole="button" style={styles.remove} onPress={() => {setError(null); setConfirm(true);}}>
-                    <Text style={styles.removeText}>{t.remove}</Text>
-                  </Pressable>
-                )}
-              </>
-            )}
-          </ScrollView>
-          {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
-          <View style={styles.actions}>
-            <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
-              <Text style={styles.label}>{t.cancel}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={busy} onPress={submit}
-              style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy) && { opacity: 0.7 }]}>
-              <Text style={[styles.label, styles.white]}>{busy ? t.saving : confirm ? t.confirmDelete : t.save}</Text>
-            </Pressable>
-          </View>
+              </ScrollView>
+              {(dayChanged || error) && (
+                <Text accessibilityRole="alert" style={styles.error}>{dayChanged ? t.dayChanged : labels[error] ?? t[error]}</Text>
+              )}
+              {!isGoals && !editing && !dayChanged && !ingredient && (
+                <Pressable accessibilityRole="button" disabled={busy} onPress={() => submit(true)} style={styles.more}>
+                  <Text style={styles.label}>{nextFood ? t.saveNext + ' · ' + nextFood : t.saveAndAdd}</Text>
+                </Pressable>
+              )}
+              <View style={styles.actions}>
+                <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
+                  <Text style={styles.label}>{dayChanged ? t.close : checkGoals ? labels.edit : t.cancel}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" disabled={busy || dayChanged} onPress={() => submit()}
+                  style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy || dayChanged) && { opacity: 0.7 }]}>
+                  <Text style={[styles.label, styles.white]}>{busy ? t.saving : checkGoals ? labels.separate : confirm ? t.confirmDelete : t.save}</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -165,12 +329,16 @@ const styles = StyleSheet.create({
   title: { color: colors.primary, fontSize: 23, letterSpacing: -0.8, fontWeight: '700' },
   subtitle: { color: colors.primary, fontWeight: '700', fontSize: 17 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted, borderRadius: 20 },
-  body: { paddingVertical: 8, paddingHorizontal: 20, gap: 14 },
+  body: { paddingVertical: 8, paddingHorizontal: 18, gap: 11 },
+  foodRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  foodInfo: { flex: 1, gap: 4 },
+  reference: { gap: 5, minHeight: 44, justifyContent: 'center' },
   block: { gap: 6 },
+  macros: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
   hint: { fontSize: 14, lineHeight: 20, color: '#52685E' },
   label: { fontSize: 15, fontWeight: '600', color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  option: { flexGrow: 1, minHeight: 41, paddingHorizontal: 9, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  option: { flexGrow: 1, flexBasis: '42%', minHeight: 41, paddingHorizontal: 7, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   optionText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
   green: { backgroundColor: colors.primary },
   white: { color: '#fff' },
@@ -179,7 +347,10 @@ const styles = StyleSheet.create({
   fields: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   half: { flexBasis: '45%', flexGrow: 1, minWidth: 109 },
   preview: { padding: 12, borderRadius: 14, gap: 5, backgroundColor: '#EFF7E3' },
+  after: { gap: 5, borderTopWidth: 1, borderTopColor: '#D5E4C5', paddingTop: 8, marginTop: 4 },
   remove: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  more: { minHeight: 44, marginHorizontal: 16, marginTop: 6, marginBottom: -8,
+    backgroundColor: '#E1F1D1', borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   removeText: { color: '#A5352E', fontSize: 15, fontWeight: '600' },
   error: { marginHorizontal: 20, padding: 10, borderRadius: 12, backgroundColor: colors.warning, color: colors.warningText },
   actions: { padding: 16, flexDirection: 'row', gap: 12 },

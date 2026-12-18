@@ -1,3 +1,4 @@
+// Connect the selected language and screen to the shared layout.
 import { useEffect } from 'react';
 import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -28,8 +29,8 @@ function Shell() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
-      <ScrollView contentContainerStyle={styles.layout} keyboardShouldPersistTaps="handled">
-        <Header language={language} onSelect={select} label={t.language} />
+      <ScrollView contentContainerStyle={[styles.layout, page === 'nutrition' && styles.diary]} keyboardShouldPersistTaps="handled">
+        <Header language={language} onSelect={select} label={t.language} compact={page === 'nutrition'} />
         {error && (
           <View style={styles.notice}>
             <Text accessibilityRole="alert" style={styles.warning}>{t[error]}</Text>
@@ -70,6 +71,7 @@ const styles = StyleSheet.create({
   warning: { color: colors.warningText, fontSize: 16 },
   retry: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   retryLabel: { fontWeight: '700', fontSize: 16, textDecorationLine: 'underline', color: colors.warningText },
-  fullPage: { justifyContent: 'flex-start', paddingTop: 18 },
+  diary: { paddingHorizontal: 14 },
+  fullPage: { justifyContent: 'flex-start', paddingTop: 10 },
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: 32, paddingBottom: 52 },
 });

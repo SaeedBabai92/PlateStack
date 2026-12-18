@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.foodbarcode'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.foodbarcode'
+}
+
+dependencies {
+  // Embedded reader, no separate scanner app or online product lookup.
+  implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+}

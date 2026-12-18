@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="776" viewBox="0 0 960 776" role="img" aria-labelledby="title desc" lang="fi">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="852" viewBox="0 0 960 852" role="img" aria-labelledby="title desc" lang="fi">
   <title id="title">PlateStackin rakenne. Mitä tiedostoa muutan?</title>
   <desc id="desc">App.js kokoaa yhteisen yläpalkin ja avoimen sivun. HomeScreen.js näyttää etusivun kortit. sections.js määrittää osioiden värit, kuvat ja näkymät. Päiväkirjalla on oma asettelu. Treenit käyttävät yksinkertaista sivupohjaa. Kielivalinta ja sen tallennus palvelevat koko sovellusta.</desc>
   <style>
@@ -56,7 +56,7 @@
   </g>
 
   <!-- Each section selects its own content. -->
-  <rect x="36" y="439" width="888" height="180" rx="21" class="box"/>
+  <rect x="36" y="439" width="888" height="256" rx="21" class="box"/>
   <rect x="52" y="455" width="420" height="101" rx="15" fill="#dbf3be"/>
   <rect x="488" y="455" width="420" height="101" rx="15" fill="#e1dffb"/>
   <text x="76" y="484" class="title" style="font-size:25px">Ruokavalio</text>
@@ -77,15 +77,21 @@
     <rect x="-35" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
     <rect x="28" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
   </g>
-  <text x="76" y="595" class="file">diary.js</text><text x="194" y="595">Kirjaus ja päivämäärä</text>
+  <text x="76" y="583" class="file" style="font-size:18px">diary.js<tspan style="font:17px 'Segoe UI',sans-serif"> · kirjaus ja päivämäärä</tspan></text>
+  <text x="76" y="608" class="file" style="font-size:18px">foodSearch.js<tspan style="font:17px 'Segoe UI',sans-serif"> · haku Finelistä</tspan></text>
+  <text x="76" y="633" class="file" style="font-size:18px">voiceQuery.js<tspan style="font:17px 'Segoe UI',sans-serif"> · puhuttu annos</tspan></text>
+  <text x="76" y="658" class="file" style="font-size:18px">calendar.js<tspan style="font:17px 'Segoe UI',sans-serif"> · historia ja kalenteri</tspan></text>
+  <text x="76" y="683" class="file" style="font-size:18px">trends.js<tspan style="font:17px 'Segoe UI',sans-serif"> · jaksojen vertailu</tspan></text>
   <text x="512" y="595" class="file">SectionLayout.js</text><text x="730" y="595">Treenisivun pohja</text>
 
   <!-- Language and storage remain independent of the selected page. -->
+  <g transform="translate(0 76)">
   <text x="38" y="657" style="font-size:17px;font-weight:700;letter-spacing:1.6px;fill:#436658">KAIKILLE SIVUILLE YHTEISET</text>
   <path d="M354 651h570" stroke="#c8d6ca" stroke-width="1.5"/>
   <text x="64" y="700" class="file">src/i18n/</text>
   <text x="64" y="731">FI- ja EN-tekstit sekä kielen vaihto</text>
   <path d="M468 680v61" stroke="#c8d6ca" stroke-width="1.5"/>
   <text x="498" y="700" class="file">src/storage/</text>
-  <text x="498" y="731">Kielen ja päiväkirjan tallennus</text>
+  <text x="498" y="731">Kieli, päiväkirja, tavoitteet ja suosikit</text>
+  </g>
 </svg>

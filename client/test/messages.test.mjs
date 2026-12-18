@@ -8,7 +8,11 @@ test('both languages cover the same labels and empty states', () => {
   const keys = Object.keys(messages.fi).sort();
   assert.deepEqual(Object.keys(messages.en).sort(), keys);
   for (const key of ['choose', 'language', 'home', 'nutrition', 'training', 'nutritionNote', 'trainingNote',
-    'diary', 'dayProgress', 'addFood', 'editGoals', 'diaryReadError', 'diaryWriteError']) {
+    'diary', 'dayProgress', 'addFood', 'editGoals', 'diaryReadError', 'diaryWriteError',
+    'calendar', 'previousMonth', 'nextMonth', 'dayEnergy', 'calendarError',
+    'trends', 'weekView', 'monthView', 'previousPeriod', 'history', 'averageHint',
+    'voiceSearch', 'stopVoice', 'listening', 'voiceDenied', 'voiceUnavailable', 'voiceRetry',
+    'dayChanged', 'searchFood', 'changeFood', 'favorites', 'favoriteError', 'enterManual', 'closestFoods']) {
     assert.ok(keys.includes(key), key);
   }
   for (const key of keys) {

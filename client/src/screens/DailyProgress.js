@@ -55,11 +55,62 @@ export default function DailyProgress({ total, goals, t, language, onEditGoals }
   const [showLeft, setShowLeft] = useState(false);
   const [width, setWidth] = useState(400);
   const { fontScale } = useWindowDimensions();
-  const stacked = width < 318 * fontScale;
-  const compact = !stacked && width < 414 * fontScale;
+  const stacked = width < 360 * fontScale;
+  const compact = fontScale <= 1.12 && width < 414;
   const size = stacked ? 152 : Math.min(194, Math.round(width * 0.41));
-  const unit = compact ? '' : ' kcal';
+  const unit = ' kcal';
   const format = (value) => value.toLocaleString(language, { maximumFractionDigits: 1 });
+  const calories = value => Math.round(value).toLocaleString(language);
+  const remaining = Math.round(goals.kcal) - Math.round(total.kcal);
+
+  // Keep the first meal visible on phones. Larger text still gets the full layout.
+  if (compact) {
+    return (
+      <View style={[styles.card, styles.compactCard]} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+        <View style={styles.row}>
+          <View style={styles.fill}>
+            <Text style={[styles.hero, remaining < 0 && styles.over]}>
+              {calories(Math.abs(remaining))} <Text style={styles.label}>{remaining < 0 ? t.kcalOver : t.kcalLeft}</Text>
+            </Text>
+            <Text style={styles.energyLine}>{t.eaten} {calories(total.kcal)} / {calories(goals.kcal)} kcal</Text>
+          </View>
+          <Pressable onPress={onEditGoals} accessibilityRole="button" accessibilityLabel={t.editGoals} style={styles.edit}>
+            <Text style={styles.label}>{t.goals}</Text>
+          </Pressable>
+        </View>
+        <View style={styles.track}>
+          <View style={[styles.bar, { width: fraction(total.kcal, goals.kcal) * 100 + '%',
+            backgroundColor: remaining < 0 ? '#FFC391' : lime }]} />
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.label}>{t.macros}</Text>
+          <View style={styles.toggle}>
+            {[false, true].map(left => (
+              <Pressable key={String(left)} accessibilityRole="button" accessibilityState={{ selected: left === showLeft }}
+                onPress={() => setShowLeft(left)} style={[styles.option, left === showLeft && styles.active]}>
+                <Text style={left === showLeft ? styles.label : styles.muted}>{left ? t.left : t.eaten}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        {Object.keys(macroColors).map(key => {
+          const left = remainingAmount(goals[key], total[key]);
+          return (
+            <View key={key} style={styles.labels}>
+              <View style={styles.macroLabel}>
+                <View style={[styles.dot, { backgroundColor: macroColors[key] }]} />
+                <Text style={styles.label}>{t[key]}</Text>
+              </View>
+              <Text style={[styles.label, left < 0 && styles.over]}>
+                {showLeft ? format(Math.abs(left)) + ' g' + (left < 0 ? ' ' + t.over : '')
+                  : format(total[key]) + ' / ' + format(goals[key]) + ' g'}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.card} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
@@ -67,26 +118,27 @@ export default function DailyProgress({ total, goals, t, language, onEditGoals }
         <Text accessibilityRole="header" style={styles.heading}>{t.dayProgress}</Text>
         <Pressable onPress={onEditGoals} accessibilityRole="button" accessibilityLabel={t.editGoals}
           style={({ pressed }) => [styles.edit, pressed && styles.active]}>
-          <Svg width={21} height={21} viewBox="0 0 24 24" stroke={colors.onPrimary}
+          <Svg width={18} height={18} viewBox="0 0 24 24" stroke={colors.onPrimary}
             strokeWidth={2} fill="none" strokeLinecap="round" aria-hidden>
             <Path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
             <Circle cx="8.5" cy="7" r="2.5" />
             <Circle cx="15.5" cy="17" r="2.5" />
           </Svg>
+          <Text style={styles.label}>{t.goals}</Text>
         </Pressable>
       </View>
       <View style={[styles.metrics, stacked && styles.stacked]}>
         <View style={styles.energy}>
-          <CalorieRing eaten={total.kcal} goal={goals.kcal} size={size} t={t} format={format} />
+          <CalorieRing eaten={Math.round(total.kcal)} goal={Math.round(goals.kcal)} size={size} t={t} format={calories} />
           <View style={[styles.row, { width: stacked ? '100%' : size }]}>
             <View style={styles.stat}>
               <Text style={styles.muted}>{t.eaten}</Text>
-              <Text style={styles.number}>{format(total.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
+              <Text style={styles.number}>{calories(total.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.stat}>
               <Text style={styles.muted}>{t.goal}</Text>
-              <Text style={styles.number}>{format(goals.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
+              <Text style={styles.number}>{calories(goals.kcal)}<Text style={styles.unit}>{unit}</Text></Text>
             </View>
           </View>
         </View>
@@ -96,7 +148,7 @@ export default function DailyProgress({ total, goals, t, language, onEditGoals }
             const left = remainingAmount(goals[key], total[key]);
             return (
               <View key={key} style={styles.macro}>
-                <View style={[styles.labels, compact && styles.compactLabels]}>
+                <View style={styles.labels}>
                   <Text style={styles.label}>{t[key]}</Text>
                   {showLeft ? (
                     <Text style={[styles.label, left < 0 && styles.over]}>
@@ -132,7 +184,12 @@ const styles = StyleSheet.create({
   card: { width: '100%', backgroundColor: colors.primary, borderRadius: layout.cardRadius, padding: 18, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { color: colors.onPrimary, fontSize: 20, fontWeight: '700', letterSpacing: -0.5, flexShrink: 1 },
-  edit: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF16' },
+  compactCard: { padding: 14, gap: 7 },
+  hero: { fontSize: 26, fontWeight: '800', color: lime, letterSpacing: -0.5 },
+  energyLine: { color: '#C5DCD2', fontSize: 13, fontWeight: '500', marginBottom: 4 },
+  macroLabel: { flexDirection: 'row', gap: 7, alignItems: 'center' },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  edit: { minHeight: 44, paddingHorizontal: 10, flexDirection: 'row', gap: 6, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF16' },
   metrics: { flexDirection: 'row', alignItems: 'center', gap: layout.gap },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   energy: { alignItems: 'center', gap: 6 },
@@ -148,7 +205,6 @@ const styles = StyleSheet.create({
   macros: { gap: layout.gap },
   macro: { gap: 7 },
   labels: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6, rowGap: 2 },
-  compactLabels: { flexDirection: 'column' },
   label: { color: colors.onPrimary, fontSize: 14, fontWeight: '600' },
   over: { color: '#FFC391' },
   track: { height: 8, backgroundColor: track, borderRadius: 4 },

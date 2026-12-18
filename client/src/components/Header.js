@@ -5,9 +5,9 @@ import { colors } from '../theme';
 const languages = { fi: 'Suomi', en: 'English' };
 
 /** Shows short language codes with full names for screen readers. */
-export default function Header({ language, onSelect, label }) {
+export default function Header({ language, onSelect, label, compact }) {
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, compact && styles.compact]}>
       <View style={styles.brand}>
         <View style={styles.mark} accessible={false}>
           <View style={[styles.plate, styles.topPlate]} />
@@ -38,6 +38,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between',
     alignItems: 'center', paddingVertical: 18, borderBottomWidth: 1, borderColor: colors.divider,
   },
+  compact: { paddingVertical: 8 },
   brand: { flexDirection: 'row', gap: 9, alignItems: 'center' },
   name: { fontSize: 22, fontWeight: '800', letterSpacing: -1, color: colors.primary },
   mark: {

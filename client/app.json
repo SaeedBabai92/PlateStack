@@ -8,7 +8,8 @@
       "web"
     ],
     "android": {
-      "package": "com.saeedbabai.platestack"
+      "package": "com.saeedbabai.platestack",
+      "allowBackup": false
     }
   }
 }
