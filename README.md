@@ -17,7 +17,11 @@ change your goals and compare daily totals over time. Training is still a placeh
    For a missing product, enter the values per 100 g from the label.
    Search by name to reuse a manual entry from the last 90 days. The
    latest values for that name and preparation appear above Fineli results.
-   Enter the new portion and check the values before saving.
+   Try `2 boiled eggs`, `2 dl kaurahiutaleita` or `1 rkl oliiviöljyä`.
+   Check the selected unit and total weight. You can edit the weight of
+   one piece or serving. A missing conversion requires your own weight.
+   Choose **Save and add another** to continue with the same meal. With
+   an empty search, tap a recent portion to check and reuse it.
 3. Save, reopen the app and check the same date. Tap the entry to change
    or remove it. Use the date arrows to check another day.
 4. Tap Edit goals on the progress card, enter the new values and save.
@@ -30,7 +34,7 @@ change your goals and compare daily totals over time. Training is still a placeh
 Use test entries for now. There is no backup or sync. Clearing browser data
 or uninstalling the app can remove all saved entries.
 
-[Projektikartta suomeksi](docs/RAKENNE.md) · [Avaa rakennekuva](docs/rakenne.svg)
+[Projektikartta suomeksi](docs/RAKENNE.md) · [Avaa rakennekuva](docs/rakenne.svg) · [Ruokapäiväkirjan testit](docs/RUOKAPAIVAKIRJA.md)
 
 ## Voice search
 
