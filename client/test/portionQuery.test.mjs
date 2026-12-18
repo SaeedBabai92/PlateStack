@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readQuery } from '../src/foodSearch.js';
 import { portionQuery } from '../src/portionQuery.js';
+import { foodAmount, searchPortion } from '../src/servings.js';
 
 test('gram weights keep the normal search behavior', () => {
   for (const input of ['200 g kanaa', 'Kana 150,5g', 'jauheliha 10 % 200 g', 'rice 120 grams']) {
@@ -37,6 +38,31 @@ test('a size belongs to a piece or portion and does not change the food name', (
   }
   assert.deepEqual(portionQuery('1 pieni annos makaronia'),
     { text: 'makaronia', grams: '', unit: 'portion', quantity: 1, size: 'small' });
+});
+
+test('half a piece or household measure works without guessing combined portions', () => {
+  for (const [phrase, amount] of [
+    ['puoli banaania', '0,5 banaania'], ['Puoli dl maitoa', '0.5 dl maitoa'],
+    ['half a banana', '0.5 banana'], ['half an apple', '0.5 apple'],
+  ]) {
+    assert.deepEqual(portionQuery(phrase), portionQuery(amount));
+  }
+  for (const phrase of ['puoli banaania 100 g', 'puoli banaania ja 2 dl maitoa', '1 prk rahkaa 250 g']) {
+    const request = portionQuery(phrase);
+    assert.equal(request.grams, '', phrase);
+    assert.equal(request.quantity, undefined, phrase);
+  }
+});
+
+test('a pack uses the selected product label weight or asks for it', () => {
+  const request = portionQuery('1 prk rahkaa');
+  assert.deepEqual(request, { text: 'rahkaa', grams: '', unit: 'piece', quantity: 1, size: 'packSize' });
+  assert.deepEqual(portionQuery('2 purkkia rahkaa'), { ...request, quantity: 2 });
+  assert.equal(foodAmount({ id: 32541 }, request).serving.unitGrams, 200);
+  // Plain quark has a serving size but no confirmed pack size.
+  assert.equal(foodAmount({ id: 622 }, request).serving.unitGrams, '');
+  assert.equal(searchPortion({ id: 622 }, request), null);
+  assert.equal(foodAmount({ id: 8513 }, portionQuery('1 pack eggs')).serving.unitGrams, '');
 });
 
 test('volumes and servings keep the product name and any percentages', () => {

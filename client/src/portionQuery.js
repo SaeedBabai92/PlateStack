@@ -7,6 +7,7 @@ function register(unit, names) {
   for (const name of names.split(' ')) units.set(name, unit);
 }
 register('piece', 'kpl kappale kappaletta viipale viipaletta piece pieces slice slices');
+register('pack', 'prk purkki purkkia paketti pakettia pkt pack packs tub tubs');
 register('portion', 'annos annosta portion portions serving servings');
 register('dl', 'dl desi desiä desilitra desilitraa');
 register('ml', 'ml millilitra millilitraa');
@@ -23,7 +24,7 @@ function sizeOf(word) {
 function otherAmount(text) {
   // A product's fat percentage is not another serving size.
   const rest = voiceQuery(text).replace(/\d+(?:[.,]\d+)?\s*%/g, '');
-  return /\d/.test(rest) || rest.split(' ').some(word => units.has(word));
+  return /\d|\b(puoli|half)\b/.test(rest) || rest.split(' ').some(word => units.has(word));
 }
 
 export function portionQuery(query) {
@@ -34,7 +35,7 @@ export function portionQuery(query) {
     return result;
   }
 
-  const words = query.trim().split(/\s+/);
+  const words = query.trim().replace(/^(?:puoli|half(?: an?)?)\s+/i, '0.5 ').split(/\s+/);
   const sizes = words.map(sizeOf).filter(Boolean);
   if (sizes.length > 1) return result;
   const size = sizes[0];
@@ -56,6 +57,11 @@ export function portionQuery(query) {
     words.splice(i, 1);
     const text = words.join(' ');
     if (otherAmount(text)) return result;
+    // A package must use its own label weight, never a typical piece or serving.
+    if (unit === 'pack') {
+      if (size) return result;
+      return { text, grams: '', unit: 'piece', quantity, size: 'packSize' };
+    }
     if (size) {
       if (unit !== 'piece' && unit !== 'portion') return result;
       return { text, grams: '', unit, quantity, size };
