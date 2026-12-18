@@ -1,6 +1,7 @@
 // Check weights, meal details and goals before they reach the diary.
 import { nutritionTotal } from './nutrition.js';
 import { servingGrams } from './servings.js';
+import { validBarcode } from './barcode.js';
 
 export const meals = ['breakfast', 'lunch', 'dinner', 'snack'];
 export const preparations = ['asIs', 'raw', 'cooked'];
@@ -43,6 +44,9 @@ export function parseEntry(form) {
   const { meal, preparation } = form;
   if (!name || !meals.includes(meal) || !preparations.includes(preparation)) return null;
   const entry = { name, meal, preparation, grams: number(form.grams), per100g: readNutrients(form) };
+  if (form.basis === 'ml') entry.basis = 'ml';
+  if (form.barcode) entry.barcode = form.barcode;
+  if (!validLabel(entry) || (entry.basis === 'ml' && form.serving)) return null;
   if (form.serving) {
     const { unit, quantity, unitGrams } = form.serving;
     entry.serving = { unit, quantity: number(quantity), unitGrams: number(unitGrams) };
@@ -51,6 +55,7 @@ export function parseEntry(form) {
   if (form.fineliId !== undefined) {
     if (!Number.isSafeInteger(form.fineliId) || form.fineliId <= 0) return null;
     entry.fineliId = form.fineliId;
+    if (entry.basis || entry.barcode) return null;
   }
   try {
     nutritionTotal([entry]);
@@ -61,10 +66,19 @@ export function parseEntry(form) {
   }
 }
 
+// The original schema calls the amount grams. On a drink label it is ml,
+// multiplied by values per 100 ml. No density or gram weight is inferred.
+function validLabel(entry) {
+  if (entry?.basis !== undefined && entry.basis !== 'ml' && entry.basis !== 'g') return false;
+  if (entry?.basis === 'ml' && (entry.serving || entry.fineliId)) return false;
+  return entry?.barcode === undefined || (!entry.fineliId && validBarcode(entry.barcode));
+}
+
 // A bad read must never let a new entry overwrite an existing day.
 export function validateDay(entries) {
   if (!Array.isArray(entries)) throw new Error('Invalid day');
   for (const entry of entries) {
+    if (!validLabel(entry)) throw new Error('Invalid food label');
     if (entry?.serving !== undefined && (!entry.serving || servingGrams(entry.serving) !== entry.grams)) {
       throw new Error('Invalid serving');
     }

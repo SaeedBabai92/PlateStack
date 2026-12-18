@@ -33,6 +33,11 @@ export function defaultWeight(options = [], size) {
 }
 
 export function foodAmount(food, query, previous = {}) {
+  if (food?.basis === 'ml') {
+    if (query.unit === 'ml') return { grams: query.quantity };
+    if (query.unit === 'dl') return { grams: Math.round(query.quantity * 100) };
+    return { grams: '' };
+  }
   if (query.grams) return { grams: query.grams };
   const options = measuresFor(food?.id);
   if (query.unit) {
@@ -67,7 +72,7 @@ export function searchPortion(food, query) {
   if (!(amount.grams > 0)) return null;
   try {
     const total = nutritionTotal([{ grams: amount.grams, per100g: food.per100g }]);
-    return { ...amount, total };
+    return { ...amount, total, ...(food.basis === 'ml' ? { basis: 'ml' } : {}) };
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;
@@ -94,6 +99,7 @@ export function servingGrams(serving) {
 }
 
 export function servingLabel(entry, t, language) {
+  if (entry.basis === 'ml') return entry.grams.toLocaleString(language) + ' ml';
   const weight = entry.grams.toLocaleString(language) + ' g';
   if (!entry.serving) return weight;
   const { quantity, unit } = entry.serving;
