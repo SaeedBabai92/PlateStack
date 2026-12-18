@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseEntry, validateDay } from '../src/diary.js';
-import { diaryFoods, findFoods } from '../src/foodSearch.js';
+import { diaryFoods, findFoods, recentFoods } from '../src/foodSearch.js';
 import { messages } from '../src/i18n/messages.js';
 import { nutritionTotal } from '../src/nutrition.js';
 import { portionQuery } from '../src/portionQuery.js';
@@ -43,6 +43,9 @@ test('recent portions preserve the latest quantity while product searches reuse 
     '2026-12-17': [log('1 boiled egg')],
   });
   assert.deepEqual(recent, [eggs, bar]);
+  const lunch = { ...eggs, meal: 'lunch' };
+  assert.deepEqual(recentFoods([eggs, bar, lunch], 4), [lunch, bar]);
+  assert.deepEqual(recentFoods([eggs, bar, lunch], 1), [lunch]);
   assert.equal(products.length, 1);
   assert.equal(products[0].meal, undefined);
   assert.equal(products[0].serving.quantity, undefined);

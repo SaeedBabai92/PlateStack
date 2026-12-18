@@ -186,17 +186,30 @@ export function searchFoods(text, filter) {
   return findFoods(text, filter).results;
 }
 
+function foodKey(entry) {
+  return entry.fineliId ?? entry.name.trim().toLowerCase() + ':' + entry.preparation;
+}
+
+export function recentFoods(entries, limit) {
+  const recent = new Map();
+  for (const entry of entries) {
+    const key = foodKey(entry);
+    recent.delete(key);
+    recent.set(key, entry);
+  }
+  return [...recent.values()].reverse().slice(0, limit);
+}
+
 // Search results reuse the label. Only a tap on a recent food repeats its amount.
 export function diaryFoods(days) {
   const products = new Map();
-  const recent = new Map();
+  const entries = [];
   for (const date of Object.keys(days).sort()) {
     for (const entry of validateDay(days[date])) {
-      const { name, preparation, per100g } = entry;
-      const key = entry.fineliId ?? name.trim().toLowerCase() + ':' + preparation;
-      recent.delete(key);
-      recent.set(key, entry);
+      entries.push(entry);
       if (entry.fineliId) continue;
+      const { name, preparation, per100g } = entry;
+      const key = foodKey(entry);
       // When the label changes, prefer the most recent entry for this preparation.
       const product = { name, preparation, per100g };
       if (entry.serving) {
@@ -209,7 +222,7 @@ export function diaryFoods(days) {
   }
   return {
     products: [...products.values()].reverse(),
-    recent: [...recent.values()].reverse().slice(0, 5),
+    recent: recentFoods(entries, 5),
   };
 }
 
