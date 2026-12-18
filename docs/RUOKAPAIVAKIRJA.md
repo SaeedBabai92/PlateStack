@@ -21,7 +21,7 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 | Muuta yhden keitetyn munan painoksi 50,5 g. Vaihda grammoihin ja takaisin kappaleisiin. | Kaksi munaa painaa edelleen 101 g. Muokattu paino säilyy tallennuksen, uudelleenavauksen ja kielenvaihdon jälkeen. |
 | Hae `2 dl kaurahiutaleita`, `1 rkl oliiviöljyä` ja `1,5 banaania`. | Hiutaleet 80 g, öljy 13,5 g ja kuorittu banaani 187,5 g. |
 | Valitse kappalemitta ilman tunnettua painoa tai tyhjennä paino. | Tallennus pyytää painon. Käyttäjä voi valita grammat. |
-| Hae `naudan jauheliha 10 %`. | Pirkka 10 % löytyy raakana. 200 g on 340 kcal. Kypsä haku ei palauta raakaa tuotetta eikä sika-nautaa. |
+| Hae `naudan jauheliha 10 %`. | Finelin 200 g raakana on 334 kcal ja 40 g proteiinia. Ilman lisärasvaa paistettuna 200 g on 472 kcal ja 53,8 g proteiinia. Pirkka 10 % on erillinen raaka tuote (340 kcal / 200 g). Kypsä haku ei näytä raakaa tuotetta eikä sika-nautaa. |
 | Vaihda ruokaa ja palaa valitsematta. Kokeile sitten vaihtaa 200 g kanaa kahteen munaan. | Kesken jäänyt annos säilyy palatessa. Uusi kappalemäärä korvaa kanalle annetut grammat. |
 | Lisää lounaalle kaksi ruokaa peräkkäin. Sulje haku, avaa toinen päivä ja käytä aiempaa annosta aamupalalla. | Molemmat lounaan ruoat säilyvät. Aamupala kirjautuu valitulle päivälle. Saman ruoan eri kirjaukset lasketaan erikseen. |
 | Muokkaa ja poista kirjaus. Avaa sama päivä uudelleen. | Aterian ja päivän summat vastaavat jäljellä olevia kirjauksia. |
@@ -29,7 +29,7 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 | Hae `1,5 dl kaurahiutaleita`. Vaihda ruokalusikoihin ja millilitroihin. | 10 rkl ja 150 ml vastaavat samaa 60 gramman painoa. |
 | Vaihda 2 keitettyä kananmunaa annoksiksi ja takaisin grammoiksi. | Kahden desimaalin tarkkuus ei riitä, joten sovellus pyytää uuden määrän. Grammoihin palatessa 110 g on tallella. |
 | Hae `2 isoa omenaa kuorineen` ja `2 isoa keitettyä kananmunaa`. | Kotimainen kuorellinen omena käyttää suuren kappaleen painoa. Jos suuren munan paino puuttuu, käyttäjä antaa painon. |
-| Avaa päiväkirja 360 × 800 -näkymässä. Lisää aamupalalle kaksi munaa, 60 g kaurahiutaleita ja kaksi valkuaista. | Aamupala näkyy heti. Päivän ja aterian energia on yhteensä 417 kcal. Tarkista myös tavoitteiden muokkaus ja seuranta. |
+| Avaa päiväkirja 360 × 800 -näkymässä. Lisää aamupalalle kaksi keitettyä munaa, 60 g kaurahiutaleita ja kaksi keitettyä valkuaista. | Aamupala näkyy heti. Päivän ja aterian energia on yhteensä 416,9 kcal. Tarkista myös tavoitteiden muokkaus ja seuranta. |
 | Avaa haku ilman vahvistettua paikallista kielimallia. | Mikrofoni pysyy piilossa. Hakukenttään voi kirjoittaa heti, eikä sovellus pyydä mikrofonilupaa. |
 | Kokeile puhehakua tuetulla laitteella. Kiellä lupa tai peru kuuntelu. | Tekstihaku toimii edelleen. Varmista erikseen, että tunnistettu teksti ja määrä voi tarkistaa ennen tallennusta. |
 
@@ -37,7 +37,7 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 
 | Kokeile | Odotettu tulos |
 | --- | --- |
-| Hae `kana 200 g` tyhjässä profiilissa. Valitse uunifilee, raaka ja rasvassa paistettu. | Sama punnittu määrä vastaa eri ruokia. Uunissa 288 kcal, raakana 218 kcal ja rasvassa paistettuna 312 kcal. |
+| Hae `kana 200 g` tyhjässä profiilissa. Valitse uunifilee, raaka ja rasvassa paistettu. | Sama punnittu määrä vastaa eri ruokia. Uunissa 288 kcal, raakana 218 kcal, ilman rasvaa ja suolaa paistettuna 252 kcal ja rasvassa paistettuna 312 kcal. |
 | Tallenna raaka filee ja avaa sovellus uudelleen. Hae `kana` ja sitten `kanafilee uunissa`. | Ensin näkyy viimeksi kirjattu vaihtoehto. Tarkka haku näyttää uunifileen. |
 | Kokeile 60 g makaronia kuivana ja keitettynä. | Kuivana 203,4 kcal ja suolalla keitettynä 60 kcal. Punnitse ruoka valitussa muodossa. |
 | Vaihda kahden munan valmistustapaa. Kokeile myös mittaa, jolle ei ole painoa. | Määrä säilyy. Paino tulee valitulta ruoalta. Puuttuva paino on annettava ennen tallennusta. |
@@ -45,7 +45,9 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 
 ## Rajat
 
-Fineli 20 on vuoden 2019 aineisto. Versiosta 21.2 on mukana 154 ruoan ravintoarvot. Kaikki 28 valmistustaparyhmää kuuluvat päivitykseen. Hakutulos näyttää käytetyn version. Annosmitat ovat versiosta 20. Viimeisin saman ruoan valinta saadaan edellisten 90 päivän päiväkirjasta. Kaikille tuotteille ei löydy tuotemerkkiä tai kappalepainoa. Valmis annospaino on arvio. Muokattu paino vaikuttaa kirjaukseen ja sen uudelleenkäyttöön. Se ei muuta Finelin tietoja.
+Haku sisältää kaikki Finelin version 21.2 viennin 3 994 ruokaa. Valmistustapapainikkeilla voi valita 97 vaihtoehdosta 33 ruokaryhmässä. Vanhoja suosikkeja varten säilytetään 345 poistunutta ruokaa. Niiden ravintoarvot ja käytössä olevat annosmitat ovat versiosta 20. Uusille 107 ruoalle ei ole valmiita annosmittoja. Painon voi syöttää itse.
+
+Viimeisin saman ruoan valinta saadaan edellisten 90 päivän päiväkirjasta. Kaikille tuotteille ei löydy tuotemerkkiä tai kappalepainoa. Valmis annospaino on arvio. Muokattu paino vaikuttaa kirjaukseen ja sen uudelleenkäyttöön. Se ei muuta Finelin tietoja.
 
 ## Paikallinen päiväkirja ja palautus
 

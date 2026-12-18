@@ -69,43 +69,54 @@ language packs and never falls back to a cloud speech service.
 
 ## Food data
 
-The base catalog contains 4,232 foods from [Fineli, release 20 (2019), basic package 1](https://fineli.fi/fineli/fi/avoin-data)
-by Terveyden ja hyvinvoinnin laitos (THL), © 2015 THL,
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-Search runs on the device. It needs no API key or connection after the app
-has loaded. The list is a snapshot and does not cover every brand.
+PlateStack includes all 3,994 foods in the Finnish and English search exports
+from Terveyden ja hyvinvoinnin laitos (THL), [Fineli 21.2](https://fineli.fi/fineli/fi/tietoa-palvelusta)
+(16 September 2026), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The app searches locally. The APK includes the data, with no account, API key,
+download or running server needed. A logged portion keeps its original values.
 
-**Partial update, 18 December 2026.** THL, Fineli [release 21.2](https://fineli.fi/fineli/fi/tietoa-palvelusta)
-(16 September 2026), CC BY 4.0. The official download is release 20.
-The app applies 154 verified replacements in `client/src/fineli21.json` at
-load time. A row is keyed by Fineli ID with kcal, protein, available carbs,
-fat and optionally revised FI and EN names. Values per 100 g use the
-[food pages](https://fineli.fi/fineli/fi/elintarvikkeet/7549) for 104 items
-and the [public API](https://fineli.fi/fineli/api/v1/foods) for 50 items,
-rounding API energyKcal to whole kcal. Some names were shortened or translated.
-Results show which nutrient release is in use. The other 4,078 entries and
-the household measures still use release 20. A full update needs a verified
-export of all 3,994 current entries and a review of retired IDs and measures.
-Neither the app nor its tests call THL at runtime.
+The 18 December 2026 import joins the exports by food ID. Per 100 g, it keeps
+the exported kcal, protein, available carbohydrate and fat. Eight drinks have
+kcal rounded to two decimal places. The export can differ slightly from the
+website's conversion of rounded kJ. English labels with conflicting fat
+percentages follow the Finnish names. We also clarify when bones are excluded.
+The preparation buttons select distinct foods. They keep the weight you
+entered and do not estimate how much water the food gained or lost.
+
+The [release 20 package](https://fineli.fi/fineli/fi/avoin-data) (2019,
+© 2015 THL, CC BY 4.0) supplies preparation codes and household weights
+where the ID still matches. New items use reviewed preparation labels
+where known. The latest export contains no household weights. The app asks
+for a weight when needed and ignores outdated cob and package measures.
+The 345 retired foods are available for earlier favorites only. The 107 new
+foods have no inherited portion sizes.
 
 The separate [Pirkka beef label](https://www.k-ruoka.fi/kauppa/tuote/pirkka-naudan-jauheliha-10-400g-6410405290175)
 (EAN 6410405290175, checked 18 December 2026) applies to the raw product only.
-Search by barcode or exact name and fat percentage. Verify the label on your
-own package. A saved product with that EAN takes precedence.
+The generic 10% beef results use Fineli IDs 60238 and 60239. Check the label on
+your own package. A saved product with that EAN takes precedence.
 
-For the base catalog we keep the Finnish and English names, ID, preparation and four values per
-100 g. Energy is converted from kJ to kcal by dividing by 4.184. Protein,
-available carbohydrate and fat are in grams. Imported values are rounded
-to two decimal places. Foods with missing values are left out. A logged
-portion keeps its own values if the catalog changes.
+### Refresh the bundled data
 
-To reproduce the catalog, unzip the package and run
-`node scripts/import-fineli.mjs "path/to/extracted-folder"` from `client/`.
-The generated `src/fineli.json` is part of the app. No import is needed
-during setup. Run `node scripts/import-portions.mjs "path/to/extracted-folder"`
-after the food import to rebuild `src/portions.json` from the same release's
-`foodaddunit.csv`. The two files are linked by Fineli ID. Both use the THL
-license above. The v20 food measures were checked against this
+Only maintainers need these steps. Download the unfiltered 100 g CSV from
+[Fineli in Finnish](https://fineli.fi/fineli/fi/elintarvikkeet) and
+[Fineli in English](https://fineli.fi/fineli/en/elintarvikkeet). Keep the
+original exports outside the repository. From `client/`, run
+
+```sh
+node scripts/import-fineli21.mjs "path/to/fi.csv" "path/to/en.csv"
+npm test
+```
+
+The importer checks IDs, reference portions, row counts, units and all four
+nutrients in both exports before writing `src/fineli21.json` and
+`src/archivedFoods.json`. Review new IDs and changed descriptions before
+updating to another release. Rebuild the APK to distribute a new snapshot.
+
+The checked-in `scripts/fineli20.json` is a build input. To reproduce it
+and `src/portions.json`, run `node scripts/import-fineli.mjs "path/to/v20"`
+then `node scripts/import-portions.mjs "path/to/v20"` with the extracted
+release 20 package. The weights were checked against this
 [archived copy of the THL package](https://github.com/torava/pim-api/tree/9de11c6737ca14ab869a5574d50b67549b4585f4/seeds/Fineli_Rel20__74_ravintotekij__).
 
 ## Run locally

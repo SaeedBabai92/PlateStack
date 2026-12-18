@@ -30,7 +30,7 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | Puheesta tunnistetun annoksen tulkintaa | [voiceQuery.js](../client/src/voiceQuery.js) ja [testit](../client/test/voiceQuery.test.mjs) |
 | Mikrofonia ja puheentunnistusta | [Selain](../client/src/speech.web.js), [Android](../client/src/speech.native.js), [Android-moduuli](../client/modules/food-speech/) ja [selaintestit](../client/test/speech.test.mjs) |
 | Hakusanoja, painon tunnistusta ja tulosten järjestystä | [foodSearch.js](../client/src/foodSearch.js) ja [testit](../client/test/foodSearch.test.mjs) |
-| Fineli-aineiston tuontia | [import-fineli.mjs](../client/scripts/import-fineli.mjs) luo [fineli.json](../client/src/fineli.json)-tiedoston. [Tuontiohje](../README.md#food-data) |
+| Fineli-aineiston tuontia | [import-fineli21.mjs](../client/scripts/import-fineli21.mjs) yhdistää FI- ja EN-viennit tunnisteen perusteella. [Ruokaluettelo](../client/src/fineli21.json) · [Tuontiohje](../README.md#refresh-the-bundled-data) |
 | Annoksen tarkistusta ja päivän vaihtoa | [diary.js](../client/src/diary.js) ja [testit](../client/test/diary.test.mjs) |
 | Päiväkirjan ja suosikkien tallennusta | [Selain](../client/src/storage/diary.web.js), [Android](../client/src/storage/diary.native.js), [SQL](../client/src/storage/diarySql.js) ja [testit](../client/test/diaryStorage.test.mjs) |
 | Annoksen tai aterian kalorien ja makrojen laskentaa | [nutrition.js](../client/src/nutrition.js) ja [laskentatestit](../client/test/nutrition.test.mjs) |
