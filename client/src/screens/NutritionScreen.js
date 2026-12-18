@@ -25,6 +25,9 @@ export default function NutritionScreen({ t, language, onBack }) {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [undo, setUndo] = useState(null);
+  const [undoBusy, setUndoBusy] = useState(false);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -45,6 +48,8 @@ export default function NutritionScreen({ t, language, onBack }) {
 
   useEffect(() => {
     let active = true;
+    setUndo(null);
+    setNotice('');
     setFailed(false);
     setData(null);
     Promise.all([readDay(day), readGoals()]).then(([entries, savedGoals]) => {
@@ -63,6 +68,31 @@ export default function NutritionScreen({ t, language, onBack }) {
     if (reloadDay) setAttempt((count) => count + 1);
   }
 
+  async function copyMeal(next) {
+    await writeDay(day, validateDay(next), data.entries);
+    setUndo({ previous: data.entries, copied: next });
+    setData({ ...data, entries: next });
+  }
+
+  async function undoCopy() {
+    if (undoBusy || data.entries !== undo?.copied) return;
+    setUndoBusy(true);
+    try {
+      // Check the whole day before replacing it, in case another tab edited it.
+      await writeDay(day, undo.previous, undo.copied);
+      setData(current => current?.entries === undo.copied ? { ...current, entries: undo.previous } : current);
+      setUndo(null);
+      setNotice('');
+    } catch (error) {
+      if (error.name === 'DayChangedError') {
+        setUndo(null);
+        setAttempt(n => n + 1);
+      } else setNotice('diaryWriteError');
+    } finally {
+      setUndoBusy(false);
+    }
+  }
+
   // Show the new values only after the device confirms the write.
   async function save(value, addNext, productToRemember) {
     if (editor.type === 'goals') {
@@ -74,6 +104,8 @@ export default function NutritionScreen({ t, language, onBack }) {
       else if (value === null) entries.splice(editor.index, 1);
       else entries[editor.index] = value;
       await writeDay(day, validateDay(entries), data.entries, productToRemember);
+      setUndo(null);
+      setNotice('');
       setData({ ...data, entries });
       if (addNext) {
         setEditor({ meal: value.meal });
@@ -165,7 +197,18 @@ export default function NutritionScreen({ t, language, onBack }) {
               {wide && shortcuts}
             </View>
             <View style={wide && styles.column}>
-              <MealList key={day} t={t} language={language} entries={entries} open={setEditor} />
+              {!!notice && <Text accessibilityLiveRegion="polite" style={styles.note}>{t[notice]}</Text>}
+              {undo?.copied === data.entries && (
+                <View style={styles.confirmed}>
+                  <Text style={styles.bold}>{t.mealCopied}</Text>
+                  <Pressable accessibilityRole="button" disabled={undoBusy} style={styles.back} onPress={undoCopy}>
+                    <Text style={styles.link}>{t.undoCopy}</Text>
+                  </Pressable>
+                </View>
+              )}
+              <MealList key={day + ':' + attempt} t={t} language={language} entries={entries} open={setEditor}
+                rawEntries={data.entries} goals={data.goals} day={day} onCopy={copyMeal}
+                onReload={() => setAttempt(n => n + 1)} />
             </View>
             {!wide && shortcuts}
           </View>
@@ -182,6 +225,9 @@ export default function NutritionScreen({ t, language, onBack }) {
 
 const styles = StyleSheet.create({
   page: { gap: 11 },
+  confirmed: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center',
+    backgroundColor: '#E1F1D1', borderRadius: 16, paddingHorizontal: 14, marginBottom: 8 },
+  link: { fontWeight: '700', color: colors.primary, textDecorationLine: 'underline' },
   title: { fontSize: 23, letterSpacing: -0.8 },
   smallTitle: { fontSize: 21 },
   caption: { fontSize: 12 },

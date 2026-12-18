@@ -1,0 +1,26 @@
+export const copyMessages = {
+  fi: {
+    yesterday: 'Kopioi eilinen',
+    previous: 'Kopioi edellisen päivän',
+    readError: 'Edellisen päivän aterioita ei saatu avattua.',
+    total: 'Yhteensä',
+    select: 'Valitse vähintään yksi ruoka.',
+    invalid: 'Tarkista valittujen ruokien määrät. Käytä enintään kahta desimaalia.',
+    badLabel: 'Yhden ruoan makrot ylittävät sen painon. Poista valinta tai korjaa alkuperäinen kirjaus.',
+    duplicate: 'Sama annos on jo tällä aterialla. Haluatko lisätä sen uudelleen?',
+    anyway: 'Lisää silti',
+    add: count => count === 1 ? 'Lisää 1 ruoka' : 'Lisää ' + count + ' ruokaa',
+  },
+  en: {
+    yesterday: 'Copy yesterday’s',
+    previous: 'Copy previous day’s',
+    readError: 'Could not load the previous day’s meals.',
+    total: 'Total',
+    select: 'Select at least one food.',
+    invalid: 'Check the selected amounts. Use up to two decimals.',
+    badLabel: 'A food’s macros exceed its weight. Deselect it or correct the original entry.',
+    duplicate: 'This meal already includes an identical portion. Add it again?',
+    anyway: 'Add anyway',
+    add: count => count === 1 ? 'Add 1 food' : 'Add ' + count + ' foods',
+  },
+};
