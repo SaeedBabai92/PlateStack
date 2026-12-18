@@ -1,5 +1,5 @@
 // Edit a meal or daily goals without changing the saved values until submission.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { meals, preparations, nutrients, parseEntry, parseGoals } from '../diary';
 import { nutritionTotal } from '../nutrition';
@@ -54,6 +54,14 @@ function Macros({ t, value }) {
 export default function DiaryForm({ t, language, editor, goals, entries = [], date, close, save }) {
   const { entry, index, meal, ingredient } = editor;
   const labels = formMessages[language];
+  const [opener] = useState(() => Platform.OS === 'web' ? document.activeElement : null);
+
+  // Return keyboard users to the meal that opened the dialog.
+  useEffect(() => () => {
+    if (opener) requestAnimationFrame(() => {
+      if (opener.isConnected && document.activeElement === document.body) opener.focus();
+    });
+  }, [opener]);
   const isGoals = editor.type === 'goals';
   const editing = index !== undefined;
   const decimal = (n) => language === 'fi' ? String(n).replace('.', ',') : String(n);
