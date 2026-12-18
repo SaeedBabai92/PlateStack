@@ -42,6 +42,10 @@ export function parseEntry(form) {
   const { meal, preparation } = form;
   if (!name || !meals.includes(meal) || !preparations.includes(preparation)) return null;
   const entry = { name, meal, preparation, grams: number(form.grams), per100g: readNutrients(form) };
+  if (form.fineliId !== undefined) {
+    if (!Number.isSafeInteger(form.fineliId) || form.fineliId <= 0) return null;
+    entry.fineliId = form.fineliId;
+  }
   try {
     nutritionTotal([entry]);
     return entry;
@@ -55,6 +59,9 @@ export function parseEntry(form) {
 export function validateDay(entries) {
   if (!Array.isArray(entries)) throw new Error('Invalid day');
   for (const entry of entries) {
+    if (entry?.fineliId !== undefined && (!Number.isSafeInteger(entry.fineliId) || entry.fineliId <= 0)) {
+      throw new Error('Invalid food ID');
+    }
     if (typeof entry?.name !== 'string' || !entry.name.trim() ||
         !meals.includes(entry.meal) || !preparations.includes(entry.preparation)) {
       throw new Error('Invalid food entry');

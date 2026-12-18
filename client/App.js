@@ -1,3 +1,4 @@
+// Connect the selected language and screen to the shared layout.
 import { useEffect } from 'react';
 import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';

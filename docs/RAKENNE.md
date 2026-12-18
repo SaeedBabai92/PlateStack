@@ -24,8 +24,11 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | Päiväkirjan päivää tai asettelua | [NutritionScreen.js](../client/src/screens/NutritionScreen.js) |
 | Kalorimittaria ja makropalkkeja | [DailyProgress.js](../client/src/screens/DailyProgress.js) |
 | Aterialistaa ja ruoan kirjaamista | [MealList.js](../client/src/screens/MealList.js) ja [DiaryForm.js](../client/src/screens/DiaryForm.js) |
+| Hakunäkymää ja suosikkitähtiä | [FoodPicker.js](../client/src/screens/FoodPicker.js) |
+| Hakusanoja, painon tunnistusta ja tulosten järjestystä | [foodSearch.js](../client/src/foodSearch.js) ja [testit](../client/test/foodSearch.test.mjs) |
+| Fineli-aineiston tuontia | [import-fineli.mjs](../client/scripts/import-fineli.mjs) luo [fineli.json](../client/src/fineli.json)-tiedoston. [Tuontiohje](../README.md#food-data) |
 | Annoksen tarkistusta ja päivän vaihtoa | [diary.js](../client/src/diary.js) ja [testit](../client/test/diary.test.mjs) |
-| Päiväkirjan tallennusta | [Selain](../client/src/storage/diary.web.js), [Android](../client/src/storage/diary.native.js), [SQL](../client/src/storage/diarySql.js) ja [testit](../client/test/diaryStorage.test.mjs) |
+| Päiväkirjan ja suosikkien tallennusta | [Selain](../client/src/storage/diary.web.js), [Android](../client/src/storage/diary.native.js), [SQL](../client/src/storage/diarySql.js) ja [testit](../client/test/diaryStorage.test.mjs) |
 | Annoksen tai aterian kalorien ja makrojen laskentaa | [nutrition.js](../client/src/nutrition.js) ja [laskentatestit](../client/test/nutrition.test.mjs) |
 | Vain treenien sisältöä | [TrainingScreen.js](../client/src/screens/TrainingScreen.js) |
 | Lautas- tai painokuvitusta tai nuolen muotoa | [Illustrations.js](../client/src/components/Illustrations.js) ja [Arrow.js](../client/src/components/Arrow.js) |

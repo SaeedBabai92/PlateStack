@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { meals, preparations, nutrients, parseEntry, parseGoals } from '../diary';
 import { nutritionTotal } from '../nutrition';
 import { colors } from '../theme';
+import FoodPicker from './FoodPicker';
 
 function Field({ label, value, onChange, placeholder, numeric = true }) {
   return (
@@ -32,15 +33,28 @@ function Options({ title, options, value, onChange, t }) {
   );
 }
 
+function Macros({ t, value }) {
+  return (
+    <View style={styles.macros}>
+      {nutrients.slice(1).map((key) => (
+        <Text key={key} style={styles.hint}>{t[key]} {value(key)} g</Text>
+      ))}
+    </View>
+  );
+}
+
 export default function DiaryForm({ t, language, editor, goals, date, close, save }) {
   const { entry, index, meal } = editor;
   const isGoals = editor.type === 'goals';
   const editing = index !== undefined;
   const decimal = (n) => language === 'fi' ? String(n).replace('.', ',') : String(n);
-  const title = isGoals ? t.goalsTitle : editing ? t.editFood : t.addFood;
+  const [search, setSearch] = useState({ query: '', filter: 'all' });
+  const [searching, setSearching] = useState(!isGoals && !entry);
+  const title = searching ? t.searchFood : isGoals ? t.goalsTitle : editing ? t.editFood : t.addFood;
   const [values, setValues] = useState(() => {
     const initial = isGoals ? goals : entry?.per100g;
     const form = {
+      fineliId: entry?.fineliId,
       name: entry?.name, grams: entry ? decimal(entry.grams) : '',
       preparation: entry?.preparation ?? 'asIs', meal: entry?.meal ?? meal,
     };
@@ -52,6 +66,20 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   const [error, setError] = useState(null);
   const parsed = isGoals ? parseGoals(values) : parseEntry(values);
   const preview = !isGoals && parsed && nutritionTotal([parsed]);
+
+  function choose(food, grams, text) {
+    // Keep an edited portion when switching foods. A new search weight takes priority.
+    const next = {
+      fineliId: food?.id, name: food ? food[language] : text,
+      meal: values.meal, preparation: food?.preparation ?? 'asIs',
+      grams: grams === '' ? values.grams : decimal(grams),
+    };
+    for (const key of nutrients) next[key] = food ? decimal(food.per100g[key]) : '';
+    setSearch({ ...search, query: text });
+    setValues(next);
+    setError(null);
+    setSearching(false);
+  }
 
   const change = (key) => (value) => {
     setValues((prev) => {
@@ -67,7 +95,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   async function submit() {
     if (busy) return;
     if (!confirm && !parsed) {
-      setError(isGoals ? 'invalidGoal' : 'invalidEntry');
+      setError(isGoals ? 'invalidGoal' : values.fineliId ? 'invalidWeight' : 'invalidEntry');
       return;
     }
     setBusy(true);
@@ -94,64 +122,90 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title} accessibilityRole="header">{confirm ? t.removePrompt : title}</Text>
-              {!isGoals && <Text style={styles.hint}>{date}</Text>}
+              {!isGoals && <Text style={styles.hint}>{searching ? t[values.meal] + ' · ' : ''}{date}</Text>}
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={cancel} style={styles.close}>
               <Text style={{ color: colors.primary, fontSize: 24 }}>×</Text>
             </Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-            {confirm ? (
-              <Text style={styles.label}>{entry.name} · {decimal(entry.grams)} g</Text>
-            ) : (
-              <>
-                {isGoals ? <Text style={styles.hint}>{t.goalsHint}</Text> : (
+          {searching ? (
+            <FoodPicker t={t} language={language} search={search} setSearch={setSearch} choose={choose} />
+          ) : (
+            <>
+              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+                {confirm ? (
+                  <Text style={styles.label}>{entry.name} · {decimal(entry.grams)} g</Text>
+                ) : (
                   <>
-                    <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />
-                    <Field label={t.foodName} value={values.name} onChange={change('name')} numeric={false}
-                      placeholder={t.exampleName} />
-                    <Options title={t.preparation} options={preparations} value={values.preparation}
-                      onChange={change('preparation')} t={t} />
-                    <Field label={t.weight} value={values.grams} onChange={change('grams')} placeholder="150" />
-                    <View style={styles.block}>
-                      <Text style={styles.subtitle}>{t.per100g}</Text>
-                      <Text style={styles.hint}>{t.weightHint}</Text>
-                    </View>
+                    {isGoals ? <Text style={styles.hint}>{t.goalsHint}</Text> : (
+                      <>
+                        <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />
+                        {values.fineliId ? (
+                          <View style={styles.block}>
+                            <Text style={styles.subtitle}>{values.name}</Text>
+                            <Text style={styles.hint}>{t[values.preparation]} · THL / Fineli #{values.fineliId}</Text>
+                            <Text style={styles.hint}>{t.per100g} · {values.kcal} kcal</Text>
+                            <Macros t={t} value={(key) => values[key]} />
+                          </View>
+                        ) : (
+                          <>
+                            <Field label={t.foodName} value={values.name} onChange={change('name')} numeric={false}
+                              placeholder={t.exampleName} />
+                            <Options title={t.preparation} options={preparations} value={values.preparation}
+                              onChange={change('preparation')} t={t} />
+                          </>
+                        )}
+                        <Field label={t.weight} value={values.grams} onChange={change('grams')} placeholder="150" />
+                        {!values.fineliId && (
+                          <View style={styles.block}>
+                            <Text style={styles.subtitle}>{t.per100g}</Text>
+                            <Text style={styles.hint}>{t.weightHint}</Text>
+                          </View>
+                        )}
+                      </>
+                    )}
+                    {!values.fineliId && (
+                      <View style={styles.fields}>
+                        {nutrients.map((key) => (
+                          <View key={key} style={styles.half}>
+                            <Field label={t[key] + (key === 'kcal' ? ' (kcal)' : ' (g)')}
+                              value={values[key]} onChange={change(key)} />
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                    {!!preview && (
+                      <View style={styles.preview} accessibilityLiveRegion="polite">
+                        <Text style={styles.label}>{t.portion} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
+                        <Macros t={t} value={(key) => decimal(Math.round(preview[key] * 10) / 10)} />
+                      </View>
+                    )}
+                    {!isGoals && (values.fineliId || !entry) && (
+                      <Pressable accessibilityRole="button" disabled={busy} style={styles.remove}
+                        onPress={() => setSearching(true)}>
+                        <Text style={styles.label}>{t.changeFood}</Text>
+                      </Pressable>
+                    )}
+                    {editing && (
+                      <Pressable accessibilityRole="button" style={styles.remove} onPress={() => {setError(null); setConfirm(true);}}>
+                        <Text style={styles.removeText}>{t.remove}</Text>
+                      </Pressable>
+                    )}
                   </>
                 )}
-                <View style={styles.fields}>
-                  {nutrients.map((key) => (
-                    <View key={key} style={styles.half}>
-                      <Field label={t[key] + (key === 'kcal' ? ' (kcal)' : ' (g)')}
-                        value={values[key]} onChange={change(key)} />
-                    </View>
-                  ))}
-                </View>
-                {!!preview && (
-                  <View style={styles.preview} accessibilityLiveRegion="polite">
-                    <Text style={styles.label}>{t.portion} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
-                    <Text style={styles.hint}>{nutrients.slice(1).map((key) =>
-                      t[key] + ' ' + decimal(Math.round(preview[key] * 10) / 10) + ' g').join('  ·  ')}</Text>
-                  </View>
-                )}
-                {editing && (
-                  <Pressable accessibilityRole="button" style={styles.remove} onPress={() => {setError(null); setConfirm(true);}}>
-                    <Text style={styles.removeText}>{t.remove}</Text>
-                  </Pressable>
-                )}
-              </>
-            )}
-          </ScrollView>
-          {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
-          <View style={styles.actions}>
-            <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
-              <Text style={styles.label}>{t.cancel}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={busy} onPress={submit}
-              style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy) && { opacity: 0.7 }]}>
-              <Text style={[styles.label, styles.white]}>{busy ? t.saving : confirm ? t.confirmDelete : t.save}</Text>
-            </Pressable>
-          </View>
+              </ScrollView>
+              {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
+              <View style={styles.actions}>
+                <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
+                  <Text style={styles.label}>{t.cancel}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" disabled={busy} onPress={submit}
+                  style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy) && { opacity: 0.7 }]}>
+                  <Text style={[styles.label, styles.white]}>{busy ? t.saving : confirm ? t.confirmDelete : t.save}</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -167,6 +221,7 @@ const styles = StyleSheet.create({
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted, borderRadius: 20 },
   body: { paddingVertical: 8, paddingHorizontal: 20, gap: 14 },
   block: { gap: 6 },
+  macros: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
   hint: { fontSize: 14, lineHeight: 20, color: '#52685E' },
   label: { fontSize: 15, fontWeight: '600', color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },

@@ -6,15 +6,15 @@ and no computer running at home.
 
 **Current status.** Open Nutrition or Training from Home, switch between
 Finnish and English, and return using the app or the device's Back action.
-In Nutrition you can add, edit and delete foods, check daily totals and
-change your goals. Training is still a placeholder.
+In Nutrition you can search for food, star favorites, edit your diary,
+check daily totals and change your goals. Training is still a placeholder.
 
 ## Try the food diary
 
 1. Open Nutrition and tap the plus button beside a meal.
-2. Enter a sample name, how you weighed it and the portion in grams.
-   Enter calories and macros per 100 g for that preparation. Changing
-   preparation clears the values because raw and cooked foods can differ.
+2. Search for `chicken 200 g` or `kana 200 g`. Pick the exact cut and
+   preparation you weighed. A star adds it to the empty search screen.
+   For a missing product, enter the values per 100 g from the label.
 3. Save, reopen the app and check the same date. Tap the entry to change
    or remove it. Use the date arrows to check another day.
 4. Tap Edit goals on the progress card, enter the new values and save.
@@ -23,6 +23,25 @@ Use test entries for now. There is no backup or sync. Clearing browser data
 or uninstalling the app can remove all saved entries.
 
 [Projektikartta suomeksi](docs/RAKENNE.md) · [Avaa rakennekuva](docs/rakenne.svg)
+
+## Food data
+
+The app includes 4,232 foods from [Fineli, release 20 (2019), basic package 1](https://fineli.fi/fineli/fi/avoin-data)
+by Terveyden ja hyvinvoinnin laitos (THL), © 2015 THL,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Search runs on the device. It needs no API key or connection after the app
+has loaded. The list is a snapshot and does not cover every brand.
+
+We keep the Finnish and English names, ID, preparation and four values per
+100 g. Energy is converted from kJ to kcal by dividing by 4.184. Protein,
+available carbohydrate and fat are in grams. Imported values are rounded
+to two decimal places. Foods with missing values are left out. A logged
+portion keeps its own values if the catalog changes.
+
+To reproduce the catalog, unzip the package and run
+`node scripts/import-fineli.mjs "path/to/extracted-folder"` from `client/`.
+The generated `src/fineli.json` is part of the app. No import is needed
+during setup.
 
 ## Run locally
 
@@ -48,7 +67,7 @@ in English. If a save fails, the screen shows a warning and lets you retry.
 - The web app uses IndexedDB. Reopen the same address in the same browser
   profile to read the saved choice.
 
-The diary saves entries by local date and keeps one set of goals for all days.
+The diary saves entries by local date. Favorites and goals apply to every day.
 Android uses a separate SQLite table. Web uses a separate IndexedDB database.
 
 ## Checks

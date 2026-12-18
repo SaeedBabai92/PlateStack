@@ -31,6 +31,27 @@ function sqlite(t) {
 }
 
 for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).diary]]) {
+  test(`${name} saves favorite food IDs independently of days and goals`, async (t) => {
+    const store = open(t);
+    assert.deepEqual(await store.readFavorites(), []);
+    const ids = [23, 10];
+    const pending = store.writeFavorites(ids);
+    ids.pop();
+    await pending;
+    await store.writeGoals(goals);
+    await store.writeDay(day, [entry]);
+    assert.deepEqual(await store.readFavorites(), [23, 10]);
+
+    for (const invalid of [null, {}, [0], [-1], [1.5], [12, '8'], [NaN], [Infinity], [2 ** 53]]) {
+      await assert.rejects(store.writeFavorites(invalid), TypeError);
+    }
+    assert.deepEqual(await store.readFavorites(), [23, 10]);
+    await store.writeFavorites([]);
+    assert.deepEqual(await store.readFavorites(), []);
+    assert.deepEqual(await store.readGoals(), goals);
+    assert.deepEqual(await store.readDay(day), [entry]);
+  });
+
   test(`${name} saves, updates and clears one local day without changing other data`, async (t) => {
     const store = open(t);
     assert.deepEqual(await store.readDay(day), []);
@@ -69,9 +90,10 @@ test('a stale browser tab cannot replace another tab’s meals', async () => {
   assert.deepEqual(await store.readDay(day), []);
 });
 
-test('IndexedDB reports aborted writes and preserves the previous day and goals', async (t) => {
+test('IndexedDB reports aborted writes and preserves the previous day, goals and favorites', async (t) => {
   const store = browser();
   await store.writeDay(day, [entry]);
+  await store.writeFavorites([23]);
   await store.writeGoals(goals);
   const put = IDBObjectStore.prototype.put;
   t.mock.method(IDBObjectStore.prototype, 'put', function (...args) {
@@ -80,17 +102,22 @@ test('IndexedDB reports aborted writes and preserves the previous day and goals'
     return request;
   });
   await assert.rejects(store.writeDay(day, []));
+  await assert.rejects(store.writeFavorites([]));
+  assert.deepEqual(await store.readFavorites(), [23]);
   await assert.rejects(store.writeGoals({ ...goals, kcal: 2300 }));
   assert.deepEqual(await store.readDay(day), [entry]);
   assert.deepEqual(await store.readGoals(), goals);
 });
 
-test('SQLite reports failed writes and keeps the previous day and goals', async (t) => {
+test('SQLite reports failed writes and keeps the previous day, goals and favorites', async (t) => {
   const { db, diary } = sqlite(t);
   await diary.writeDay(day, [entry]);
+  await diary.writeFavorites([23]);
   await diary.writeGoals(goals);
   db.exec('PRAGMA query_only = ON');
   await assert.rejects(diary.writeDay(day, []), /readonly/);
+  await assert.rejects(diary.writeFavorites([]), /readonly/);
+  assert.deepEqual(await diary.readFavorites(), [23]);
   await assert.rejects(diary.writeGoals({ ...goals, kcal: 2300 }), /readonly/);
   assert.deepEqual(await diary.readDay(day), [entry]);
   assert.deepEqual(await diary.readGoals(), goals);
@@ -101,4 +128,28 @@ test('SQLite never treats unreadable data as an empty day', async (t) => {
   await diary.writeDay(day, [entry]);
   db.exec("UPDATE diary SET value = '{'");
   await assert.rejects(diary.readDay(day), SyntaxError);
+});
+
+test('IndexedDB refuses to overwrite a damaged favorites list', async (t) => {
+  const store = browser();
+  const put = IDBObjectStore.prototype.put;
+  const stub = t.mock.method(IDBObjectStore.prototype, 'put', function (value, key) {
+    return put.call(this, key === 'favorites' ? [null] : value, key);
+  });
+  await store.writeFavorites([23]);
+  stub.mock.restore();
+  await assert.rejects(store.readFavorites());
+  await assert.rejects(store.writeFavorites([]));
+  await assert.rejects(store.readFavorites());
+});
+
+test('SQLite refuses to overwrite invalid JSON or damaged favorite IDs', async (t) => {
+  const { db, diary } = sqlite(t);
+  await diary.writeFavorites([23]);
+  for (const value of ['{', 'null', '["23"]']) {
+    db.prepare("UPDATE diary SET value = ? WHERE name = 'favorites'").run(value);
+    await assert.rejects(diary.readFavorites());
+    await assert.rejects(diary.writeFavorites([]));
+    assert.equal(db.prepare("SELECT value FROM diary WHERE name = 'favorites'").get().value, value);
+  }
 });

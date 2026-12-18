@@ -1,3 +1,12 @@
+// Store meals by date. Favorites and goals are shared across days.
+function validIds(ids) {
+  if (!Array.isArray(ids)) return false;
+  for (const id of ids) {
+    if (!Number.isSafeInteger(id) || id <= 0) return false;
+  }
+  return true;
+}
+
 // Store each local date as one row so an edit replaces the entire day atomically.
 export function createSqlDiary(openDatabase) {
   let connection;
@@ -41,7 +50,22 @@ export function createSqlDiary(openDatabase) {
     `, key, json);
   }
 
+  async function readFavorites() {
+    const saved = await read('favorites');
+    if (saved === undefined) return [];
+    if (!validIds(saved)) throw new TypeError('Expected positive food IDs');
+    return saved;
+  }
+
   return {
+    readFavorites,
+    async writeFavorites(ids) {
+      if (!validIds(ids)) throw new TypeError('Expected positive food IDs');
+      const next = [...ids];
+      // Stop before replacing unreadable favorites with a new list.
+      await readFavorites();
+      await write('favorites', next);
+    },
     async readDay(date) {
       const entries = await read(`day:${date}`);
       if (entries === undefined) return [];

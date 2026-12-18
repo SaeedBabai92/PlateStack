@@ -1,0 +1,140 @@
+// Show saved favorites until the user starts a search.
+import { useEffect, useMemo, useState } from 'react';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { foods, readQuery, searchFoods } from '../foodSearch';
+import { readFavorites, writeFavorites } from '../storage/diary';
+import { colors } from '../theme';
+import { Icon } from './MealList';
+
+const pageSize = 20;
+
+export default function FoodPicker({ t, language, search, setSearch, choose }) {
+  const { query, filter } = search;
+  const { text, grams } = readQuery(query);
+  const [focused, setFocused] = useState(false);
+  const [ids, setIds] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [limit, setLimit] = useState(pageSize);
+  const results = useMemo(() => text
+    ? searchFoods(text, filter)
+    : (ids ?? []).map((id) => foods.get(id)).filter(Boolean), [text, filter, ids]);
+
+  useEffect(() => {
+    readFavorites().then(setIds).catch(() => setError('favoriteError'));
+  }, []);
+
+  async function toggle(id) {
+    if (!ids || busy) return;
+    setBusy(true);
+    setError(null);
+    const next = ids.includes(id) ? ids.filter((item) => item !== id) : [id, ...ids];
+    try {
+      await writeFavorites(next);
+      setIds(next);
+    } catch {
+      setError('diaryWriteError');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function update(query, filter) {
+    setSearch({ query, filter });
+    setLimit(pageSize);
+  }
+
+  return (
+    <View style={styles.picker}>
+      <View style={[styles.search, focused && styles.focused]}>
+        <Icon path="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6" />
+        <TextInput autoFocus accessibilityLabel={t.searchFood} value={query} placeholder={t.searchHint}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+          autoCorrect={false} returnKeyType="search" maxLength={100} placeholderTextColor="#61786D"
+          style={styles.input} onChangeText={(value) => update(value, value.trim() ? filter : 'all')} />
+        {!!query && (
+          <Pressable accessibilityRole="button" accessibilityLabel={t.clear}
+            style={styles.square} onPress={() => update('', 'all')}>
+            <Icon path="M6 6l12 12M6 18 18 6" size={18} />
+          </Pressable>
+        )}
+      </View>
+      {text ? (
+        <View style={styles.filters}>
+          {['all', 'raw', 'cooked'].map((key) => (
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
+              onPress={() => update(query, key)} style={[styles.chip, key === filter && styles.active]}>
+              <Text style={[styles.bold, key === filter && styles.white]}>{t[key]}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : <Text style={styles.bold}>{t.favorites}</Text>}
+      {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
+      <ScrollView key={text + ':' + filter} keyboardShouldPersistTaps="handled" style={styles.list}>
+        {!results.length && (text || ids) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
+        {results.slice(0, limit).map((food) => {
+          const selected = ids?.includes(food.id);
+          const { kcal, protein } = food.per100g;
+          const name = food[language];
+          return (
+            <View key={food.id} style={styles.row}>
+              <Pressable accessibilityRole="button" onPress={() => choose(food, grams, text)}
+                style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
+                <Text style={styles.bold}>{name}</Text>
+                <Text style={styles.detail}>{t[food.preparation]} · {Math.round(kcal)} kcal · {t.protein} {protein.toLocaleString(language)} g / 100 g</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }}
+                accessibilityLabel={(selected ? t.favoriteRemove : t.favoriteAdd) + ' · ' + name}
+                style={styles.square} disabled={!ids || busy} onPress={() => toggle(food.id)}>
+                <Svg width={23} height={23} viewBox="0 0 24 24" aria-hidden>
+                  <Path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"
+                    stroke={selected ? '#925900' : '#587266'} strokeWidth={1.7} strokeLinejoin="round"
+                    fill={selected ? '#FFD264' : 'none'} />
+                </Svg>
+              </Pressable>
+            </View>
+          );
+        })}
+        {results.length > limit && (
+          <Pressable accessibilityRole="button" style={styles.more} onPress={() => setLimit(limit + pageSize)}>
+            <Text style={styles.bold}>{t.moreFoods}</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+      <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, grams, text)}>
+        <Icon path="M5 12h14M12 5v14" size={18} />
+        <Text style={styles.bold}>{t.enterManual}</Text>
+      </Pressable>
+      <Text style={styles.source}>{t.foodSource}{' '}
+        <Text accessibilityRole="link" style={styles.link}
+          onPress={() => Linking.openURL('https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</Text>
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  picker: { flexShrink: 1, paddingHorizontal: 19, paddingTop: 6, paddingBottom: 15, gap: 10 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#F6F9F3', borderWidth: 1, borderColor: '#A8C4B5', borderRadius: 16, paddingLeft: 13 },
+  focused: { borderColor: colors.primary, backgroundColor: '#FFF' },
+  input: { ...Platform.select({ web: { outlineStyle: 'none' } }), flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, color: colors.primary },
+  filters: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  chip: { borderRadius: 20, backgroundColor: '#EFF3EC', paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
+  active: { backgroundColor: colors.primary },
+  white: { color: '#fff' },
+  bold: { color: colors.primary, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  list: { flexShrink: 1, maxHeight: 400 },
+  row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: colors.divider },
+  result: { flex: 1, gap: 4, paddingVertical: 13 },
+  pressed: { opacity: 0.6 },
+  detail: { color: '#466054', fontSize: 13, lineHeight: 18 },
+  empty: { fontSize: 15, color: colors.mutedText, lineHeight: 22, paddingVertical: 5 },
+  square: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  manual: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#E1F1D1', minHeight: 46, borderRadius: 23 },
+  more: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  source: { color: '#52695C', fontSize: 12, textAlign: 'center', lineHeight: 16 },
+  link: { textDecorationLine: 'underline' },
+  error: { color: colors.warningText, backgroundColor: colors.warning, padding: 8, borderRadius: 10 },
+});

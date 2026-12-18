@@ -77,7 +77,8 @@
     <rect x="-35" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
     <rect x="28" y="-16" width="7" height="32" rx="3" fill="#817cbe"/>
   </g>
-  <text x="76" y="595" class="file">diary.js</text><text x="194" y="595">Kirjaus ja päivämäärä</text>
+  <text x="76" y="583" class="file" style="font-size:18px">diary.js<tspan style="font:17px 'Segoe UI',sans-serif"> · kirjaus ja päivämäärä</tspan></text>
+  <text x="76" y="608" class="file" style="font-size:18px">foodSearch.js<tspan style="font:17px 'Segoe UI',sans-serif"> · haku Finelistä</tspan></text>
   <text x="512" y="595" class="file">SectionLayout.js</text><text x="730" y="595">Treenisivun pohja</text>
 
   <!-- Language and storage remain independent of the selected page. -->
@@ -87,5 +88,5 @@
   <text x="64" y="731">FI- ja EN-tekstit sekä kielen vaihto</text>
   <path d="M468 680v61" stroke="#c8d6ca" stroke-width="1.5"/>
   <text x="498" y="700" class="file">src/storage/</text>
-  <text x="498" y="731">Kielen ja päiväkirjan tallennus</text>
+  <text x="498" y="731">Kieli, päiväkirja ja suosikit</text>
 </svg>

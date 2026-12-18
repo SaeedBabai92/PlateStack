@@ -1,6 +1,7 @@
+// Open the same local database for meals, favorites and goals.
 import { openDatabaseAsync } from 'expo-sqlite';
 import { createSqlDiary } from './diarySql';
 
-export const { readDay, writeDay, readGoals, writeGoals } = createSqlDiary(
+export const { readDay, writeDay, readGoals, writeGoals, readFavorites, writeFavorites } = createSqlDiary(
   () => openDatabaseAsync('platestack.db')
 );

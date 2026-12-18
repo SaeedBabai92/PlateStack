@@ -7,6 +7,7 @@ import { Plate } from '../components/Illustrations';
 import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
 import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
 import { nutritionTotal } from '../nutrition';
+import { foods } from '../foodSearch';
 import DailyProgress from './DailyProgress';
 import MealList, { Icon } from './MealList';
 import DiaryForm from './DiaryForm';
@@ -63,6 +64,11 @@ export default function NutritionScreen({ t, language, onBack }) {
     setEditor(null);
   }
 
+  // Translate the display name only. The saved nutrients stay as logged.
+  const entries = data?.entries.map((entry) => {
+    const food = foods.get(entry.fineliId);
+    return food ? { ...entry, name: food[language] } : entry;
+  });
   const current = day === today;
   const date = new Date(day + 'T12:00:00').toLocaleDateString(language === 'fi' ? 'fi-FI' : 'en-GB',
     { day: 'numeric', month: 'short', year: 'numeric' });
@@ -109,8 +115,8 @@ export default function NutritionScreen({ t, language, onBack }) {
                 <Pressable accessibilityRole="button" style={styles.first} onPress={() => setEditor({ meal: 'lunch' })}>
                   <View style={styles.art}><Plate /></View>
                   <View style={styles.copy}>
-                    <Text style={styles.bold}>{t.firstEntry}</Text>
-                    <Text style={styles.note}>{t.nutritionNote}</Text>
+                    <Text style={styles.bold}>{t.searchFood}</Text>
+                    <Text style={styles.note}>{t.searchHint}</Text>
                   </View>
                   <Icon path="m9 6 6 6-6 6" size={18} />
                 </Pressable>
@@ -118,7 +124,7 @@ export default function NutritionScreen({ t, language, onBack }) {
                 <View style={styles.copy}>
                   <Text style={styles.bold}>{t.repeat}</Text>
                   <View style={styles.pills}>
-                    {data.entries.slice(-4).reverse().map((entry, i) => (
+                    {entries.slice(-4).reverse().map((entry, i) => (
                       <Pressable key={i} style={styles.pill} onPress={() => setEditor({ entry })}
                         accessibilityRole="button" accessibilityLabel={t.repeat + ' · ' + entry.name + ' · ' + t[entry.preparation]}>
                         <Text numberOfLines={1} style={styles.note}>+ {entry.name} · {entry.grams.toLocaleString(language)} g</Text>
@@ -129,7 +135,7 @@ export default function NutritionScreen({ t, language, onBack }) {
               )}
             </View>
             <View style={wide && styles.column}>
-              <MealList key={day} t={t} language={language} entries={data.entries} open={setEditor} />
+              <MealList key={day} t={t} language={language} entries={entries} open={setEditor} />
             </View>
           </View>
           <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>

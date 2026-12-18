@@ -11,7 +11,7 @@ without accounts, subscriptions, trials, usage credits or a hosted server.
 
 Home opens Nutrition and Training independently. Nutrition includes a local
 food diary. Training is still a placeholder. Each device or browser profile
-keeps its own language, food entries and example goals.
+keeps its own language, food entries, favorites and example goals.
 Use synthetic records until recovery from a backup has been tested.
 
 ## Meal calculation
@@ -35,6 +35,20 @@ from the source. Round only when displaying the result.
   should change. Delete the entry and check that the day stays empty.
 - Try an empty field and a failed write. Keep the previous data until
   storage confirms the change. A failed read must not open an empty diary.
+- Open the same day in two tabs and save a meal in the first one.
+  The second tab should warn before it can replace the newer entries.
+
+## Food search checks
+
+- Search for `kana 200 g`. Choose raw breast #11565 and expect 217.9 kcal.
+  Switch to fried breast #7530 and expect 334.3 kcal. Star it and reload.
+  The favorite should be there in both languages.
+- Try two different weights in one search. The app must not choose one.
+  A failed favorites write must keep the previous list.
+- Add a food manually and change the date. Earlier entries and goals must
+  remain unchanged.
+- Search for `200 g kypsää kanaa`, change the portion to 150 g and switch
+  to another food. Keep 150 g unless the new search gives a new weight.
 
 ## How to ship a change
 
