@@ -11,6 +11,7 @@ import { foods } from '../foodSearch';
 import DailyProgress from './DailyProgress';
 import MealList, { Icon } from './MealList';
 import DiaryForm from './DiaryForm';
+import DiaryCalendar from './DiaryCalendar';
 
 export default function NutritionScreen({ t, language, onBack }) {
   const { width, fontScale } = useWindowDimensions();
@@ -18,6 +19,7 @@ export default function NutritionScreen({ t, language, onBack }) {
   const [day, setDay] = useState(dayKey);
   const [today, setToday] = useState(dayKey);
   const [editor, setEditor] = useState(null);
+  const [panel, setPanel] = useState(null);
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -25,13 +27,19 @@ export default function NutritionScreen({ t, language, onBack }) {
   useEffect(() => {
     const timer = setInterval(() => {
       const now = dayKey();
-      if (today !== now && !editor) {
+      if (today !== now && !editor && !panel) {
         setToday(now);
         if (day === today) setDay(now);
       }
     }, 30000);
     return () => clearInterval(timer);
-  }, [day, today, editor]);
+  }, [day, today, editor, panel]);
+
+  function selectDay(date) {
+    setPanel(null);
+    if (day === date) setAttempt((count) => count + 1);
+    else setDay(date);
+  }
 
   useEffect(() => {
     let active = true;
@@ -102,7 +110,19 @@ export default function NutritionScreen({ t, language, onBack }) {
           </Pressable>
         </View>
       </View>
-      <Text accessibilityRole="header" style={typography.heading}>{t.diary}</Text>
+      <View style={styles.top}>
+        <Text accessibilityRole="header" style={typography.heading}>{t.diary}</Text>
+        <View style={styles.tools}>
+          <Pressable accessibilityRole="button" onPress={() => setPanel('calendar')} style={styles.tool}>
+            <Icon path="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4" size={18} />
+            <Text style={styles.bold}>{t.calendar}</Text>
+          </Pressable>
+        </View>
+      </View>
+      {panel === 'calendar' && (
+        <DiaryCalendar day={day} today={today} language={language} t={t}
+          onSelect={selectDay} onClose={() => setPanel(null)} />
+      )}
       {failed ? (
         <View style={styles.notice}>
           <Text accessibilityRole="alert" style={styles.note}>{t.diaryReadError}</Text>
@@ -156,6 +176,9 @@ export default function NutritionScreen({ t, language, onBack }) {
 
 const styles = StyleSheet.create({
   page: { gap: layout.gap },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 13,
+    backgroundColor: colors.muted, borderRadius: 22 },
   top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 5 },
   back: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6 },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
