@@ -30,6 +30,7 @@ credentials.json
 /client/backups/
 /exports/
 /client/exports/
+PlateStack-*.json
 
 # Android builds
 *.apk
@@ -38,3 +39,5 @@ credentials.json
 /client/android/
 /client/modules/food-speech/android/build/
 /client/modules/food-speech/android/.cxx/
+/client/modules/food-barcode/android/build/
+/client/modules/food-barcode/android/.cxx/
