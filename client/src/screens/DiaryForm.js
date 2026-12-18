@@ -8,6 +8,7 @@ import FoodPicker from './FoodPicker';
 import ServingInput from './ServingInput';
 import { foodAmount, servingLabel } from '../servings';
 import { foods } from '../foodSearch';
+import { preparationChoices, changePreparation } from '../preparations';
 import { twoFoods } from '../portionQuery';
 import { validBarcode } from '../barcode';
 import { formMessages } from '../i18n/formMessages';
@@ -81,6 +82,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   const [error, setError] = useState(null);
   const [dayChanged, setDayChanged] = useState(false);
   const fixedFood = values.fineliId || values.recipe;
+  const variants = preparationChoices(values.fineliId);
   const drink = values.basis === 'ml';
   const parsed = isGoals ? parseGoals(values) : parseEntry(values);
   const estimate = isGoals && parsed ? goalDifference(parsed) : null;
@@ -110,6 +112,14 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     setValues(next);
     setError(null);
     setSearching(false);
+  }
+
+  function switchPreparation(key) {
+    const food = foods.get(variants[key]);
+    if (busy || !food || food.id === values.fineliId) return;
+    setValues(changePreparation(values, food, language));
+    setSource(food);
+    setError(null);
   }
 
   const change = (key) => (value) => {
@@ -237,10 +247,18 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                               onChange={change('preparation')} t={t} />
                           </>
                         )}
+                        {variants && (
+                          <View style={styles.block}>
+                            <Options title={t.preparation} options={Object.keys(variants)}
+                              value={Object.keys(variants).find(key => variants[key] === values.fineliId)}
+                              onChange={switchPreparation} t={t} />
+                            <Text style={styles.hint}>{t.weighedAmount}</Text>
+                          </View>
+                        )}
                         {drink ? (
                           <Field label={labels.volume} value={values.grams} onChange={change('grams')} placeholder="250" />
                         ) : (
-                          <ServingInput values={values} t={t} language={language} onChange={amount => {
+                          <ServingInput key={values.fineliId} values={values} t={t} language={language} onChange={amount => {
                             setValues(prev => ({ ...prev, ...amount }));
                             setError(null);
                           }} />
@@ -339,7 +357,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 15, fontWeight: '600', color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   option: { flexGrow: 1, flexBasis: '42%', minHeight: 41, paddingHorizontal: 7, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  optionText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+  optionText: { textAlign: 'center', paddingVertical: 5, color: colors.primary, fontSize: 14, fontWeight: '600' },
   green: { backgroundColor: colors.primary },
   white: { color: '#fff' },
   field: { gap: 5 },

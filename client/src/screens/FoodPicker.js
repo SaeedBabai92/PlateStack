@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { dayKey, shiftDay } from '../diary';
 import { diaryFoods, findFoods, foods, searchDiaryFoods } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
+import { preparationLabel, preferredPreparations, preferLastMatch } from '../preparations';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
@@ -26,7 +27,7 @@ function ResultDetails({ food, request, t, language }) {
   return (
     <>
       <Text style={styles.detail}>
-        {t[food.preparation]} · {portion ? servingLabel(portion, t, language) : food.basis === 'ml' ? t.perVolume : t.perWeight}
+        {t[preparationLabel(food)]} · {portion ? servingLabel(portion, t, language) : food.basis === 'ml' ? t.perVolume : t.perWeight}
       </Text>
       <Text style={styles.detail}>
         <Text style={styles.energy}>{format(kcal)} kcal</Text> · {t.protein} {format(protein)} g
@@ -44,7 +45,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const { text, unit } = request;
   const [focused, setFocused] = useState(false);
   const [ids, setIds] = useState(null);
-  const [{ products, recent }, setHistory] = useState({ products: [], recent: [] });
+  const [{ products, recent, last }, setHistory] = useState({ products: [], recent: [], last: new Map() });
   const [historyFailed, setHistoryFailed] = useState(false);
   const [library, setLibrary] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,21 +58,30 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const [camera, setCamera] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
-  const { results, approximate } = useMemo(() => {
+  const { results, approximate, showFilters, dry } = useMemo(() => {
     if (!text) {
       const favorites = (ids ?? []).filter(id => !recent.some(entry => entry.fineliId === id));
       return { results: library ? [] : favorites.map(id => foods.get(id)).filter(Boolean) };
     }
     if (/^(?:\d{8}|\d{13})$/.test(text)) return { results: [] };
-    const found = findFoods(text, filter);
+    const found = findFoods(text);
+    const all = found.results;
+    // Do not show a raw/cooked switch for a single preparation or a barcode.
+    const options = new Set(all.map(food => food.preparation));
+    for (const food of searchDiaryFoods(products, text)) options.add(food.preparation);
+    found.showFilters = options.has('raw') && options.has('cooked');
+    found.dry = all.some(food => preparationLabel(food) === 'dry') &&
+      ['dry', 'boiled', 'boiledUnsalted'].includes(preparationLabel(all[0]));
+    if (filter !== 'all') found.results = all.filter(food => food.preparation === filter);
     if (unit && request.size !== 'packSize') {
       // Within the same food, show variants with a known weight for the requested unit first.
       const firstName = found.results[0]?.names[0];
       const preferred = food => food.names[0] === firstName && !!defaultWeight(measuresFor(food.id)[unit], request.size);
       found.results.sort((a, b) => Number(preferred(b)) - Number(preferred(a)));
     }
+    found.results = preferLastMatch(found.results, last);
     return found;
-  }, [text, filter, ids, unit, request.size, recent, library]);
+  }, [text, filter, ids, unit, request.size, recent, library, products, last]);
   const ownFoods = useMemo(() => library && !text ? products : searchDiaryFoods(products, text, filter),
     [products, text, filter, library]);
 
@@ -89,7 +99,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     // History suggests portions. A separate library keeps products of any age.
     const today = dayKey();
     Promise.all([readDays(shiftDay(today, -89), today), readProducts()])
-      .then(([days, saved]) => setHistory({ recent: diaryFoods(days).recent, products: saved }))
+      .then(([days, saved]) => setHistory({ recent: diaryFoods(days).recent, products: saved, last: preferredPreparations(days) }))
       .catch(() => setHistoryFailed(true));
     return () => {
       microphone.current?.abort();
@@ -212,7 +222,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
         <TextInput autoFocus accessibilityLabel={t.searchFood} value={query} placeholder={t.searchHint}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           autoCorrect={false} returnKeyType="search" maxLength={100} placeholderTextColor="#61786D"
-          style={styles.input} onChangeText={(value) => update(value, value.startsWith(query) ? filter : 'all')} />
+          style={styles.input} onChangeText={(value) => update(value, 'all')} />
         {!!query && (
           <Pressable accessibilityRole="button" accessibilityLabel={t.clear}
             style={styles.square} onPress={() => update('', 'all')}>
@@ -234,12 +244,12 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       </View>
       {listening && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.listening}</Text>}
       {voiceError && <Text accessibilityRole="alert" style={styles.error}>{t[voiceError]}</Text>}
-      {text ? (
+      {showFilters || filter !== 'all' ? (
         <View style={styles.filters}>
           {['all', 'raw', 'cooked'].map((key) => (
             <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
               onPress={() => update(query, key)} style={[styles.chip, key === filter && styles.active]}>
-              <Text style={[styles.bold, key === filter && styles.white]}>{t[key]}</Text>
+              <Text style={[styles.bold, key === filter && styles.white]}>{dry && key === 'raw' ? t.dry : t[key]}</Text>
             </Pressable>
           ))}
         </View>
@@ -300,7 +310,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
         {!pair && !ownFoods.length && !results.length && (text || ids?.length === 0) && (
-          <Text style={styles.empty}>{validBarcode(text) ? t.unknownCode : text ? t.noFoods : t.favoriteHint}</Text>
+          <Text style={styles.empty}>{validBarcode(text) ? t.unknownCode : text.includes('%') ? t.noExactFood : text ? t.noFoods : t.favoriteHint}</Text>
         )}
         {results.slice(0, limit).map((food) => {
           const selected = ids?.includes(food.id);
