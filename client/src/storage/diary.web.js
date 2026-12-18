@@ -1,3 +1,4 @@
+// Keep meals and daily goals in this browser profile.
 function open() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('platestack-diary', 1);
@@ -37,9 +38,25 @@ export async function readDay(date) {
   return entries;
 }
 
-export async function writeDay(date, entries) {
+export async function writeDay(date, entries, previous) {
   if (!Array.isArray(entries)) throw new TypeError('Expected diary entries');
-  await transaction('readwrite', (store) => store.put(entries, `day:${date}`));
+  const key = `day:${date}`;
+  let changed = false;
+  await transaction('readwrite', (store) => {
+    // Read and write together so another tab can't slip a meal in between.
+    const request = store.get(key);
+    request.onsuccess = () => {
+      const saved = request.result === undefined ? [] : request.result;
+      changed = previous !== undefined && JSON.stringify(saved) !== JSON.stringify(previous);
+      if (!changed) store.put(entries, key);
+    };
+    return request;
+  });
+  if (changed) {
+    const error = new Error('Diary day changed in another tab');
+    error.name = 'DayChangedError';
+    throw error;
+  }
 }
 
 export function readGoals() {

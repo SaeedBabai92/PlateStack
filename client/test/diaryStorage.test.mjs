@@ -56,6 +56,19 @@ for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).
   });
 }
 
+test('a stale browser tab cannot replace another tab’s meals', async () => {
+  const store = browser();
+  const firstView = await store.readDay(day);
+  const secondView = await store.readDay(day);
+  await store.writeDay(day, [entry], firstView);
+  await assert.rejects(store.writeDay(day, [], secondView), /day changed/i);
+  assert.deepEqual(await store.readDay(day), [entry]);
+
+  const updated = await store.readDay(day);
+  await store.writeDay(day, [], updated);
+  assert.deepEqual(await store.readDay(day), []);
+});
+
 test('IndexedDB reports aborted writes and preserves the previous day and goals', async (t) => {
   const store = browser();
   await store.writeDay(day, [entry]);

@@ -1,3 +1,4 @@
+// Load the selected day and keep its meals and totals in sync.
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
@@ -56,7 +57,7 @@ export default function NutritionScreen({ t, language, onBack }) {
       if (editor.index === undefined) entries.push(value);
       else if (value === null) entries.splice(editor.index, 1);
       else entries[editor.index] = value;
-      await writeDay(day, validateDay(entries));
+      await writeDay(day, validateDay(entries), data.entries);
       setData({ ...data, entries });
     }
     setEditor(null);
@@ -134,7 +135,10 @@ export default function NutritionScreen({ t, language, onBack }) {
           <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
           {editor && (
             <DiaryForm t={t} language={language} editor={editor} goals={data.goals}
-              date={shownDate} close={() => setEditor(null)} save={save} />
+              date={shownDate} close={() => {
+                setEditor(null);
+                setAttempt((count) => count + 1);
+              }} save={save} />
           )}
         </>
       )}

@@ -1,3 +1,4 @@
+// Check weights, meal details and goals before they reach the diary.
 import { nutritionTotal } from './nutrition.js';
 
 export const meals = ['breakfast', 'lunch', 'dinner', 'snack'];

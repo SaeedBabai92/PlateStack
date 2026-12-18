@@ -17,7 +17,7 @@ change your goals. Training is still a placeholder.
    preparation clears the values because raw and cooked foods can differ.
 3. Save, reopen the app and check the same date. Tap the entry to change
    or remove it. Use the date arrows to check another day.
-4. Use the sliders on the progress card to edit the example goals.
+4. Tap Edit goals on the progress card, enter the new values and save.
 
 Use test entries for now. There is no backup or sync. Clearing browser data
 or uninstalling the app can remove all saved entries.

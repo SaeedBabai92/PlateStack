@@ -1,3 +1,4 @@
+// Edit a meal or daily goals without changing the saved values until submission.
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { meals, preparations, nutrients, parseEntry, parseGoals } from '../diary';
@@ -72,8 +73,8 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     setBusy(true);
     try {
       await save(confirm ? null : parsed);
-    } catch {
-      setError('diaryWriteError');
+    } catch (error) {
+      setError(error.name === 'DayChangedError' ? 'dayChanged' : 'diaryWriteError');
       setBusy(false);
     }
   }

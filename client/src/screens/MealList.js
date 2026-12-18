@@ -1,3 +1,4 @@
+// Group entries by meal but keep their original positions for edits.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useState } from 'react';

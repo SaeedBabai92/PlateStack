@@ -1,3 +1,4 @@
+// Show the day's totals against the user's goals.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
