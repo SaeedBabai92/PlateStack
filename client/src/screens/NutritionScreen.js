@@ -14,6 +14,7 @@ import DiaryForm from './DiaryForm';
 import DiaryCalendar from './DiaryCalendar';
 import DiaryTrends from './DiaryTrends';
 import BackupPanel from './BackupPanel';
+import RecipePanel from './RecipePanel';
 
 export default function NutritionScreen({ t, language, onBack }) {
   const { width, fontScale } = useWindowDimensions();
@@ -183,6 +184,7 @@ export default function NutritionScreen({ t, language, onBack }) {
       {panel === 'trends' && (
         <DiaryTrends day={day} language={language} t={t} onSelect={selectDay} onClose={() => setPanel(null)} />
       )}
+      {panel === 'recipes' && <RecipePanel language={language} t={t} onClose={() => setPanel(null)} />}
       {panel === 'backup' && (
         <BackupPanel language={language} onClose={() => setPanel(null)} onRestored={() => {
           setRestored(true);
@@ -226,8 +228,11 @@ export default function NutritionScreen({ t, language, onBack }) {
           )}
         </>
       )}
-      <View style={styles.top}>
-        <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
+      <View style={styles.bottom}>
+        <Pressable style={styles.tool} accessibilityRole="button" onPress={() => setPanel('recipes')}>
+          <Icon path="M5 4h14v16H5zM9 8h6M9 12h6M9 16h3" size={18} />
+          <Text style={styles.bold}>{t.myRecipes}</Text>
+        </Pressable>
         <Pressable style={styles.back} accessibilityRole="button"
           onPress={() => { setRestored(false); setPanel('backup'); }}>
           <Icon path="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" size={18} />
@@ -235,12 +240,14 @@ export default function NutritionScreen({ t, language, onBack }) {
         </Pressable>
       </View>
       {restored && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.restored}</Text>}
+      <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { gap: 11 },
+  bottom: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center', marginTop: 6 },
   confirmed: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center',
     backgroundColor: '#E1F1D1', borderRadius: 16, paddingHorizontal: 14, marginBottom: 8 },
   link: { fontWeight: '700', color: colors.primary, textDecorationLine: 'underline' },
