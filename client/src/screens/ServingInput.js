@@ -16,7 +16,7 @@ function Choice({ selected, onPress, children }) {
 export default function ServingInput({ values, onChange, t, language }) {
   const [custom, setCustom] = useState(false);
   const [weights, setWeights] = useState({});
-  const [needsAmount, setNeedsAmount] = useState(false);
+  const [pendingGrams, setPendingGrams] = useState(null);
   const { grams, serving, fineliId } = values;
   const measures = measuresFor(fineliId);
   const unit = serving?.unit ?? 'g';
@@ -30,26 +30,28 @@ export default function ServingInput({ values, onChange, t, language }) {
   const label = serving ? t.amount + ' (' + t[unit] + ')' : t.weight;
 
   function update(changes) {
-    setNeedsAmount(false);
-    onChange({ grams: '', serving: { ...serving, ...changes } });
+    const next = { ...serving, ...changes };
+    if (pendingGrams && changes.unitGrams !== undefined) {
+      next.quantity = exactQuantity(pendingGrams, number(next.unitGrams));
+    }
+    if (next.quantity || changes.quantity !== undefined) setPendingGrams(null);
+    onChange({ grams: '', serving: next });
   }
 
   function select(next) {
     if (unit === next) return;
     setCustom(false);
-    setNeedsAmount(false);
+    // Keep the original weight even when the new unit cannot express it exactly.
+    const total = pendingGrams ?? (serving ? servingGrams({ unit, quantity, unitGrams: weight }) : number(grams));
     if (serving && weight > 0) setWeights({ ...weights, [unit]: weight });
     if (next === 'g') {
-      const total = servingGrams({ unit, quantity, unitGrams: weight });
+      setPendingGrams(null);
       onChange({ grams: total > 0 ? display(total) : '', serving: undefined });
       return;
     }
     const unitGrams = weights[next] ?? defaultWeight(measures[next]) ?? '';
-    let count = 1;
-    if (unit === 'g' && number(grams) > 0) count = exactQuantity(number(grams), unitGrams);
-    if (unit === 'dl' && next === 'ml') count = Math.round(quantity * 100);
-    if (unit === 'ml' && next === 'dl') count = exactQuantity(quantity, 100);
-    if (!count && unitGrams) setNeedsAmount(true);
+    const count = total > 0 ? exactQuantity(total, unitGrams) : 1;
+    setPendingGrams(count ? null : total);
     onChange({ grams: '', serving: { unit: next, quantity: display(count || ''), unitGrams } });
   }
 
@@ -63,7 +65,7 @@ export default function ServingInput({ values, onChange, t, language }) {
       <View style={styles.row} accessibilityLabel={t.unitLabel}>
         {units.map(key => <Choice key={key} selected={unit === key} onPress={() => select(key)}>{t[key]}</Choice>)}
       </View>
-      {needsAmount && <Text style={styles.note}>{t.enterAmount}</Text>}
+      {!!pendingGrams && <Text style={styles.note}>{display(pendingGrams)} g · {t.enterAmount}</Text>}
       <Text style={styles.label}>{label}</Text>
       <View style={styles.row}>
         {serving && <Pressable accessibilityRole="button" accessibilityLabel={t.decrease}
@@ -71,7 +73,7 @@ export default function ServingInput({ values, onChange, t, language }) {
           <Text style={[styles.symbol, !(quantity > 1) && styles.dim]}>−</Text>
         </Pressable>}
         <TextInput accessibilityLabel={label} inputMode="decimal" selectTextOnFocus
-          value={display(serving ? serving.quantity : grams)} placeholder={serving ? '1' : '150'}
+          value={display(serving ? serving.quantity : grams)} placeholder={pendingGrams ? '' : serving ? '1' : '150'}
           onChangeText={value => serving ? update({ quantity: value }) : onChange({ grams: value })}
           style={[styles.input, !!serving && styles.center]} />
         {serving && <Pressable accessibilityRole="button" accessibilityLabel={t.increase}

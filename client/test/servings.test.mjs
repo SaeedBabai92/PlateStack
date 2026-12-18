@@ -64,6 +64,16 @@ test('food-specific volumes, slices and fractions use the edible weight', () => 
   assert.equal(log('2 viipaletta ruisleipää').grams, 60);
 });
 
+test('switches between household units never turn several units into one', () => {
+  const oats = log('1,5 dl kaurahiutaleita');
+  const spoon = measuresFor(oats.fineliId).tbsp[0].grams;
+  assert.equal(exactQuantity(oats.grams, spoon), 10);
+  assert.equal(exactQuantity(110, 60), '');
+  assert.equal(exactQuantity(110, 55), 2);
+  assert.equal(exactQuantity(60.2, 40), '');
+  assert.equal(exactQuantity(60.2, 0.4), 150.5);
+});
+
 test('switches keep exact amounts and ask again when precision would be lost', () => {
   assert.equal(exactQuantity(110, 55), 2);
   assert.equal(exactQuantity(101, 50.5), 2);
