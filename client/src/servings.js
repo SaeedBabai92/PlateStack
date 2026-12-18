@@ -35,6 +35,7 @@ export function defaultWeight(options = [], size) {
 }
 
 export function foodAmount(food, query, previous = {}) {
+  if (query.invalidAmount) return { grams: '' };
   if (food?.basis === 'ml') {
     if (query.unit === 'ml') return { grams: query.quantity };
     if (query.unit === 'dl') return { grams: Math.round(query.quantity * 100) };

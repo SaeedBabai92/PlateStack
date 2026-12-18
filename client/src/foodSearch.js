@@ -48,13 +48,16 @@ export function entryName(entry, language) {
 
 export function readQuery(input) {
   // Only prefill an unambiguous weight in grams. A fat percentage is part of the name.
-  const weights = [...input.matchAll(/(?:^|\s)(\d+(?:[,.]\d{1,2})?)\s*(?:g|grams?|grammaa?)(?=\s|$)/gi)];
+  const weights = [...input.matchAll(/(?:^|\s)([-–—−]?\d+(?:[,.]\d{1,2})?)\s*(?:g|grams?|grammaa?)(?=\s|$)/gi)];
   if (weights.length !== 1) return { text: input.trim(), grams: '' };
   const text = input.replace(weights[0][0], ' ').trim();
   const grams = Number(weights[0][1].replace(',', '.'));
   const otherNumbers = text.replace(/\d+(?:[,.]\d+)?\s*%/g, '');
-  const uncertain = /\d/.test(otherNumbers) || /[-–/]\s*$/.test(input.slice(0, weights[0].index));
-  return { text, grams: grams > 0 && Number.isFinite(grams) && !uncertain ? grams : '' };
+  const negative = /(?:[-–—−/]|\bminus|\bmiinus)\s*$/i.test(input.slice(0, weights[0].index));
+  if (!(grams > 0) || !Number.isFinite(grams) || negative || /\d/.test(otherNumbers)) {
+    return { text, grams: '', invalidAmount: true };
+  }
+  return { text, grams };
 }
 
 // Keep common spoken forms next to the word used in the food catalog.
@@ -77,6 +80,7 @@ alias('tofu', 'tofua tofut');
 alias('lohi', 'lohta lohen');
 alias('omena', 'omenaa omenat omenoita');
 alias('banaani', 'banaania banaanit banaaneja');
+alias('kaura', 'kauraa');
 alias('kaurahiutale', 'kaurahiutaleet kaurahiutaleita kaurahiutaletta');
 alias('proteiinijauhe', 'proteiinijauhetta proteiinijauheet');
 alias('heraproteiini', 'heraproteiinia heraproteiinijauhe heraproteiinijauhetta');
@@ -84,6 +88,7 @@ alias('kaurapuuro', 'kaurapuuroa');
 alias('maito', 'maitoa maidon');
 alias('kevytmaito', 'kevytmaitoa');
 alias('oliivioljy', 'oliiviöljyä');
+alias('suola', 'suolaa');
 alias('apple', 'apples');
 alias('banana', 'bananas');
 alias('potato', 'potatoes');
@@ -120,26 +125,30 @@ function foodWords(text) {
     .replace(/\b(?:kanan?|broilerin)reisi\b/g, 'broileri reisi')
     .replace(/\b(?:kanan?|broilerin)koipi\b/g, 'broileri koipi')
     .replace(/\b(?:kanan?|broilerin)rintafilee(?:ta)?\b/g, 'kanafilee')
+    .replace(/\b(?:ilman kuorta|without shell)\b/g, 'kuoreton')
+    .replace(/\bhard ?boiled\b/g, 'boiled')
     .replace(/\b(?:ilman nahkaa|without skin)\b/g, 'nahaton')
     .replace(/\bwith skin\b/g, 'nahkoineen')
     .replace(/\b(?:ilman (?:lisattya )?(?:rasvaa|oljya|rasvalisaa)|(?:no|without) (?:added )?(?:fat|oil))\b/g, 'rasvalisatta')
     .replace(/\b(?:ilman luita|luuton|boneless)\b/g, 'boneless')
     .replace(/\bwith (?:added )?fat\b/g, 'rasvassa')
-    .replace(/\b(naudan|nauta|sian|sika)jauheliha(a|n)?\b/g, '$1 jauheliha')
+    .replace(/\b(naudan|nauta|sian|sika|porsaan)jauheliha(a|n)?\b/g, '$1 jauheliha')
     .replace(/\b(broilerin|kanan)jauheliha(a|n)?\b/g, 'broilerin jauheliha')
     .replace(/\b(?:ground|minced) (beef|pork|chicken)\b/g, '$1 mince')
     .replace(/\bproteiini jauhe/g, 'proteiinijauhe')
-    .replace(/\btaysjyvamakaronia?\b/g, 'taysjyva makaroni')
+    .replace(/\btaysjyva ?(?:makaronia?|pastaa?)\b/g, 'taysjyva makaroni')
+    .replace(/\bwhole ?(?:grain|wheat) (?:macaroni|pasta)\b/g, 'taysjyva makaroni')
     .replace(/\bkaura hiutale/g, 'kaurahiutale');
   let words = phrase.split(' ').filter(Boolean).map(word => aliases.get(word) ?? word);
   // Dry refers to the uncooked weight of grains and pasta, but also describes wine.
-  if (words.some(word => ['riisi', 'rice', 'makaroni', 'macaroni', 'pasta', 'spagetti', 'spaghetti'].includes(word))) {
+  const grains = ['riisi', 'rice', 'makaroni', 'macaroni', 'pasta', 'spagetti', 'spaghetti', 'kaurahiutale', 'kaura', 'oats'];
+  if (words.some(word => grains.includes(word))) {
     words = words.map(word => ['kuiva', 'kuivaa', 'kuivana', 'dry'].includes(word) ? 'raaka' : word);
   }
   // Fineli also calls some pure beef products "steak mince". Keep blends separate.
   if (words.includes('jauheliha') || words.some(word => word.endsWith('%'))) {
     const beef = ['naudan', 'nauta', 'beef'];
-    const pork = ['sian', 'sika', 'pork'];
+    const pork = ['sian', 'sika', 'porsaan', 'pork'];
     if (words.some(word => beef.includes(word)) && words.some(word => pork.includes(word))) {
       const meatTerms = [...beef, ...pork, 'and', 'ja'];
       return [...words.filter(word => !meatTerms.includes(word)), 'sikanauta'];
@@ -152,7 +161,8 @@ function foodWords(text) {
 // Ignore preparation words only when checking if a leading number means pieces.
 // The search still receives the full phrase to distinguish raw and cooked foods.
 export function isCountableFood(text) {
-  const modifiers = [...rawTerms, ...cookedTerms, ...cookingMethods, 'kuorineen', 'kuorittu', 'kuoreton'];
+  const modifiers = [...rawTerms, ...cookedTerms, ...cookingMethods,
+    'kuorineen', 'kuorittu', 'kuoreton', 'rasvalisatta', 'rasvassa', 'suolaton'];
   const name = foodWords(text).filter(word => !modifiers.includes(word)).join(' ');
   return ['kananmuna', 'muna', 'valkuainen', 'keltuainen', 'omena', 'banaani', 'peruna',
     'egg', 'egg white', 'egg yolk', 'apple', 'banana', 'potato'].includes(name);
@@ -179,6 +189,7 @@ function matches({ words, names }, term) {
   if (['pork', 'sika', 'sian'].includes(term) && words.includes('beef')) return false;
   if (term.endsWith('%')) return words.includes(term);
   if (term === 'pasta' && names[0] === 'makaroni') return true;
+  if (term === 'suola' && names[0] === 'ruokasuola') return true;
   if (term === 'kana' && words.includes('kananmuna')) return false;
   if (term === 'muna' || term === 'egg' || term === 'kananmuna') {
     return words.includes('kananmuna') || words.includes('kananmunan') || words.includes(term);
@@ -197,6 +208,7 @@ function matches({ words, names }, term) {
 
 function rank(food, term) {
   // Put the common breast cuts and plain ingredients before mixed dishes.
+  if (['suola', 'salt'].includes(term) && food.names[0] === 'ruokasuola') return -4;
   if (food.id === 7549) return -3;
   if (food.id === 11565) return -2;
   if (food.id === 60157) return -1;
@@ -262,10 +274,13 @@ export function findFoods(text, filter = 'all') {
     if (query.includes('reisi') && !query.includes('koipi')) main = 'reisi';
     if (query.includes('koipi') && !query.includes('reisi')) main = 'koipi';
     const chickenCut = !query.includes('jauheliha') && query.some(term => ['kana', 'chicken', 'broileri'].includes(term));
+    const phrase = query.join(' ');
     for (const food of candidates) {
       if (chickenCut && food.names[0].startsWith('jauheliha')) continue;
       if (!query.every(term => matches(food, term))) continue;
-      const score = rank(food, main);
+      // "Olive oil" is a closer match than olives in oil.
+      const exact = query.length > 1 && (normalize(food.en) === phrase || normalize(food.fi) === phrase);
+      const score = exact ? -5 : rank(food, main);
       if (!results.has(food) || score < results.get(food)) results.set(food, score);
     }
   }

@@ -11,6 +11,7 @@ register('pack', 'prk purkki purkkia paketti pakettia pkt pack packs tub tubs');
 register('portion', 'annos annosta portion portions serving servings');
 register('dl', 'dl desi desiä desilitra desilitraa');
 register('ml', 'ml millilitra millilitraa');
+register('litre', 'l litra litraa litre litres liter liters');
 register('tbsp', 'rkl ruokalusikka ruokalusikallista ruokalusikkaa tbsp tablespoon tablespoons');
 register('tsp', 'tl teelusikka teelusikallista teelusikkaa tsp teaspoon teaspoons');
 
@@ -24,8 +25,10 @@ function sizeOf(word) {
 function otherAmount(text) {
   // A product's fat percentage is not another serving size.
   const rest = voiceQuery(text).replace(/\d+(?:[.,]\d+)?\s*%/g, '');
-  return /\d|\b(puoli|half)\b/.test(rest) || rest.split(' ').some(word => units.has(word));
+  return /[\d¼½¾⅐-⅞]|\b(puoli|half)\b/.test(rest) || rest.split(' ').some(word => units.has(word));
 }
+
+const fractions = { '½': '0.5', '1/2': '0.5', '¼': '0.25', '1/4': '0.25', '¾': '0.75', '3/4': '0.75' };
 
 // Offer two separate reviews only when both sides give a clear amount.
 export function twoFoods(query) {
@@ -39,16 +42,18 @@ export function twoFoods(query) {
 }
 
 export function portionQuery(query) {
+  query = query.trim()
+    .replace(/(\d)\s*(?:prosenttia|percent)\b/gi, '$1%')
+    .replace(/^(?:puoli|half(?: an?)?)\s+/i, '0.5 ')
+    .replace(/^(½|¼|¾|1\/2|1\/4|3\/4)(?=\s|[a-zäö])/i, token => fractions[token]);
   const result = readQuery(query);
-  if (result.text !== query.trim()) {
-    // Keep an ambiguous gram query from becoming a count after removing "100 g".
-    if (otherAmount(result.text)) return { text: result.text, grams: '' };
-    return result;
-  }
+  // An unparsed amount is different from no amount. Never use an old portion for it.
+  const fallback = otherAmount(result.text) ? { text: result.text, grams: '', invalidAmount: true } : result;
+  if (result.text !== query) return fallback;
 
-  const words = query.trim().replace(/^(?:puoli|half(?: an?)?)\s+/i, '0.5 ').split(/\s+/);
+  const words = query.split(/\s+/);
   const sizes = words.map(sizeOf).filter(Boolean);
-  if (sizes.length > 1) return result;
+  if (sizes.length > 1) return fallback;
   const size = sizes[0];
   if (size) words.splice(words.findIndex(sizeOf), 1);
   for (let i = 0; i < words.length; i++) {
@@ -64,22 +69,24 @@ export function portionQuery(query) {
       if (!isCountableFood(words.slice(1).join(' '))) continue;
       unit = 'piece';
     } else if (!suffix) words.splice(i + 1, 1);
-    if (['-', '–', '/', 'minus', 'miinus'].includes(words[i - 1]?.toLowerCase())) return result;
+    if (['-', '–', '—', '−', '/', 'minus', 'miinus'].includes(words[i - 1]?.toLowerCase())) return fallback;
     words.splice(i, 1);
     const text = words.join(' ');
-    if (otherAmount(text)) return result;
+    if (otherAmount(text)) return fallback;
     // A package must use its own label weight, never a typical piece or serving.
     if (unit === 'pack') {
-      if (size) return result;
+      if (size) return fallback;
       return { text, grams: '', unit: 'piece', quantity, size: 'packSize' };
     }
     if (size) {
-      if (unit !== 'piece' && unit !== 'portion') return result;
+      if (unit !== 'piece' && unit !== 'portion') return fallback;
       return { text, grams: '', unit, quantity, size };
     }
+    // Let each food's own millilitre weight determine the grams.
+    if (unit === 'litre') return { text, grams: '', unit: 'ml', quantity: Math.round(quantity * 1000) };
     return { text, grams: '', unit, quantity };
   }
   const text = words.join(' ');
   if (size && isCountableFood(text)) return { text, grams: '', unit: 'piece', quantity: 1, size };
-  return result;
+  return fallback;
 }
