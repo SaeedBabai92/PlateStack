@@ -1,5 +1,6 @@
 // Check weights, meal details and goals before they reach the diary.
 import { nutritionTotal } from './nutrition.js';
+import { servingGrams } from './servings.js';
 
 export const meals = ['breakfast', 'lunch', 'dinner', 'snack'];
 export const preparations = ['asIs', 'raw', 'cooked'];
@@ -42,6 +43,11 @@ export function parseEntry(form) {
   const { meal, preparation } = form;
   if (!name || !meals.includes(meal) || !preparations.includes(preparation)) return null;
   const entry = { name, meal, preparation, grams: number(form.grams), per100g: readNutrients(form) };
+  if (form.serving) {
+    const { unit, quantity, unitGrams } = form.serving;
+    entry.serving = { unit, quantity: number(quantity), unitGrams: number(unitGrams) };
+    entry.grams = servingGrams(entry.serving);
+  }
   if (form.fineliId !== undefined) {
     if (!Number.isSafeInteger(form.fineliId) || form.fineliId <= 0) return null;
     entry.fineliId = form.fineliId;
@@ -59,6 +65,9 @@ export function parseEntry(form) {
 export function validateDay(entries) {
   if (!Array.isArray(entries)) throw new Error('Invalid day');
   for (const entry of entries) {
+    if (entry?.serving !== undefined && (!entry.serving || servingGrams(entry.serving) !== entry.grams)) {
+      throw new Error('Invalid serving');
+    }
     if (entry?.fineliId !== undefined && (!Number.isSafeInteger(entry.fineliId) || entry.fineliId <= 0)) {
       throw new Error('Invalid food ID');
     }

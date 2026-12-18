@@ -1,0 +1,128 @@
+// Show only volume conversions supplied for this food. Users can weigh their own piece.
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { defaultWeight, exactQuantity, measuresFor, servingGrams } from '../servings';
+import { colors } from '../theme';
+
+function Choice({ selected, onPress, children }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
+      style={[styles.choice, selected && styles.active]}>
+      <Text style={[styles.label, selected && styles.white]}>{children}</Text>
+    </Pressable>
+  );
+}
+
+export default function ServingInput({ values, onChange, t, language }) {
+  const [custom, setCustom] = useState(false);
+  const [weights, setWeights] = useState({});
+  const [needsAmount, setNeedsAmount] = useState(false);
+  const { grams, serving, fineliId } = values;
+  const measures = measuresFor(fineliId);
+  const unit = serving?.unit ?? 'g';
+  const options = measures[unit] ?? [];
+  const units = ['g', ...new Set([...Object.keys(measures), ...Object.keys(weights)])];
+  if (!units.includes(unit)) units.push(unit);
+  const display = value => language === 'fi' ? String(value).replace('.', ',') : String(value);
+  const number = value => Number(String(value).replace(',', '.'));
+  const quantity = number(serving?.quantity);
+  const weight = number(serving?.unitGrams);
+  const label = serving ? t.amount + ' (' + t[unit] + ')' : t.weight;
+
+  function update(changes) {
+    setNeedsAmount(false);
+    onChange({ grams: '', serving: { ...serving, ...changes } });
+  }
+
+  function select(next) {
+    if (unit === next) return;
+    setCustom(false);
+    setNeedsAmount(false);
+    if (serving && weight > 0) setWeights({ ...weights, [unit]: weight });
+    if (next === 'g') {
+      const total = servingGrams({ unit, quantity, unitGrams: weight });
+      onChange({ grams: total > 0 ? display(total) : '', serving: undefined });
+      return;
+    }
+    const unitGrams = weights[next] ?? defaultWeight(measures[next]) ?? '';
+    let count = 1;
+    if (unit === 'g' && number(grams) > 0) count = exactQuantity(number(grams), unitGrams);
+    if (unit === 'dl' && next === 'ml') count = Math.round(quantity * 100);
+    if (unit === 'ml' && next === 'dl') count = exactQuantity(quantity, 100);
+    if (!count && unitGrams) setNeedsAmount(true);
+    onChange({ grams: '', serving: { unit: next, quantity: display(count || ''), unitGrams } });
+  }
+
+  function step(delta) {
+    const value = Math.round(((quantity || 0) + delta) * 100) / 100;
+    if (value > 0) update({ quantity: display(value) });
+  }
+
+  return (
+    <View style={styles.block}>
+      <View style={styles.row} accessibilityLabel={t.unitLabel}>
+        {units.map(key => <Choice key={key} selected={unit === key} onPress={() => select(key)}>{t[key]}</Choice>)}
+      </View>
+      {needsAmount && <Text style={styles.note}>{t.enterAmount}</Text>}
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.row}>
+        {serving && <Pressable accessibilityRole="button" accessibilityLabel={t.decrease}
+          disabled={!(quantity > 1)} style={styles.step} onPress={() => step(-1)}>
+          <Text style={[styles.symbol, !(quantity > 1) && styles.dim]}>−</Text>
+        </Pressable>}
+        <TextInput accessibilityLabel={label} inputMode="decimal" selectTextOnFocus
+          value={display(serving ? serving.quantity : grams)} placeholder={serving ? '1' : '150'}
+          onChangeText={value => serving ? update({ quantity: value }) : onChange({ grams: value })}
+          style={[styles.input, !!serving && styles.center]} />
+        {serving && <Pressable accessibilityRole="button" accessibilityLabel={t.increase}
+          style={styles.step} onPress={() => step(1)}><Text style={styles.symbol}>+</Text></Pressable>}
+      </View>
+      {!!serving && options.length > 1 && (
+        <View style={styles.row}>
+          {options.map(item => (
+            <Choice key={item.label} selected={!custom && weight === item.grams}
+              onPress={() => { setCustom(false); update({ unitGrams: item.grams }); }}>
+              {t[item.label]} · {display(item.grams)} g
+            </Choice>
+          ))}
+        </View>
+      )}
+      {!!serving && (custom || !options.length || !options.some(item => item.grams === weight) ? (
+        <View style={styles.block}>
+          {!options.length && !weight && <Text style={styles.note}>{t.missingWeight}</Text>}
+          <Text style={styles.label}>{t.gramsPerUnit}</Text>
+          <TextInput accessibilityLabel={t.gramsPerUnit} inputMode="decimal" selectTextOnFocus
+            style={styles.input} value={display(serving.unitGrams)}
+            onChangeText={value => update({ unitGrams: value })} />
+        </View>
+      ) : (
+        <View style={styles.row}>
+          <Text style={styles.note}>1 {t[unit].toLowerCase()} ≈ {display(weight)} g</Text>
+          {['piece', 'portion'].includes(unit) && (
+            <Pressable accessibilityRole="button" onPress={() => setCustom(true)} style={styles.link}>
+              <Text style={styles.label}>{t.changeWeight}</Text>
+            </Pressable>
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  block: { gap: 7 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, justifyContent: 'space-between' },
+  choice: { flexGrow: 1, minWidth: 42, minHeight: 42, paddingHorizontal: 9, backgroundColor: '#EFF3EC',
+    alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  label: { fontWeight: '600', fontSize: 14, color: colors.primary },
+  note: { color: '#52685E', fontSize: 14, lineHeight: 20 },
+  active: { backgroundColor: colors.primary },
+  white: { color: '#fff' },
+  input: { flexGrow: 1, minWidth: 55, minHeight: 46, paddingHorizontal: 12, borderWidth: 1,
+    borderRadius: 12, borderColor: '#A8C4B5', backgroundColor: '#FBFCFA', color: colors.text, fontSize: 17 },
+  center: { flex: 1, textAlign: 'center', fontWeight: '600' },
+  step: { height: 46, width: 46, backgroundColor: '#E1F1D1', borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  symbol: { fontSize: 24, color: colors.primary },
+  dim: { opacity: 0.4 },
+  link: { justifyContent: 'center', minHeight: 40, paddingHorizontal: 4 },
+});

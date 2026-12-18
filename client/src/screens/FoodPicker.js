@@ -4,7 +4,9 @@ import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import Svg, { Path } from 'react-native-svg';
 
 import { dayKey, shiftDay } from '../diary';
-import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods } from '../foodSearch';
+import { diaryFoods, findFoods, foods, searchDiaryFoods } from '../foodSearch';
+import { portionQuery } from '../portionQuery';
+import { defaultWeight, measuresFor } from '../servings';
 import { listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
 import { readDays, readFavorites, writeFavorites } from '../storage/diary';
@@ -15,7 +17,8 @@ const pageSize = 20;
 
 export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const { query, filter } = search;
-  const { text, grams } = readQuery(query);
+  const request = useMemo(() => portionQuery(query), [query]);
+  const { text, unit } = request;
   const [focused, setFocused] = useState(false);
   const [ids, setIds] = useState(null);
   const [products, setProducts] = useState([]);
@@ -26,9 +29,17 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const microphone = useRef(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
-  const { results, approximate } = useMemo(() => text
-    ? findFoods(text, filter)
-    : { results: (ids ?? []).map((id) => foods.get(id)).filter(Boolean) }, [text, filter, ids]);
+  const { results, approximate } = useMemo(() => {
+    if (!text) return { results: (ids ?? []).map(id => foods.get(id)).filter(Boolean) };
+    const found = findFoods(text, filter);
+    if (unit) {
+      // Within the same food, show variants with a known weight for the requested unit first.
+      const firstName = found.results[0]?.names[0];
+      const preferred = food => food.names[0] === firstName && !!measuresFor(food.id)[unit]?.length;
+      found.results.sort((a, b) => Number(preferred(b)) - Number(preferred(a)));
+    }
+    return found;
+  }, [text, filter, ids, unit]);
   const ownFoods = useMemo(() => searchDiaryFoods(products, text, filter), [products, text, filter]);
 
   useEffect(() => {
@@ -145,7 +156,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
         {ownFoods.length > 0 && <Text style={styles.bold}>{t.myProducts}</Text>}
         {ownFoods.slice(0, limit).map(food => (
           <Pressable key={food.name + ':' + food.preparation} accessibilityRole="button"
-            style={styles.result} onPress={() => choose(food, grams, text)}>
+            style={styles.result} onPress={() => choose(food, request)}>
             <Text style={styles.bold}>{food.name}</Text>
             <Text style={styles.detail}>{t[food.preparation]} · {Math.round(food.per100g.kcal)} kcal / 100 g</Text>
           </Pressable>
@@ -157,12 +168,14 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
           const selected = ids?.includes(food.id);
           const { kcal, protein } = food.per100g;
           const name = food[language];
+          const unitWeight = unit && defaultWeight(measuresFor(food.id)[unit]);
           return (
             <View key={food.id} style={styles.row}>
-              <Pressable accessibilityRole="button" onPress={() => choose(food, grams, text)}
+              <Pressable accessibilityRole="button" onPress={() => choose(food, request)}
                 style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
                 <Text style={styles.bold}>{name}</Text>
                 <Text style={styles.detail}>{t[food.preparation]} · {Math.round(kcal)} kcal · {t.protein} {protein.toLocaleString(language)} g / 100 g</Text>
+                {!!unitWeight && <Text style={styles.detail}>1 {t[unit].toLowerCase()} ≈ {unitWeight.toLocaleString(language)} g</Text>}
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }}
                 accessibilityLabel={(selected ? t.favoriteRemove : t.favoriteAdd) + ' · ' + name}
@@ -182,7 +195,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
           </Pressable>
         )}
       </ScrollView>
-      <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, grams, text)}>
+      <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, request)}>
         <Icon path="M5 12h14M12 5v14" size={18} />
         <Text style={styles.bold}>{t.enterManual}</Text>
       </Pressable>

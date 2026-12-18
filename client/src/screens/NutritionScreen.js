@@ -8,6 +8,7 @@ import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
 import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
 import { nutritionTotal } from '../nutrition';
 import { foods } from '../foodSearch';
+import { servingLabel } from '../servings';
 import DailyProgress from './DailyProgress';
 import MealList, { Icon } from './MealList';
 import DiaryForm from './DiaryForm';
@@ -160,7 +161,7 @@ export default function NutritionScreen({ t, language, onBack }) {
                     {entries.slice(-4).reverse().map((entry, i) => (
                       <Pressable key={i} style={styles.pill} onPress={() => setEditor({ entry })}
                         accessibilityRole="button" accessibilityLabel={t.repeat + ' · ' + entry.name + ' · ' + t[entry.preparation]}>
-                        <Text numberOfLines={1} style={styles.note}>+ {entry.name} · {entry.grams.toLocaleString(language)} g</Text>
+                        <Text numberOfLines={1} style={styles.note}>+ {entry.name} · {servingLabel(entry, t, language)}</Text>
                       </Pressable>
                     ))}
                   </View>

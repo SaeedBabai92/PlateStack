@@ -5,6 +5,9 @@ import { meals, preparations, nutrients, parseEntry, parseGoals } from '../diary
 import { nutritionTotal } from '../nutrition';
 import { colors } from '../theme';
 import FoodPicker from './FoodPicker';
+import ServingInput from './ServingInput';
+import { foodAmount, servingLabel } from '../servings';
+import { foods } from '../foodSearch';
 
 function Field({ label, value, onChange, placeholder, numeric = true }) {
   return (
@@ -55,7 +58,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     const initial = isGoals ? goals : entry?.per100g;
     const form = {
       fineliId: entry?.fineliId,
-      name: entry?.name, grams: entry ? decimal(entry.grams) : '',
+      name: entry?.name, grams: entry ? decimal(entry.grams) : '', serving: entry?.serving,
       preparation: entry?.preparation ?? 'asIs', meal: entry?.meal ?? meal,
     };
     for (const key of nutrients) form[key] = initial ? decimal(initial[key]) : '';
@@ -68,15 +71,15 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   const parsed = isGoals ? parseGoals(values) : parseEntry(values);
   const preview = !isGoals && parsed && nutritionTotal([parsed]);
 
-  function choose(food, grams, text) {
-    // Keep an edited portion when switching foods. A new search weight takes priority.
+  function choose(food, query) {
+    const sameFood = food?.names && food.names[0] === foods.get(values.fineliId)?.names[0];
     const next = {
-      fineliId: food?.id, name: food?.name ?? food?.[language] ?? text,
+      fineliId: food?.id, name: food?.name ?? food?.[language] ?? query.text,
       meal: values.meal, preparation: food?.preparation ?? 'asIs',
-      grams: grams === '' ? values.grams : decimal(grams),
+      ...foodAmount(food, query, sameFood ? values.serving : undefined),
     };
     for (const key of nutrients) next[key] = food ? decimal(food.per100g[key]) : '';
-    setSearch({ ...search, query: text });
+    setSearch({ ...search, query: query.text });
     setValues(next);
     setError(null);
     setSearching(false);
@@ -86,7 +89,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     setValues((prev) => {
       // Changing preparation requires matching nutrition data for the new weight.
       if (key === 'preparation' && prev.preparation !== value) {
-        return { ...prev, preparation: value, kcal: '', protein: '', carbs: '', fat: '' };
+        return { ...prev, preparation: value, serving: undefined, kcal: '', protein: '', carbs: '', fat: '' };
       }
       return { ...prev, [key]: value };
     });
@@ -96,7 +99,8 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   async function submit() {
     if (busy) return;
     if (!confirm && !parsed) {
-      setError(isGoals ? 'invalidGoal' : values.fineliId ? 'invalidWeight' : 'invalidEntry');
+      setError(isGoals ? 'invalidGoal' : !values.fineliId ? 'invalidEntry' :
+        values.serving ? 'invalidServing' : 'invalidWeight');
       return;
     }
     setBusy(true);
@@ -138,7 +142,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
             <>
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
                 {confirm ? (
-                  <Text style={styles.label}>{entry.name} · {decimal(entry.grams)} g</Text>
+                  <Text style={styles.label}>{entry.name} · {servingLabel(entry, t, language)}</Text>
                 ) : (
                   <>
                     {isGoals ? <Text style={styles.hint}>{t.goalsHint}</Text> : (
@@ -159,7 +163,10 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
                               onChange={change('preparation')} t={t} />
                           </>
                         )}
-                        <Field label={t.weight} value={values.grams} onChange={change('grams')} placeholder="150" />
+                        <ServingInput values={values} t={t} language={language} onChange={amount => {
+                          setValues(prev => ({ ...prev, ...amount }));
+                          setError(null);
+                        }} />
                         {!values.fineliId && (
                           <View style={styles.block}>
                             <Text style={styles.subtitle}>{t.per100g}</Text>
@@ -180,7 +187,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
                     )}
                     {!!preview && (
                       <View style={styles.preview} accessibilityLiveRegion="polite">
-                        <Text style={styles.label}>{t.portion} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
+                        <Text style={styles.label}>{parsed.serving ? servingLabel(parsed, t, language) : t.portion} · {decimal(Math.round(preview.kcal * 10) / 10)} kcal</Text>
                         <Macros t={t} value={(key) => decimal(Math.round(preview[key] * 10) / 10)} />
                       </View>
                     )}
@@ -231,7 +238,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 14, lineHeight: 20, color: '#52685E' },
   label: { fontSize: 15, fontWeight: '600', color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  option: { flexGrow: 1, minHeight: 41, paddingHorizontal: 9, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  option: { flexGrow: 1, flexBasis: '42%', minHeight: 41, paddingHorizontal: 7, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   optionText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
   green: { backgroundColor: colors.primary },
   white: { color: '#fff' },

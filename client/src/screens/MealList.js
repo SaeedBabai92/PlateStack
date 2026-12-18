@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useState } from 'react';
 import { colors } from '../theme';
 import { meals } from '../diary';
+import { servingLabel } from '../servings';
 import { nutritionTotal } from '../nutrition';
 
 const icons = {
@@ -67,7 +68,7 @@ export default function MealList({ t, language, entries, open }) {
                   style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
                   <View style={styles.fill}>
                     <Text style={styles.bold}>{entry.name}</Text>
-                    <Text style={styles.note}>{entry.grams.toLocaleString(language)} g · {t[entry.preparation]}</Text>
+                    <Text style={styles.note}>{servingLabel(entry, t, language)} · {t[entry.preparation]}</Text>
                   </View>
                   <Text style={styles.note}>{energy([entry])}</Text>
                   <Icon size={16} path="m5 15 11-11 4 4L9 19l-5 1Z M13 7l4 4" />
