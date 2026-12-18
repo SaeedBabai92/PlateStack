@@ -10,9 +10,8 @@ import { foodAmount, servingLabel } from '../servings';
 import { foods } from '../foodSearch';
 import { preparationChoices, preparationLabel, changePreparation } from '../preparations';
 import { twoFoods } from '../portionQuery';
-import { validBarcode } from '../barcode';
 import { formMessages } from '../i18n/formMessages';
-import { goalDifference, macrosTooHigh, productToRemember, remainingAfter } from '../foodChecks';
+import { barcodeErrorKey, labelDifference, goalDifference, macrosTooHigh, productToRemember, remainingAfter } from '../foodChecks';
 
 function Field({ label, value, onChange, placeholder, numeric = true }) {
   return (
@@ -86,7 +85,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     return form;
   });
   const [confirm, setConfirm] = useState(false);
-  const [checkGoals, setCheckGoals] = useState(false);
+  const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [dayChanged, setDayChanged] = useState(false);
@@ -94,7 +93,8 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   const variants = preparationChoices(values.fineliId);
   const drink = values.basis === 'ml';
   const parsed = isGoals ? parseGoals(values) : parseEntry(values);
-  const estimate = isGoals && parsed ? goalDifference(parsed) : null;
+  const estimate = !parsed ? null : isGoals ? goalDifference(parsed) : labelDifference(parsed, source);
+  const reviewValues = isGoals ? parsed : parsed?.per100g;
   const invalidSum = !isGoals && parsed && macrosTooHigh(parsed);
   const preview = !isGoals && parsed && !invalidSum && nutritionTotal([parsed]);
   const remaining = preview && !ingredient && remainingAfter(goals, entries, parsed, index);
@@ -154,13 +154,14 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
       return { ...prev, [key]: key === 'barcode' ? value.trim() || undefined : value };
     });
     setError(null);
-    setCheckGoals(false);
+    setReview(null);
   };
 
   async function submit(addNext = false) {
     if (busy) return;
-    if (!confirm && values.barcode && !validBarcode(values.barcode)) {
-      setError('barcodeError');
+    const barcodeError = barcodeErrorKey(values.barcode);
+    if (!confirm && barcodeError) {
+      setError(barcodeError);
       return;
     }
     if (!confirm && (!parsed || remaining === null)) {
@@ -172,14 +173,14 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
       setError('macroError');
       return;
     }
-    if (estimate !== null && !checkGoals) {
-      setCheckGoals(true);
+    if (!confirm && estimate !== null && !review) {
+      setReview({ addNext });
       return;
     }
     setBusy(true);
     try {
       const product = !confirm && !isGoals ? productToRemember(parsed, source) : undefined;
-      await save(confirm ? null : parsed, addNext, product, nextFood);
+      await save(confirm ? null : parsed, review?.addNext ?? addNext, product, nextFood);
     } catch (error) {
       if (error.name === 'DayChangedError') setDayChanged(true);
       else setError('diaryWriteError');
@@ -191,9 +192,9 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     if (busy) return;
     if (dayChanged) {
       close(true);
-    } else if (checkGoals) {
+    } else if (review) {
       setError(null);
-      setCheckGoals(false);
+      setReview(null);
     } else if (previousSearch) {
       setSearch(previousSearch);
       setPreviousSearch(null);
@@ -204,7 +205,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     } else close();
   }
 
-  const addAnother = !isGoals && !editing && !dayChanged && !ingredient && !checkGoals && (
+  const addAnother = !isGoals && !editing && !dayChanged && !ingredient && !review && (
     <Pressable accessibilityRole="button" disabled={busy} onPress={() => submit(true)}
       style={compact ? styles.moreInline : styles.more}>
       <Text style={styles.label}>{nextFood ? t.saveNext + ' · ' + nextFood : t.saveAndAdd}</Text>
@@ -223,9 +224,9 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
               <Text style={styles.title} accessibilityRole="header">{confirm ? t.removePrompt : title}</Text>
               {!isGoals && !ingredient && <Text style={styles.hint}>{searching || variants ? t[values.meal] + ' · ' : ''}{date}</Text>}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={previousSearch || checkGoals ? t.backToEntry : t.close}
-              onPress={cancel} style={previousSearch || checkGoals ? styles.remove : styles.close}>
-              {previousSearch || checkGoals ? <Text style={styles.label}>{t.backToEntry}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={previousSearch || review ? t.backToEntry : t.close}
+              onPress={cancel} style={previousSearch || review ? styles.remove : styles.close}>
+              {previousSearch || review ? <Text style={styles.label}>{t.backToEntry}</Text>
                 : <Text style={{ color: colors.primary, fontSize: 24 }}>×</Text>}
             </Pressable>
           </View>
@@ -238,12 +239,13 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
           ) : (
             <>
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-                {checkGoals ? (
+                {review ? (
                   <View style={styles.block}>
-                    <Text style={styles.label}>{labels.energyEstimate} {estimate.toLocaleString(language)} kcal.</Text>
-                    <Text style={styles.hint}>{t.goal} {parsed.kcal.toLocaleString(language)} kcal</Text>
-                    <Macros t={t} value={key => decimal(parsed[key])} />
-                    <Text style={styles.label}>{labels.keepQuestion}</Text>
+                    {!isGoals && <Text style={styles.label}>{parsed.name} · {drink ? labels.ml : labels.g}</Text>}
+                    <Text style={styles.label}>{isGoals ? labels.energyEstimate : labels.foodEstimate} {estimate.toLocaleString(language)} kcal.</Text>
+                    <Text style={styles.hint}>{isGoals ? t.goal : labels.enteredEnergy} {reviewValues.kcal.toLocaleString(language)} kcal</Text>
+                    <Macros t={t} value={key => decimal(reviewValues[key])} />
+                    <Text style={styles.label}>{isGoals ? labels.keepQuestion : labels.keepLabelQuestion}</Text>
                   </View>
                 ) : confirm ? (
                   <Text style={styles.label}>{entry.name} · {servingLabel(entry, t, language)}</Text>
@@ -270,6 +272,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                             <Field label={labels.barcode} value={values.barcode} onChange={change('barcode')} />
                             <Options title={labels.basis} options={['g', 'ml']} value={values.basis ?? 'g'}
                               onChange={change('basis')} t={labels} />
+                            <Text style={styles.hint}>{labels.basisHint}</Text>
                             <Options title={drink ? labels.preparation : t.preparation} options={preparations} value={values.preparation}
                               onChange={change('preparation')} t={t} />
                           </>
@@ -283,7 +286,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                           </View>
                         )}
                         {drink ? (
-                          <Field label={labels.volume} value={values.grams} onChange={change('grams')} placeholder="250" />
+                          <Field label={labels.volume} value={values.grams} onChange={change('grams')} placeholder="" />
                         ) : (
                           <ServingInput key={values.fineliId} values={values} t={t} language={language} onChange={amount => {
                             setValues(prev => ({ ...prev, ...amount }));
@@ -346,16 +349,16 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                 <Text accessibilityRole="alert" style={styles.error}>{dayChanged ? t.dayChanged : labels[error] ?? t[error]}</Text>
               )}
               {!compact && addAnother}
-              {compact && !confirm && !error && !dayChanged && !checkGoals && summary && (
+              {compact && !confirm && !error && !dayChanged && !review && summary && (
                 <Text accessibilityLiveRegion="polite" style={[styles.label, styles.summary]}>{summary}</Text>
               )}
               <View style={[styles.actions, compact && styles.compactActions]}>
                 <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
-                  <Text style={styles.label}>{dayChanged ? t.close : checkGoals ? labels.edit : t.cancel}</Text>
+                  <Text style={styles.label}>{dayChanged ? t.close : review ? labels.edit : t.cancel}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" disabled={busy || dayChanged} onPress={() => submit()}
                   style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy || dayChanged) && { opacity: 0.7 }]}>
-                  <Text style={[styles.label, styles.white]}>{busy ? t.saving : checkGoals ? labels.separate : confirm ? t.confirmDelete : t.save}</Text>
+                  <Text style={[styles.label, styles.white]}>{busy ? t.saving : review ? (isGoals ? labels.separate : labels.keepLabel) : confirm ? t.confirmDelete : t.save}</Text>
                 </Pressable>
               </View>
             </>

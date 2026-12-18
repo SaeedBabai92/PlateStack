@@ -1,5 +1,11 @@
 import { nutrients, remainingAmount } from './diary.js';
 import { nutritionTotal } from './nutrition.js';
+import { validBarcode } from './barcode.js';
+
+export function barcodeErrorKey(code) {
+  if (!code || validBarcode(code)) return null;
+  return /^(?:\d{8}|\d{13})$/.test(code) ? 'barcodeChecksum' : 'barcodeError';
+}
 
 // Check the label on input only. Older saved days must still be readable.
 export function macrosTooHigh(entry) {
@@ -10,9 +16,26 @@ export function macrosTooHigh(entry) {
 }
 
 // This rough comparison never replaces the calories on the label or the goal.
+function macroEnergy({ protein, carbs, fat }) {
+  return 4 * (protein + carbs) + 9 * fat;
+}
+
 export function goalDifference(goals) {
-  const estimate = 4 * (goals.protein + goals.carbs) + 9 * goals.fat;
+  const estimate = macroEnergy(goals);
   return Math.abs(estimate - goals.kcal) > goals.kcal * 0.05 ? Math.round(estimate) : null;
+}
+
+export function labelDifference(entry, source) {
+  if (entry.fineliId || entry.recipe) return null;
+  // Reusing a checked label with another portion does not need another warning.
+  if (source && (source.basis ?? 'g') === (entry.basis ?? 'g') &&
+      nutrients.every(key => source.per100g[key] === entry.per100g[key])) return null;
+
+  // Fibre and other ingredients can add energy. Only flag large differences.
+  const { kcal } = entry.per100g;
+  const estimate = macroEnergy(entry.per100g);
+  const difference = Math.round(Math.abs(estimate - kcal) * 100) / 100;
+  return difference > 20 && difference > kcal * 0.2 ? Math.round(estimate) : null;
 }
 
 export function remainingAfter(goals, entries, nextEntry, index) {

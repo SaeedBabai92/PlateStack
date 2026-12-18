@@ -10,7 +10,8 @@ import { preparationLabel, preferredPreparations, preferLastMatch } from '../pre
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
-import { validBarcode } from '../barcode';
+import { barcodeErrorKey } from '../foodChecks';
+import { formMessages } from '../i18n/formMessages';
 import { canScan, scan } from '../scan';
 import { readDays, readFavorites, readProducts, writeFavorites } from '../storage/diary';
 import { productKey } from '../products';
@@ -18,12 +19,26 @@ import { colors } from '../theme';
 import { Icon } from './MealList';
 
 const pageSize = 20;
+const barcodePattern = /^(?:\d{8}|\d{13})$/;
+
+function emptyMessage(text, t, labels) {
+  if (!text) return t.favoriteHint;
+  if (barcodePattern.test(text)) {
+    const error = barcodeErrorKey(text);
+    return error ? labels[error] : t.unknownCode;
+  }
+  return text.includes('%') ? t.noExactFood : t.noFoods;
+}
 
 function ResultDetails({ food, request, t, language }) {
   const portion = searchPortion(food, request);
   const format = value => value.toLocaleString(language, { maximumFractionDigits: 1 });
   const { kcal, protein } = portion?.total ?? food.per100g;
   const missing = (request.unit || request.grams) && !portion;
+  const labels = formMessages[language];
+  let hint = food.basis === 'ml' ? t.volumeNeeded : t.weightNeeded;
+  if (food.basis === 'ml' && request.grams) hint = labels.needVolume;
+  if (food.basis !== 'ml' && ['ml', 'dl'].includes(request.unit)) hint = labels.needWeight;
   return (
     <>
       <Text style={styles.detail}>
@@ -32,7 +47,7 @@ function ResultDetails({ food, request, t, language }) {
       <Text style={styles.detail}>
         <Text style={styles.energy}>{format(kcal)} kcal</Text> · {t.protein} {format(protein)} g{food.version ? " · Fineli " + food.version : ""}
       </Text>
-      {!!missing && <Text style={styles.detail}>{food.basis === 'ml' ? t.volumeNeeded : t.weightNeeded}</Text>}
+      {!!missing && <Text style={styles.detail}>{hint}</Text>}
     </>
   );
 }
@@ -63,7 +78,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       const favorites = (ids ?? []).filter(id => !recent.some(entry => entry.fineliId === id));
       return { results: library ? [] : favorites.map(favoriteFood).filter(Boolean) };
     }
-    if (/^(?:\d{8}|\d{13})$/.test(text)) return { results: [] };
+    if (barcodePattern.test(text)) return { results: [] };
     const found = findFoods(text);
     const all = found.results;
     // Do not show a raw/cooked switch for a single preparation or a barcode.
@@ -150,7 +165,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     try {
       const code = await scan(t.scanBarcode);
       if (code === null) return;
-      if (validBarcode(code)) update(code, 'all');
+      if (barcodePattern.test(code)) update(code, 'all');
       else setError('scanFailed');
     } catch (error) {
       setError((error.code || error.message) === 'ERR_PERMISSION' ? 'scanDenied' : 'scanFailed');
@@ -312,7 +327,9 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
         {!pair && !ownFoods.length && !packages.length && !results.length && (text || ids?.length === 0) && (
-          <Text style={styles.empty}>{validBarcode(text) ? t.unknownCode : text.includes('%') ? t.noExactFood : text ? t.noFoods : t.favoriteHint}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.empty}>
+            {emptyMessage(text, t, formMessages[language])}
+          </Text>
         )}
         {results.slice(0, limit).map((food) => {
           const selected = ids?.includes(food.id);
