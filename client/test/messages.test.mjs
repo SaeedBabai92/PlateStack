@@ -10,6 +10,7 @@ test('both languages cover the same labels and empty states', () => {
   for (const key of ['choose', 'language', 'home', 'nutrition', 'training', 'nutritionNote', 'trainingNote',
     'diary', 'dayProgress', 'addFood', 'editGoals', 'diaryReadError', 'diaryWriteError',
     'calendar', 'previousMonth', 'nextMonth', 'dayEnergy', 'calendarError',
+    'trends', 'weekView', 'monthView', 'previousPeriod', 'history', 'averageHint',
     'dayChanged', 'searchFood', 'changeFood', 'favorites', 'favoriteError', 'enterManual']) {
     assert.ok(keys.includes(key), key);
   }

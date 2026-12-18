@@ -12,6 +12,7 @@ import DailyProgress from './DailyProgress';
 import MealList, { Icon } from './MealList';
 import DiaryForm from './DiaryForm';
 import DiaryCalendar from './DiaryCalendar';
+import DiaryTrends from './DiaryTrends';
 
 export default function NutritionScreen({ t, language, onBack }) {
   const { width, fontScale } = useWindowDimensions();
@@ -117,11 +118,18 @@ export default function NutritionScreen({ t, language, onBack }) {
             <Icon path="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4" size={18} />
             <Text style={styles.bold}>{t.calendar}</Text>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setPanel('trends')} style={styles.tool}>
+            <Icon path="M4 20h16M6 16v-5m6 5V4m6 12V8" size={18} />
+            <Text style={styles.bold}>{t.trends}</Text>
+          </Pressable>
         </View>
       </View>
       {panel === 'calendar' && (
         <DiaryCalendar day={day} today={today} language={language} t={t}
           onSelect={selectDay} onClose={() => setPanel(null)} />
+      )}
+      {panel === 'trends' && (
+        <DiaryTrends day={day} language={language} t={t} onSelect={selectDay} onClose={() => setPanel(null)} />
       )}
       {failed ? (
         <View style={styles.notice}>
