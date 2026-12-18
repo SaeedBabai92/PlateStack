@@ -64,6 +64,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [dayChanged, setDayChanged] = useState(false);
   const parsed = isGoals ? parseGoals(values) : parseEntry(values);
   const preview = !isGoals && parsed && nutritionTotal([parsed]);
 
@@ -102,14 +103,17 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     try {
       await save(confirm ? null : parsed);
     } catch (error) {
-      setError(error.name === 'DayChangedError' ? 'dayChanged' : 'diaryWriteError');
+      if (error.name === 'DayChangedError') setDayChanged(true);
+      else setError('diaryWriteError');
       setBusy(false);
     }
   }
 
   function cancel() {
     if (busy) return;
-    if (confirm) {
+    if (dayChanged) {
+      close(true);
+    } else if (confirm) {
       setError(null);
       setConfirm(false);
     } else close();
@@ -194,13 +198,15 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
                   </>
                 )}
               </ScrollView>
-              {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
+              {(dayChanged || error) && (
+                <Text accessibilityRole="alert" style={styles.error}>{dayChanged ? t.dayChanged : t[error]}</Text>
+              )}
               <View style={styles.actions}>
                 <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
-                  <Text style={styles.label}>{t.cancel}</Text>
+                  <Text style={styles.label}>{dayChanged ? t.close : t.cancel}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" disabled={busy} onPress={submit}
-                  style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy) && { opacity: 0.7 }]}>
+                <Pressable accessibilityRole="button" disabled={busy || dayChanged} onPress={submit}
+                  style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy || dayChanged) && { opacity: 0.7 }]}>
                   <Text style={[styles.label, styles.white]}>{busy ? t.saving : confirm ? t.confirmDelete : t.save}</Text>
                 </Pressable>
               </View>
