@@ -194,6 +194,11 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     } else close();
   }
 
+  // Keep the weighed amount and its preview together on a small phone.
+  const mealSelector = !ingredient && !isGoals && (
+    <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />
+  );
+
   return (
     <Modal visible transparent animationType="fade" onRequestClose={cancel}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
@@ -201,7 +206,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title} accessibilityRole="header">{confirm ? t.removePrompt : title}</Text>
-              {!isGoals && !ingredient && <Text style={styles.hint}>{searching ? t[values.meal] + ' · ' : ''}{date}</Text>}
+              {!isGoals && !ingredient && <Text style={styles.hint}>{searching || variants ? t[values.meal] + ' · ' : ''}{date}</Text>}
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={previousSearch || checkGoals ? t.backToEntry : t.close}
               onPress={cancel} style={previousSearch || checkGoals ? styles.remove : styles.close}>
@@ -231,7 +236,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                   <>
                     {isGoals ? <Text style={styles.hint}>{t.goalsHint}</Text> : (
                       <>
-                        {!ingredient && <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />}
+                        {!variants && mealSelector}
                         {fixedFood ? (
                           <View style={styles.foodRow}>
                             <View style={styles.foodInfo}>
@@ -271,6 +276,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                           }} />
                         )}
                         {variants && <Text style={styles.hint}>{t.weighedAmount}</Text>}
+                        {variants && mealSelector}
                         {!fixedFood && (
                           <View style={styles.block}>
                             <Text style={styles.subtitle}>{drink ? labels.per100ml : t.per100g}</Text>
