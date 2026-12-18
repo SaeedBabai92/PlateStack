@@ -53,6 +53,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   const decimal = (n) => language === 'fi' ? String(n).replace('.', ',') : String(n);
   const [search, setSearch] = useState({ query: '', filter: 'all' });
   const [searching, setSearching] = useState(!isGoals && !entry);
+  const [previousSearch, setPreviousSearch] = useState(null);
   const title = searching ? t.searchFood : isGoals ? t.goalsTitle : editing ? t.editFood : t.addFood;
   const [values, setValues] = useState(() => {
     const initial = isGoals ? goals : entry?.per100g;
@@ -76,10 +77,14 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     const next = {
       fineliId: food?.id, name: food?.name ?? food?.[language] ?? query.text,
       meal: values.meal, preparation: food?.preparation ?? 'asIs',
-      ...foodAmount(food, query, sameFood ? values.serving : undefined),
+      ...foodAmount(food, query, {
+        grams: values.serving ? '' : values.grams,
+        serving: sameFood ? values.serving : undefined,
+      }),
     };
     for (const key of nutrients) next[key] = food ? decimal(food.per100g[key]) : '';
     setSearch({ ...search, query: query.text });
+    setPreviousSearch(null);
     setValues(next);
     setError(null);
     setSearching(false);
@@ -96,7 +101,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     setError(null);
   };
 
-  async function submit() {
+  async function submit(addNext = false) {
     if (busy) return;
     if (!confirm && !parsed) {
       setError(isGoals ? 'invalidGoal' : !values.fineliId ? 'invalidEntry' :
@@ -105,7 +110,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     }
     setBusy(true);
     try {
-      await save(confirm ? null : parsed);
+      await save(confirm ? null : parsed, addNext);
     } catch (error) {
       if (error.name === 'DayChangedError') setDayChanged(true);
       else setError('diaryWriteError');
@@ -117,6 +122,10 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
     if (busy) return;
     if (dayChanged) {
       close(true);
+    } else if (previousSearch) {
+      setSearch(previousSearch);
+      setPreviousSearch(null);
+      setSearching(false);
     } else if (confirm) {
       setError(null);
       setConfirm(false);
@@ -132,8 +141,10 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
               <Text style={styles.title} accessibilityRole="header">{confirm ? t.removePrompt : title}</Text>
               {!isGoals && <Text style={styles.hint}>{searching ? t[values.meal] + ' · ' : ''}{date}</Text>}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={cancel} style={styles.close}>
-              <Text style={{ color: colors.primary, fontSize: 24 }}>×</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={previousSearch ? t.backToEntry : t.close}
+              onPress={cancel} style={previousSearch ? styles.remove : styles.close}>
+              {previousSearch ? <Text style={styles.label}>{t.backToEntry}</Text>
+                : <Text style={{ color: colors.primary, fontSize: 24 }}>×</Text>}
             </Pressable>
           </View>
           {searching ? (
@@ -193,7 +204,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
                     )}
                     {!isGoals && (values.fineliId || !entry) && (
                       <Pressable accessibilityRole="button" disabled={busy} style={styles.remove}
-                        onPress={() => setSearching(true)}>
+                        onPress={() => { setPreviousSearch(search); setSearching(true); }}>
                         <Text style={styles.label}>{t.changeFood}</Text>
                       </Pressable>
                     )}
@@ -208,11 +219,16 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
               {(dayChanged || error) && (
                 <Text accessibilityRole="alert" style={styles.error}>{dayChanged ? t.dayChanged : t[error]}</Text>
               )}
+              {!isGoals && !editing && !dayChanged && (
+                <Pressable accessibilityRole="button" disabled={busy} onPress={() => submit(true)} style={styles.more}>
+                  <Text style={styles.label}>{t.saveAndAdd}</Text>
+                </Pressable>
+              )}
               <View style={styles.actions}>
                 <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
                   <Text style={styles.label}>{dayChanged ? t.close : t.cancel}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" disabled={busy || dayChanged} onPress={submit}
+                <Pressable accessibilityRole="button" disabled={busy || dayChanged} onPress={() => submit()}
                   style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy || dayChanged) && { opacity: 0.7 }]}>
                   <Text style={[styles.label, styles.white]}>{busy ? t.saving : confirm ? t.confirmDelete : t.save}</Text>
                 </Pressable>
@@ -248,6 +264,8 @@ const styles = StyleSheet.create({
   half: { flexBasis: '45%', flexGrow: 1, minWidth: 109 },
   preview: { padding: 12, borderRadius: 14, gap: 5, backgroundColor: '#EFF7E3' },
   remove: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  more: { minHeight: 44, marginHorizontal: 16, marginTop: 6, marginBottom: -8,
+    backgroundColor: '#E1F1D1', borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   removeText: { color: '#A5352E', fontSize: 15, fontWeight: '600' },
   error: { marginHorizontal: 20, padding: 10, borderRadius: 12, backgroundColor: colors.warning, color: colors.warningText },
   actions: { padding: 16, flexDirection: 'row', gap: 12 },

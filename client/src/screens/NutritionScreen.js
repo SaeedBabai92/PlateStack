@@ -64,7 +64,7 @@ export default function NutritionScreen({ t, language, onBack }) {
   }
 
   // Show the new values only after the device confirms the write.
-  async function save(value) {
+  async function save(value, addNext) {
     if (editor.type === 'goals') {
       await writeGoals(value);
       setData({ ...data, goals: value });
@@ -75,6 +75,10 @@ export default function NutritionScreen({ t, language, onBack }) {
       else entries[editor.index] = value;
       await writeDay(day, validateDay(entries), data.entries);
       setData({ ...data, entries });
+      if (addNext) {
+        setEditor({ meal: value.meal });
+        return;
+      }
     }
     setEditor(null);
   }
@@ -174,7 +178,7 @@ export default function NutritionScreen({ t, language, onBack }) {
           </View>
           <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
           {editor && (
-            <DiaryForm t={t} language={language} editor={editor} goals={data.goals}
+            <DiaryForm key={data.entries.length} t={t} language={language} editor={editor} goals={data.goals}
               date={shownDate} close={closeEditor} save={save} />
           )}
         </>

@@ -30,7 +30,7 @@ export function defaultWeight(options = []) {
   return options.find(item => item.label === 'medium')?.grams ?? options[0]?.grams;
 }
 
-export function foodAmount(food, query, previousServing) {
+export function foodAmount(food, query, previous = {}) {
   if (query.grams) return { grams: query.grams };
   const options = measuresFor(food?.id);
   if (query.unit) {
@@ -45,14 +45,14 @@ export function foodAmount(food, query, previousServing) {
     return { grams: '', serving: { ...food.serving, quantity: 1 } };
   }
   const piece = defaultWeight(options.piece);
-  if (previousServing?.unit === 'piece' && piece) {
-    return { grams: '', serving: { unit: 'piece', quantity: previousServing.quantity, unitGrams: piece } };
+  if (previous.serving?.unit === 'piece' && piece) {
+    return { grams: '', serving: { unit: 'piece', quantity: previous.serving.quantity, unitGrams: piece } };
   }
   // Avoid suggesting a single grain of rice or a whole roast.
   if (piece >= 1 && piece <= 500) {
     return { grams: '', serving: { unit: 'piece', quantity: 1, unitGrams: piece } };
   }
-  return { grams: '' };
+  return { grams: previous.grams ?? '' };
 }
 
 // Never silently change the weight just to fit two decimal places.

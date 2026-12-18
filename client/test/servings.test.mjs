@@ -68,15 +68,17 @@ test('switches keep exact amounts and ask again when precision would be lost', (
   assert.equal(exactQuantity(150.5, 100), '');
   assert.equal(exactQuantity(110, 0), '');
   const previous = log('2 keitettyä kananmunaa').serving;
-  assert.equal(foodAmount({ id: 8500 }, portionQuery('paistettu muna'), previous).serving.quantity, 2);
+  assert.equal(foodAmount({ id: 8500 }, portionQuery('paistettu muna'), { serving: previous }).serving.quantity, 2);
 });
 
 test('changing products does not apply the old grams to a new count or an ambiguous amount', () => {
   const egg = { id: 8513 };
-  const next = foodAmount(egg, portionQuery('2 kananmunaa'));
+  const chicken = { grams: '200' };
+  assert.equal(foodAmount({ id: 1379 }, portionQuery('riisi'), chicken).grams, '200');
+  const next = foodAmount(egg, portionQuery('2 kananmunaa'), chicken);
   assert.equal(foodAmount(egg, portionQuery('kanamuna')).serving.quantity, 1);
   assert.equal(servingGrams(next.serving), 110);
-  assert.equal(foodAmount(egg, portionQuery('2 kananmunaa 100 g')).grams, '');
+  assert.equal(foodAmount(egg, portionQuery('2 kananmunaa 100 g'), chicken).grams, '');
   assert.equal(foodAmount(egg, portionQuery('muna 125 g')).grams, 125);
   assert.equal(foodAmount({ id: 11060 }, portionQuery('2 omenaa')).serving.unitGrams, '');
 });
