@@ -54,6 +54,7 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
   const [search, setSearch] = useState({ query: '', filter: 'all' });
   const [searching, setSearching] = useState(!isGoals && !entry);
   const [previousSearch, setPreviousSearch] = useState(null);
+  const [showReference, setShowReference] = useState(false);
   const title = searching ? t.searchFood : isGoals ? t.goalsTitle : editing ? t.editFood : t.addFood;
   const [values, setValues] = useState(() => {
     const initial = isGoals ? goals : entry?.per100g;
@@ -160,11 +161,15 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
                       <>
                         <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />
                         {values.fineliId ? (
-                          <View style={styles.block}>
-                            <Text style={styles.subtitle}>{values.name}</Text>
-                            <Text style={styles.hint}>{t[values.preparation]} · THL / Fineli #{values.fineliId}</Text>
-                            <Text style={styles.hint}>{t.per100g} · {values.kcal} kcal</Text>
-                            <Macros t={t} value={(key) => values[key]} />
+                          <View style={styles.foodRow}>
+                            <View style={styles.foodInfo}>
+                              <Text style={styles.subtitle}>{values.name}</Text>
+                              <Text style={styles.hint}>{t[values.preparation]} · THL / Fineli #{values.fineliId}</Text>
+                            </View>
+                            <Pressable accessibilityRole="button" disabled={busy} style={styles.remove}
+                              onPress={() => { setPreviousSearch(search); setSearching(true); }}>
+                              <Text style={styles.label}>{t.changeFood}</Text>
+                            </Pressable>
                           </View>
                         ) : (
                           <>
@@ -202,7 +207,14 @@ export default function DiaryForm({ t, language, editor, goals, date, close, sav
                         <Macros t={t} value={(key) => decimal(Math.round(preview[key] * 10) / 10)} />
                       </View>
                     )}
-                    {!isGoals && (values.fineliId || !entry) && (
+                    {!!values.fineliId && (
+                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showReference }}
+                        onPress={() => setShowReference(!showReference)} style={styles.reference}>
+                        <Text style={styles.hint}>{t.per100g} · {values.kcal} kcal  {showReference ? '−' : '+'}</Text>
+                        {showReference && <Macros t={t} value={(key) => values[key]} />}
+                      </Pressable>
+                    )}
+                    {!isGoals && !values.fineliId && !entry && (
                       <Pressable accessibilityRole="button" disabled={busy} style={styles.remove}
                         onPress={() => { setPreviousSearch(search); setSearching(true); }}>
                         <Text style={styles.label}>{t.changeFood}</Text>
@@ -248,7 +260,10 @@ const styles = StyleSheet.create({
   title: { color: colors.primary, fontSize: 23, letterSpacing: -0.8, fontWeight: '700' },
   subtitle: { color: colors.primary, fontWeight: '700', fontSize: 17 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted, borderRadius: 20 },
-  body: { paddingVertical: 8, paddingHorizontal: 20, gap: 14 },
+  body: { paddingVertical: 8, paddingHorizontal: 18, gap: 11 },
+  foodRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  foodInfo: { flex: 1, gap: 4 },
+  reference: { gap: 5, minHeight: 44, justifyContent: 'center' },
   block: { gap: 6 },
   macros: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
   hint: { fontSize: 14, lineHeight: 20, color: '#52685E' },

@@ -2,6 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import foods from '../src/fineli.json' with { type: 'json' };
 import portions from '../src/portions.json' with { type: 'json' };
+import { measuresFor } from '../src/servings.js';
+import { parseEntry } from '../src/diary.js';
+
+test('every selectable Fineli measure produces a valid diary entry', () => {
+  for (const [fineliId, name, , preparation, kcal, protein, carbs, fat] of foods) {
+    for (const [unit, choices] of Object.entries(measuresFor(fineliId))) {
+      for (const choice of choices) {
+        const quantity = unit === 'ml' ? 100 : 1;
+        const serving = { unit, quantity, unitGrams: choice.grams };
+        const entry = parseEntry({ fineliId, name, preparation, kcal, protein, carbs, fat, meal: 'lunch', serving });
+        const expected = unit === 'ml' ? portions[fineliId].DL : choice.grams;
+        assert.equal(entry?.grams, expected, name + ' ' + unit);
+      }
+    }
+  }
+});
 
 test('Fineli v20 measures cover the same foods as the offline catalog', () => {
   const ids = foods.map(([id]) => id).sort((a, b) => a - b);

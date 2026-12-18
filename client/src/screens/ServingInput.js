@@ -112,7 +112,7 @@ export default function ServingInput({ values, onChange, t, language }) {
 const styles = StyleSheet.create({
   block: { gap: 7 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, justifyContent: 'space-between' },
-  choice: { flexGrow: 1, minWidth: 42, minHeight: 42, paddingHorizontal: 9, backgroundColor: '#EFF3EC',
+  choice: { flexGrow: 1, minWidth: 42, minHeight: 42, paddingHorizontal: 6, backgroundColor: '#EFF3EC',
     alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   label: { fontWeight: '600', fontSize: 14, color: colors.primary },
   note: { color: '#52685E', fontSize: 14, lineHeight: 20 },
