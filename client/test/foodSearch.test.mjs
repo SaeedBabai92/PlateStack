@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseEntry, validateDay } from '../src/diary.js';
-import { foods, readQuery, searchFoods } from '../src/foodSearch.js';
+import { findFoods, foods, readQuery, searchFoods } from '../src/foodSearch.js';
 import { nutritionTotal } from '../src/nutrition.js';
 
 test('all 4232 Fineli foods have two names and usable values per 100 g', () => {
@@ -44,6 +44,49 @@ test('Finnish portion phrases find the intended food and preparation', () => {
   assert.equal(searchFoods('perunaa')[0].id, searchFoods('peruna')[0].id);
   assert.equal(searchFoods('makaronia')[0].id, searchFoods('makaroni')[0].id);
   assert.ok(searchFoods('jauhelihaa 10 %').some((food) => food.id === 33174));
+});
+
+test('common egg searches show whole eggs before other foods', () => {
+  for (const term of ['kanamuna', 'kanan muna', 'kananmuna', 'muna', 'munia', 'kananmunat',
+    '2 kananmunaa', '2 kpl kananmunia', 'kaksi kananmunaa', 'eggs', '2 eggs']) {
+    const top = searchFoods(term).slice(0, 3).map(food => food.id);
+    for (const id of [858, 8513, 8500]) assert.ok(top.includes(id), term);
+    assert.equal(readQuery(term).grams, '', term);
+  }
+  assert.equal(searchFoods('keitetty muna')[0].id, 8513);
+  assert.equal(searchFoods('kanamuna paistettu')[0].id, 8500);
+  assert.equal(searchFoods('kananmunanvalkuainen keitetty')[0].id, 34691);
+  assert.equal(searchFoods('muna', 'raw')[0].id, 858);
+  assert.equal(searchFoods('egg white boiled')[0].id, 34691);
+  assert.equal(searchFoods('munakoiso')[0].fi.split(',')[0], 'Munakoiso');
+});
+
+test('food names and preparation work in everyday Finnish', () => {
+  const examples = [
+    ['kaurahiutaleet', 153], ['kaurahiutaleita', 153], ['omenaa', 11060],
+    ['banaania', 11049], ['keitettyä riisiä', 1379], ['keitettyä makaronia', 1372],
+    ['lohta', 817], ['perunoita', 204], ['täysjyvämakaroni', 34713],
+    ['kanafileetä', 7530], ['proteiinijauhe', 34983],
+  ];
+  for (const [term, id] of examples) assert.equal(searchFoods(term)[0]?.id, id, term);
+  assert.ok(searchFoods('maitoa')[0].fi.startsWith('Maito,'));
+  assert.equal(searchFoods('maitoa')[0].preparation, 'asIs');
+});
+
+test('one spelling error can be suggested without changing numbers or preparation', () => {
+  assert.equal(findFoods('banaani').approximate, false);
+  assert.equal(findFoods('banaami').approximate, true);
+  assert.equal(findFoods('xyzxyz').approximate, false);
+  for (const term of ['banaaani', 'banaai', 'banani', 'bnaaani', 'banaami']) {
+    assert.equal(searchFoods(term)[0]?.id, 11049, term);
+  }
+  assert.equal(searchFoods('peurna keitetty')[0]?.id, 28953);
+  assert.equal(searchFoods('kananmnaa', 'cooked')[0]?.id, 8513);
+  assert.deepEqual(searchFoods('naudan jauheliha 10 %'), []);
+  assert.deepEqual(searchFoods('jauheliha 99 %'), []);
+  assert.deepEqual(searchFoods('raaka kanamuna', 'cooked'), []);
+  assert.deepEqual(searchFoods('kananmuna keitetty', 'raw'), []);
+  assert.equal(searchFoods('jauheliha 10 %', 'raw')[0].id, 33174);
 });
 
 test('only one explicit weight in grams prefills the portion', () => {

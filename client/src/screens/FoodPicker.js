@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { foods, readQuery, searchFoods } from '../foodSearch';
+import { findFoods, foods, readQuery } from '../foodSearch';
 import { listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
 import { readFavorites, writeFavorites } from '../storage/diary';
@@ -23,9 +23,9 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
   const microphone = useRef(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
-  const results = useMemo(() => text
-    ? searchFoods(text, filter)
-    : (ids ?? []).map((id) => foods.get(id)).filter(Boolean), [text, filter, ids]);
+  const { results, approximate } = useMemo(() => text
+    ? findFoods(text, filter)
+    : { results: (ids ?? []).map((id) => foods.get(id)).filter(Boolean) }, [text, filter, ids]);
 
   useEffect(() => {
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
@@ -133,6 +133,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose }) {
       ) : <Text style={styles.bold}>{t.favorites}</Text>}
       {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
       <ScrollView key={text + ':' + filter} keyboardShouldPersistTaps="handled" style={styles.list}>
+        {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
         {!results.length && (text || ids) && <Text style={styles.empty}>{text ? t.noFoods : t.favoriteHint}</Text>}
         {results.slice(0, limit).map((food) => {
           const selected = ids?.includes(food.id);

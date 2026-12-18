@@ -12,7 +12,7 @@ test('both languages cover the same labels and empty states', () => {
     'calendar', 'previousMonth', 'nextMonth', 'dayEnergy', 'calendarError',
     'trends', 'weekView', 'monthView', 'previousPeriod', 'history', 'averageHint',
     'voiceSearch', 'stopVoice', 'listening', 'voiceDenied', 'voiceUnavailable', 'voiceRetry',
-    'dayChanged', 'searchFood', 'changeFood', 'favorites', 'favoriteError', 'enterManual']) {
+    'dayChanged', 'searchFood', 'changeFood', 'favorites', 'favoriteError', 'enterManual', 'closestFoods']) {
     assert.ok(keys.includes(key), key);
   }
   for (const key of keys) {

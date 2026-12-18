@@ -49,6 +49,10 @@ from the source. Round only when displaying the result.
   remain unchanged.
 - Search for `200 g kypsää kanaa`, change the portion to 150 g and switch
   to another food. Keep 150 g unless the new search gives a new weight.
+- Try `kanamuna`, `kanan muna` and `2 kananmunaa`. Whole eggs should come
+  first. A count alone should leave the weight blank. Check that `banaami`
+  shows a spelling suggestion and `naudan jauheliha 10 %` never offers a
+  pork mixture or changes the requested percentage.
 
 ## Calendar, trends and voice checks
 
