@@ -1,6 +1,6 @@
 // Search both names in the local Fineli list, even when the app is offline.
-import rows from './fineli.json' with { type: 'json' };
-import updated from './fineli21.json' with { type: 'json' };
+import archived from './archivedFoods.json' with { type: 'json' };
+import rows from './fineli21.json' with { type: 'json' };
 import { validateDay } from './diary.js';
 import { productKey } from './products.js';
 
@@ -17,31 +17,31 @@ const searchTags = {
   7549: 'rintafilee breast nahaton rasvalisatta',
   7530: 'fillet rasvassa',
   11565: 'fillet',
+  60157: 'fillet',
   30795: 'rasvalisatta',
   33564: 'rasvalisatta',
 };
 
 // Normalize the two names once, not on every keystroke.
-export const foods = new Map(rows.map(([id, fi, en, preparation, kcal, protein, carbs, fat]) => {
-  // A verified update replaces the whole nutrient tuple or none of it.
-  const current = updated[id];
-  if (current) {
-    [kcal, protein, carbs, fat] = current;
-    if (current[4]) fi = current[4];
-    if (current[5]) en = current[5];
-  }
-  const version = current ? '21.2' : '20';
+function indexFood([id, fi, en, preparation, kcal, protein, carbs, fat], version) {
   const finnish = normalize(fi);
   const words = (finnish + ' ' + normalize(en)).split(' ');
   if (searchTags[id]) words.push(...searchTags[id].split(' '));
   if (/\b(ilman rasva(a|lisaa)|ei rasvaa)\b/.test(finnish)) words.push('rasvalisatta');
   const names = [fi, en].map((name) => normalize(name.split(',')[0]));
   return [id, { id, fi, en, preparation, version, per100g: { kcal, protein, carbs, fat }, words, names }];
-}));
+}
+
+export const foods = new Map(rows.map(row => indexFood(row, '21.2')));
+// Old favorites can still be opened, but never appear in a new search.
+const retired = new Map(archived.map(row => indexFood(row, '20')));
+export function favoriteFood(id) {
+  return foods.get(id) ?? retired.get(id);
+}
 
 // A newer label (e.g. a different fat percentage) must not rename an old entry.
 export function entryName(entry, language) {
-  const food = foods.get(entry.fineliId);
+  const food = favoriteFood(entry.fineliId);
   if (!food || Object.keys(food.per100g).some(key => food.per100g[key] !== entry.per100g[key])) return entry.name;
   return food[language];
 }
@@ -66,6 +66,7 @@ alias('kana', 'kanaa kanan');
 alias('kanafilee', 'kanafileetä kanafileitä broilerifilee broilerifileetä');
 alias('rintafilee', 'rintafileetä rintafileitä');
 alias('broileri', 'broilerin broileria');
+alias('reisi', 'reittä reidet reiden');
 alias('nahaton', 'nahatonta nahattomana skinless');
 alias('riisi', 'riisiä');
 alias('peruna', 'perunaa perunat perunoita perunan');
@@ -116,6 +117,7 @@ function foodWords(text) {
     .replace(/\b(?:kanan?)?munan ?(valku|keltu)/g, '$1')
     .replace(/\b(?:kanan?|broilerin) ?(rinta|filee)(?:a|ta)?\b/g, 'kanafilee')
     .replace(/\b(?:kanan?|broilerin)?koipi ?(?:reisi|reitta)\b/g, 'koipi reisi')
+    .replace(/\b(?:kanan?|broilerin)reisi\b/g, 'broileri reisi')
     .replace(/\b(?:kanan?|broilerin)koipi\b/g, 'broileri koipi')
     .replace(/\b(?:kanan?|broilerin)rintafilee(?:ta)?\b/g, 'kanafilee')
     .replace(/\b(?:ilman nahkaa|without skin)\b/g, 'nahaton')
@@ -197,11 +199,15 @@ function rank(food, term) {
   // Put the common breast cuts and plain ingredients before mixed dishes.
   if (food.id === 7549) return -3;
   if (food.id === 11565) return -2;
+  if (food.id === 60157) return -1;
+  if (['thigh', 'reisi'].includes(term) && [60237, 60244, 60245].includes(food.id)) return -2;
+  if (term === 'koipi' && [34180, 34208, 34209].includes(food.id)) return -2;
+  if (['omena', 'apple'].includes(term) && [11060, 28941].includes(food.id)) return 0;
   if ((term === 'lohi' || term === 'salmon') && food.id === 871) return -2;
   if (food.id === 33564) return -1;
   if ([7530, 30795, 11521, 1376, 117, 1372].includes(food.id)) return -1;
   if (food.names[0] === 'jauheliha' && food.fi.startsWith('Jauheliha, naudan')) return 0;
-  if (term === 'tofu' && food.names[0] === 'tofu') return 0;
+  if (term === 'tofu' && [33501, 60159].includes(food.id)) return 0;
   if (['rahka', 'quark'].includes(term) && food.words.includes('maitorahka')
     && food.words.includes('maustamaton')) return 0;
   if (['muna', 'egg', 'kananmuna'].includes(term) && food.names.includes('kananmuna')) return 0;
@@ -250,7 +256,11 @@ export function findFoods(text, filter = 'all') {
     (!raw || food.preparation === 'raw') && (!cooked || food.preparation === 'cooked'));
   const results = new Map();
   function collect(query) {
-    const main = query.find(term => !cookingMethods.includes(term) && term !== 'rasvaton') ?? query[0];
+    let main = query.find(term => !cookingMethods.includes(term) && term !== 'rasvaton') ?? query[0];
+    // A thigh, a drumstick and a whole leg have different food IDs.
+    if (query.includes('thigh') && !query.includes('leg')) main = 'thigh';
+    if (query.includes('reisi') && !query.includes('koipi')) main = 'reisi';
+    if (query.includes('koipi') && !query.includes('reisi')) main = 'koipi';
     const chickenCut = !query.includes('jauheliha') && query.some(term => ['kana', 'chicken', 'broileri'].includes(term));
     for (const food of candidates) {
       if (chickenCut && food.names[0].startsWith('jauheliha')) continue;

@@ -4,7 +4,7 @@ import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import Svg, { Path } from 'react-native-svg';
 
 import { dayKey, shiftDay } from '../diary';
-import { diaryFoods, findFoods, foods, searchDiaryFoods, searchPackages, entryName } from '../foodSearch';
+import { diaryFoods, findFoods, favoriteFood, searchDiaryFoods, searchPackages, entryName } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
 import { preparationLabel, preferredPreparations, preferLastMatch } from '../preparations';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
@@ -61,7 +61,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const { results, approximate, showFilters, dry } = useMemo(() => {
     if (!text) {
       const favorites = (ids ?? []).filter(id => !recent.some(entry => entry.fineliId === id));
-      return { results: library ? [] : favorites.map(id => foods.get(id)).filter(Boolean) };
+      return { results: library ? [] : favorites.map(favoriteFood).filter(Boolean) };
     }
     if (/^(?:\d{8}|\d{13})$/.test(text)) return { results: [] };
     const found = findFoods(text);
@@ -309,15 +309,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
             <ResultDetails food={food} request={request} t={t} language={language} />
           </Pressable>
         ))}
-        {packages.map(food => (
-          <Pressable key={food.barcode} accessibilityRole="button" style={styles.result}
-            onPress={() => choose(food, request)}>
-            <Text style={styles.bold}>{food.name}</Text>
-            <Text style={styles.detail}>{t.packageLabel} · EAN {food.barcode}</Text>
-            <ResultDetails food={food} request={request} t={t} language={language} />
-          </Pressable>
-        ))}
-        {(ownFoods.length > 0 || packages.length > 0) && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
+        {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
         {!pair && !ownFoods.length && !packages.length && !results.length && (text || ids?.length === 0) && (
           <Text style={styles.empty}>{validBarcode(text) ? t.unknownCode : text.includes('%') ? t.noExactFood : text ? t.noFoods : t.favoriteHint}</Text>
@@ -344,6 +336,14 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
             </View>
           );
         })}
+        {packages.map(food => (
+          <Pressable key={food.barcode} accessibilityRole="button" style={styles.result}
+            onPress={() => choose(food, request)}>
+            <Text style={styles.bold}>{food.name}</Text>
+            <Text style={styles.detail}>{t.packageLabel} · EAN {food.barcode}</Text>
+            <ResultDetails food={food} request={request} t={t} language={language} />
+          </Pressable>
+        ))}
         {(results.length > limit || ownFoods.length > limit) && (
           <Pressable accessibilityRole="button" style={styles.more} onPress={() => setLimit(limit + pageSize)}>
             <Text style={styles.bold}>{t.moreFoods}</Text>

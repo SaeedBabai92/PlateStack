@@ -82,5 +82,5 @@ for (const [id, { fi, en, state, values }] of foods) {
 }
 
 assert(output.length, 'No complete foods found');
-writeFileSync(new URL('../src/fineli.json', import.meta.url), '[\n' + output.join(',\n') + '\n]\n');
+writeFileSync(new URL('./fineli20.json', import.meta.url), '[\n' + output.join(',\n') + '\n]\n');
 console.log('Imported', output.length, 'foods. Missing nutrients for IDs:', skipped.join(', '));

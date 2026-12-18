@@ -4,8 +4,8 @@ import { parseEntry, validateDay } from '../src/diary.js';
 import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods, searchFoods, searchPackages } from '../src/foodSearch.js';
 import { nutritionTotal } from '../src/nutrition.js';
 
-test('all 4232 Fineli foods have two names and usable values per 100 g', () => {
-  assert.equal(foods.size, 4232);
+test('all 3994 Fineli foods have two names and usable values per 100 g', () => {
+  assert.equal(foods.size, 3994);
   for (const food of foods.values()) {
     assert.ok(food.fi.trim() && food.en.trim(), String(food.id));
     assert.deepEqual(nutritionTotal([{ grams: 100, per100g: food.per100g }]), food.per100g);
@@ -98,10 +98,15 @@ test('plain chicken comes first and the requested cut, skin and cooking fat are 
   assert.equal(searchFoods('koipireisi ilman nahkaa', 'raw')[0]?.id, 30792);
   assert.equal(searchFoods('kypsä broilerin koipi-reisi')[0]?.id, 30795);
   assert.equal(searchFoods('koipireisi ilman luita ilman nahkaa', 'cooked')[0]?.id, 30795);
-  assert.equal(searchFoods('skinless chicken thigh', 'cooked')[0]?.id, 30795);
+  assert.equal(searchFoods('skinless chicken thigh', 'cooked')[0]?.id, 60244);
+  assert.equal(searchFoods('skinless chicken leg and thigh', 'cooked')[0]?.id, 30795);
+  assert.equal(searchFoods('kananreisi', 'raw')[0]?.id, 60237);
+  assert.equal(searchFoods('broilerin koipi', 'raw')[0]?.id, 34180);
   assert.equal(searchFoods('broilerin koipireisi nahkoineen uunissa')[0]?.id, 30733);
   assert.deepEqual(searchFoods('kanafilee uunissa', 'raw'), []);
-  assert.deepEqual(searchFoods('fried chicken breast without oil'), []);
+  assert.equal(searchFoods('fried chicken breast without oil')[0]?.id, 60157);
+  assert.equal(searchFoods('paistettu kana ilman öljyä')[0]?.id, 60157);
+  assert.equal(searchFoods('paistettu kana ilman rasvaa nahkoineen')[0]?.id, 60158);
   assert.ok(!searchFoods('kana ilman öljyä').some(food => food.id === 7530));
 });
 
@@ -119,7 +124,7 @@ test('dry and boiled weights select separate rice and pasta rows in both languag
 
 test('plain tofu and quark come before prepared meals and flavoured products', () => {
   for (const query of ['tofu', 'tofua']) {
-    assert.deepEqual(searchFoods(query).slice(0, 2).map(food => food.id), [33501, 35619]);
+    assert.deepEqual(searchFoods(query).slice(0, 2).map(food => food.id), [60159, 33501]);
   }
   assert.equal(searchFoods('tofu leivitetty')[0].id, 33893);
   assert.equal(searchFoods('rahkaa')[0].id, 622);
@@ -140,7 +145,7 @@ test('Finnish inflections work for bread, milk and egg parts', () => {
 test('beef mince does not match mixed meats, pizza or gravy', () => {
   for (const query of ['naudan jauheliha', 'nauta jauheliha', 'naudanjauhelihaa', 'jauheliha nauta']) {
     assert.equal(searchFoods(query + ' 7%')[0]?.id, 712, query);
-    assert.deepEqual(searchFoods(query + ' 10%'), [], query);
+    assert.deepEqual(searchFoods(query + ' 10%').map(f => f.id), [60238, 60239], query);
     assert.equal(searchFoods(query + ' 7% kypsä')[0]?.id, 7190, query);
     assert.ok(searchFoods(query).every(food => food.fi.startsWith('Jauheliha, naudan')), query);
   }
@@ -150,10 +155,20 @@ test('beef mince does not match mixed meats, pizza or gravy', () => {
   assert.ok(searchFoods('jauhelihakastike').length);
 });
 
+test('exact beef queries use the current 10% pair in both languages', () => {
+  for (const q of ['naudan jauheliha 10 %', 'beef mince 10%', 'ground beef 10 %']) {
+    assert.deepEqual(searchFoods(q, 'raw').map(food => food.id), [60238]);
+    assert.deepEqual(searchFoods(q, 'cooked').map(food => food.id), [60239]);
+  }
+  assert.equal(searchFoods('nauta 10 %')[0].id, 60238);
+  assert.equal(searchFoods('naudan jauheliha 10 % paistettuna ilman rasvaa')[0].id, 60239);
+  assert.deepEqual(searchFoods('beef mince 17%'), []);
+});
+
 test('specific requests never substitute a blend, a different brand or a fat range', () => {
-  for (const query of ['beef mince 10%', 'ground beef 10 %', 'pork mince 10%', 'nauta 10 %',
+  for (const query of ['pork mince 10%', 'nauta 11 %',
     'Atria naudan jauheliha 10 %', 'Elovena kaurahiutale', 'kalkkunan jauheliha 6 %',
-    'paistettu kana ilman öljyä']) {
+    'fried chicken breast without oil 1%']) {
     assert.deepEqual(searchFoods(query), [], query);
   }
   assert.equal(searchFoods('ground beef 7%')[0]?.id, 712);
@@ -171,11 +186,11 @@ test('one spelling error can be suggested without changing numbers or preparatio
   }
   assert.equal(searchFoods('peurna keitetty')[0]?.id, 28953);
   assert.equal(searchFoods('kananmnaa', 'cooked')[0]?.id, 8513);
-  assert.deepEqual(searchFoods('naudan jauheliha 10 %'), []);
+  assert.deepEqual(searchFoods('naudan jauheliha 11 %'), []);
   assert.deepEqual(searchFoods('jauheliha 99 %'), []);
   assert.deepEqual(searchFoods('raaka kanamuna', 'cooked'), []);
   assert.deepEqual(searchFoods('kananmuna keitetty', 'raw'), []);
-  assert.equal(searchFoods('jauheliha 10 %', 'raw')[0].id, 33174);
+  assert.equal(searchFoods('jauheliha 10 %', 'raw')[0].id, 60238);
 });
 
 test('a saved label can be found again without copying its old serving or meal', () => {
