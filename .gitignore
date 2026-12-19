@@ -7,6 +7,7 @@ node_modules/
 npm-debug.log*
 
 # Local settings and signing keys
+.idea/
 .env
 .env.*
 !.env.example
