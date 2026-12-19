@@ -58,6 +58,9 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 | Valitse **Tyhjennä päivä**. Tarkista päivämäärä ja määrä, peruuta ja kokeile uudelleen. | Vahvistus poistaa vain kyseisen päivän kirjaukset. **Kumoa** palauttaa ne ennen seuraavaa muutosta tai päivästä poistumista. Suunnitelmat ja omat tuotteet säilyvät. |
 | Kirjaa samaa ruokaa kahdelle aterialle eri määrät. Avaa kummankin aterian **Viimeksi**. | Valitun aterian viimeisin annos tulee ensin. Suosikit säilyvät erillään. |
 | Kumoa kopio tai vahvista suunnitelmasta yksi ateria sen päivänä. | Kumous koskee vain tehtyä muutosta. Seuranta laskee vain syödyiksi vahvistetut ateriat. |
+| Skannaa tai kirjoita EAN-8, EAN-13 ja UPC-A. | Etunollat säilyvät. UPC-A löytyy myös 13-numeroisena, kun alkuun lisätään nolla. |
+| Hae tuote, jonka ravintoarvoista puuttuu yksikkö. | Valitse pakkauksesta 100 g tai 100 ml. Tarkista tiedot, kirjaa annos ja tarkista seuraavalla haulla, että valinta säilyi. |
+| Hae tuote, josta tiedetään vain nimi ja viivakoodi. | Kaikki neljä ravintoarvoa on täydennettävä. Tyhjää kenttää ei tulkita nollaksi. |
 | Hae pakkauksen tunniste, tarkista arvot ja korjaa yksi arvo. Sulje sovellus ja hae samalla koodilla. | Itse tallennettu tieto löytyy ensin. Tuntemattomalle koodille voi syöttää tiedot itse. |
 | Avaa kirjaus napauttamalla tai pyyhkäisemällä vasemmalle Androidissa. Poista kirjaus ja kumoa poisto. | Annos ja päivän summat palautuvat. |
 
@@ -81,3 +84,16 @@ Viimeisin saman ruoan valinta saadaan edellisten 90 päivän päiväkirjasta. Ka
 | Vie varmuuskopio. Palauta tyhjään testiprofiiliin ja kokeile myös rikkinäistä tiedostoa. | Näet sisällön määrät ennen vahvistusta. Virhe ei tyhjennä päiväkirjaa. Tiedosto on salaamaton ja pidetään yksityisenä. |
 
 Pidä F5 avoimena, kunnes erillinen APK on käynnistetty uudelleen puhelimessa tietokone sammutettuna sekä Wi-Fi ja mobiilidata pois päältä. Kokeile kirjauksia, kielenvaihtoa, varmuuskopiota ja palautusta molemmilla kielillä. Tarkista kameran ja mikrofonin luvan epääminen, peruutus, näppäimistö ja takaisin-painike. Käytä testitietoja.
+
+## Suomen viivakoodit ja testisovellus
+
+Aja komennot projektin `client`-kansiossa. Valmis tuoteluettelo on tiedostossa `src/packages.json`. Puhelin ei tarvitse erillistä latausta.
+
+| Tarve | Komento |
+| --- | --- |
+| Testaa nykyinen versio | `npm test` |
+| Tee oma erillinen testisovellus | `npm run apk:qa` |
+| Hae uudempi Suomi-paketti kehityskoneelle | `npm run catalog:fi` |
+| Tee tuonti uudelleen paikallisesta ZIP-tiedostosta | `npm run catalog:fi -- --offline` |
+
+Päivitys tarkistaa ja purkaa ZIP-tiedoston automaattisesti kansioon `.catalog`. Päivitys tarvitaan vain aineiston vaihtuessa. Tarkista muutokset ja tee uusi APK päivityksen jälkeen. Asennuspaketti on `dist/PlateStack-QA.apk`. Se käyttää eri sovellustunnusta kuin varsinainen PlateStack.

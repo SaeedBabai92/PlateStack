@@ -28,7 +28,8 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | Aterialistaa ja ruoan kirjaamista | [MealList.js](../client/src/screens/MealList.js) ja [DiaryForm.js](../client/src/screens/DiaryForm.js) |
 | Asetuksia ja aterioiden nimiä | [Settings.js](../client/src/screens/Settings.js) ja [MealSettings.js](../client/src/screens/MealSettings.js) |
 | Koko päivän kopiointia | [CopyDay.js](../client/src/screens/CopyDay.js) ja [dayCopy.js](../client/src/dayCopy.js) |
-| Viivakoodien tuoteluetteloa | [import-packages.mjs](../client/scripts/import-packages.mjs) ja [packages.json](../client/src/packages.json) |
+| Suomen viivakoodien hakua ja päivitystä | [update-packages.mjs](../client/scripts/update-packages.mjs), [finland-pack.mjs](../client/scripts/finland-pack.mjs) ja [packages.json](../client/src/packages.json) |
+| Puuttuvan yksikön tai ravintoarvojen tarkistusta | [packageReview.js](../client/src/packageReview.js) ja [FoodPicker.js](../client/src/screens/FoodPicker.js) |
 | Hakunäkymää ja suosikkitähtiä | [FoodPicker.js](../client/src/screens/FoodPicker.js) |
 | Puheesta tunnistetun annoksen tulkintaa | [voiceQuery.js](../client/src/voiceQuery.js) ja [testit](../client/test/voiceQuery.test.mjs) |
 | Mikrofonia ja puheentunnistusta | [Selain](../client/src/speech.web.js), [Android](../client/src/speech.native.js), [Android-moduuli](../client/modules/food-speech/) ja [selaintestit](../client/test/speech.test.mjs) |

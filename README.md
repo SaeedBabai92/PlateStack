@@ -22,7 +22,9 @@ change your goals and compare daily totals over time. Training is still a placeh
    removed. The empty picker shows recent portions and your own library.
    A barcode looks up your exact code locally. Check the package and
    correct its label if needed. Your own label takes priority.
-   Android can scan EAN-8/13 in a native build using embedded ZXing.
+   Android scans EAN-8, EAN-13 and UPC-A locally with ZXing.
+   When the label unit is unclear, check whether the package says 100 g or
+   100 ml. If only a name is known, enter all four values before logging.
    The reader is optional. Typed codes work on both platforms.
    Try `2 boiled eggs`, `2 dl kaurahiutaleita` or `1 rkl oliiviöljyä`.
    Check the selected unit and total weight. You can edit the weight of
@@ -115,7 +117,21 @@ when distributing a build. Personal diary data stays on the device.
 The catalog date is the import date. Coverage is partial and crowdsourced.
 Compare the product, unit and values to your package before saving.
 
-Developers can replace the catalog from the client directory with
+The Finland catalog uses the [country pack](https://github.com/psyzz/food-data-packs)
+derived from Open Food Facts. The source URL, build time and download hash
+are in the catalog. Only complete labels are searchable by name. Scanning
+a partial code offers the label details that can be checked. Unknown codes
+can be saved locally. No user data goes into the bundled catalog.
+
+On Windows with Node 22.19 or later and the built-in tar, maintainers can run
+`npm run catalog:fi` from `client/`. This verifies the package checksum and
+extracts the Finnish database to the ignored `client/.catalog/` folder.
+Use `npm run catalog:fi -- --offline` to reuse a previously downloaded pack.
+Review `src/packages.json`, run `npm test` and rebuild. The APK includes the
+filtered catalog, so neither the ZIP nor an internet connection is needed
+on the phone.
+
+Developers can also replace the catalog from the client directory with
 `node scripts/import-packages.mjs <path-to-export>`. Use an uncompressed
 Open Food Facts tab-separated export or search JSON with Finland country
 tags, barcodes, product names, units and nutrients. The importer skips
@@ -167,7 +183,13 @@ test device. Use `npx expo run:android --variant release` to test standalone
 startup. Expo generates `client/android/` locally. Keep native speech code
 in `client/modules/food-speech/` and camera code in `client/modules/food-barcode/`.
 
-For a standalone **test APK**, run `npm run apk:test` from `client/` with
+For a separate **PlateStack QA** install on a test phone, run `npm run apk:qa`
+from `client/`. The standalone test build uses the app ID
+`com.saeedbabai.platestack.qa`, blocks the internet permission and writes
+`dist/PlateStack-QA.apk`. This keeps test entries separate from the regular diary.
+An existing QA install can be updated with the same signing key.
+
+For a standalone **test APK** with the regular app ID, run `npm run apk:test` from `client/` with
 Node 22, npm, JDK 17+ and the Android SDK installed. The command builds a
 temporary copy locally. The first build needs access to npm and Gradle
 dependencies, the SDK, NDK and CMake. No EAS account or running server is
