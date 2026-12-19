@@ -359,6 +359,10 @@ export function diaryFoods(days, meal) {
 
 function matchesLabel(food, terms, words) {
   return terms.every(term => {
+    // A package can say "RAW" in its name without describing a raw ingredient.
+    if (food.barcode && food.preparation === 'asIs' && (rawTerms.includes(term) || cookedTerms.includes(term))) {
+      return words.includes(term) && normalize(food.name).split(' ').includes(term);
+    }
     if (rawTerms.includes(term)) return food.preparation === 'raw';
     if (cookedTerms.includes(term)) return food.preparation === 'cooked';
     if (term === 'jauheliha' || term.endsWith('%')) return words.includes(term);
@@ -384,6 +388,16 @@ export const packageInfo = {
   updated: packages.updated, count: packages.products.length,
 };
 
+// Most labels need only plain words. Use the full ingredient parser for names
+// that can contain compound food names or preparation phrases.
+const meatLabels = /jauheliha|kana|broiler|koipi|sika|sian|porsaan|nauta|naudan|pork|beef|ground |minced /;
+const packagePhrases = /munan|ilman|taysjyva|whole|kaura |proteiini |without |with |hard |luuton/;
+function packageWords(name) {
+  const text = normalize(name);
+  if (meatLabels.test(text) || packagePhrases.test(text)) return foodWords(name);
+  return text.split(' ').map(word => aliases.get(word) ?? word);
+}
+
 // EAN lookups never guess. The label is for the product as sold.
 // Keep package data separate from Fineli, and never shadow a user's correction.
 export function packageSearch(rows) {
@@ -402,7 +416,7 @@ export function packageSearch(rows) {
     const terms = foodWords(text);
     if (!terms.length) return [];
     // Index names once, only when someone actually searches for a product.
-    names ??= [...byCode.values()].map(food => ({ food, words: foodWords(food.name) }));
+    names ??= [...byCode.values()].map(food => ({ food, words: packageWords(food.name) }));
     return names.filter(({ food, words }) => !own.has(food.barcode) && matchesLabel(food, terms, words))
       .map(item => item.food).sort((a, b) => a.name.length - b.name.length);
   };
