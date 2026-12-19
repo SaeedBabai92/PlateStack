@@ -56,8 +56,8 @@ from the source. Round only when displaying the result.
 - Try `kanamuna`, `kanan muna` and `2 kananmunaa`. Whole eggs should come
   first. Two boiled eggs should use the 110 g default. Check that `banaami`
   shows a spelling suggestion and `naudan jauheliha 10 %` never offers a
-  pork mixture or changes the requested percentage. A Pirkka result is a
-  raw package label and must disappear when asking for cooked beef.
+  pork mixture or changes the requested percentage. A package is identified by its barcode.
+  Verify personal overrides, unknown codes and lookup without a connection.
 
 ## Calendar, trends and voice checks
 
@@ -68,7 +68,8 @@ from the source. Round only when displaying the result.
   The previous week's average should be 120 kcal and the change +90 kcal.
   Switch to 30 days and expect three days logged and a 180 kcal average.
 - Select protein, open yesterday's row, then return to today in Calendar.
-  Check both languages and the month and year arrows. Future dates stay disabled.
+  Check both languages and the month and year arrows. Future dates accept plans only.
+  Check multiple dates, existing entries, undo and an edit in another tab.
 - On a device with a local speech model, go offline and try the examples
   in [Voice search](../README.md#voice-search). A result should fill the
   search box and leave the diary unchanged until you choose a food and save.
@@ -134,3 +135,6 @@ in the backlog. Routine fixes can use the current process.
 | D07 · 2026-12-18 | Retain both Home routes and all mandatory nutrient fields. Scanning is an optional shortcut to a local EAN match. | No online lookup, API credits or account. Test camera denial, cancel and unknown codes with a standalone build. Fall back to typed codes. F5 remains pending. |
 | D08 · 2026-12-18 | Keep D01–D03 and D06. Link matching preparation IDs and rank the most recent matching choice from 90 days of local history. | Distinct nutrients for each preparation. Check both languages and old entries. Revert this branch to roll back the catalog and controls without deleting diary data. |
 | D09 · 2026-12-18 | Use both 100 g Fineli 21.2 exports for offline search. Keep release 20 measures where applicable and retired foods for old favorites. | Compare both exports by ID, protect saved entries and check 200 g of 10% beef, raw (334 kcal) and fried without added fat (472 kcal). |
+| D10 · 2026-12-19 | Keep personal labels separate from the ODbL catalog. Check the user's own EAN first, then the offline copy. | No online lookup. Confirm the label before saving. To roll back, restore the previous catalog without changing diary rows. |
+| D11 · 2026-12-19 | Calendar copies use empty targets and a single transaction. Future meals are plans until confirmed. Backups preserve plans and meal names. | Check old exports and partial confirmation. Export before downgrading. Older clients cannot restore v2 or interpret extra meal IDs. |
+| D12 · 2026-12-19 | Let users set their language, theme, meals and preferred preparation in Settings. Keep the latest portions and favorites inside search. | Explicit preparation terms take priority. Hidden meals remain editable on past days. Check both languages, night mode and the smallest keyboard viewport. |

@@ -21,7 +21,7 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 | Muuta yhden keitetyn munan painoksi 50,5 g. Vaihda grammoihin ja takaisin kappaleisiin. | Kaksi munaa painaa edelleen 101 g. Muokattu paino säilyy tallennuksen, uudelleenavauksen ja kielenvaihdon jälkeen. |
 | Hae `2 dl kaurahiutaleita`, `1 rkl oliiviöljyä` ja `1,5 banaania`. | Hiutaleet 80 g, öljy 13,5 g ja kuorittu banaani 187,5 g. |
 | Valitse kappalemitta ilman tunnettua painoa tai tyhjennä paino. | Tallennus pyytää painon. Käyttäjä voi valita grammat. |
-| Hae `naudan jauheliha 10 %`. | Finelin 200 g raakana on 334 kcal ja 40 g proteiinia. Ilman lisärasvaa paistettuna 200 g on 472 kcal ja 53,8 g proteiinia. Pirkka 10 % on erillinen raaka tuote (340 kcal / 200 g). Kypsä haku ei näytä raakaa tuotetta eikä sika-nautaa. |
+| Hae `naudan jauheliha 10 %`. | Finelin 200 g raakana on 334 kcal ja 40 g proteiinia. Ilman lisärasvaa paistettuna 200 g on 472 kcal ja 53,8 g proteiinia. Kypsä haku ei näytä raakaa tuotetta eikä sika-nautaa. |
 | Vaihda ruokaa ja palaa valitsematta. Kokeile sitten vaihtaa 200 g kanaa kahteen munaan. | Kesken jäänyt annos säilyy palatessa. Uusi kappalemäärä korvaa kanalle annetut grammat. |
 | Lisää lounaalle kaksi ruokaa peräkkäin. Sulje haku, avaa toinen päivä ja käytä aiempaa annosta aamupalalla. | Molemmat lounaan ruoat säilyvät. Aamupala kirjautuu valitulle päivälle. Saman ruoan eri kirjaukset lasketaan erikseen. |
 | Muokkaa ja poista kirjaus. Avaa sama päivä uudelleen. | Aterian ja päivän summat vastaavat jäljellä olevia kirjauksia. |
@@ -38,10 +38,22 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 | Kokeile | Odotettu tulos |
 | --- | --- |
 | Hae `kana 200 g` tyhjässä profiilissa. Valitse uunifilee, raaka ja rasvassa paistettu. | Sama punnittu määrä vastaa eri ruokia. Uunissa 288 kcal, raakana 218 kcal, ilman rasvaa ja suolaa paistettuna 252 kcal ja rasvassa paistettuna 312 kcal. |
-| Tallenna raaka filee ja avaa sovellus uudelleen. Hae `kana` ja sitten `kanafilee uunissa`. | Ensin näkyy viimeksi kirjattu vaihtoehto. Tarkka haku näyttää uunifileen. |
+| Valitse asetuksista **Näytä haussa ensin → Viimeksi valittu**. Tallenna raaka filee ja avaa sovellus uudelleen. Hae `kana` ja sitten `kanafilee uunissa`. | Ensin näkyy viimeksi kirjattu vaihtoehto. Tarkka haku näyttää uunifileen. |
 | Kokeile 60 g makaronia kuivana ja keitettynä. | Kuivana 203,4 kcal ja suolalla keitettynä 60 kcal. Punnitse ruoka valitussa muodossa. |
 | Vaihda kahden munan valmistustapaa. Kokeile myös mittaa, jolle ei ole painoa. | Määrä säilyy. Paino tulee valitulta ruoalta. Puuttuva paino on annettava ennen tallennusta. |
 | Avaa vanha kirjaus ja muuta vain painoa. | Alkuperäiset ravintoarvot säilyvät. Uusi valinta käyttää päivitettyä tietoa. |
+
+## Puhelimen käyttökokeet
+
+| Kokeile | Tarkista |
+|---|---|
+| Avaa asetukset rataskuvakkeesta. Vaihda teema ja kieli. | Valinta säilyy käynnistyksen jälkeen. Laitteen teema seuraa järjestelmää. |
+| Lisää iltapala, tallenna sille ruoka ja piilota ateria. | Vanhan kirjauksen voi avata. Tyhjällä päivällä piilotettu ateria ei näy. |
+| Avaa ruoan haku tyhjänä. | Suosikit, viimeisimmät annokset ja omat tuotteet ovat haussa. Vanha ja päivitetty resepti voi antaa eri määrän energiaa. |
+| Avaa kalenteri ja valitse **Kopioi päivä**. Kopioi aikaisempi päivä tälle päivälle ja huomiselle. | Vain tyhjät kohdepäivät käyvät. Esikatselussa voit poistaa valinnan yksittäisiltä aterioilta. Huominen näkyy suunnitelmana. |
+| Kumoa kopio tai vahvista suunnitelmasta yksi ateria sen päivänä. | Kumous koskee vain tehtyä muutosta. Seuranta laskee vain syödyiksi vahvistetut ateriat. |
+| Hae pakkauksen tunniste, tarkista arvot ja korjaa yksi arvo. Sulje sovellus ja hae samalla koodilla. | Itse tallennettu tieto löytyy ensin. Tuntemattomalle koodille voi syöttää tiedot itse. |
+| Avaa kirjaus napauttamalla tai pyyhkäisemällä vasemmalle Androidissa. Poista kirjaus ja kumoa poisto. | Annos ja päivän summat palautuvat. |
 
 ## Rajat
 

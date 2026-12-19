@@ -20,7 +20,8 @@ change your goals and compare daily totals over time. Training is still a placeh
    For a missing product, enter label values per 100 g or 100 ml. The
    product remains searchable by name or EAN even after the last meal is
    removed. The empty picker shows recent portions and your own library.
-   A barcode identifies a package. Enter its label once on each device.
+   A barcode looks up your exact code locally. Check the package and
+   correct its label if needed. Your own label takes priority.
    Android can scan EAN-8/13 in a native build using embedded ZXing.
    The reader is optional. Typed codes work on both platforms.
    Try `2 boiled eggs`, `2 dl kaurahiutaleita` or `1 rkl oliiviöljyä`.
@@ -29,10 +30,13 @@ change your goals and compare daily totals over time. Training is still a placeh
    Choose **Save and add another** to continue with the same meal. With
    an empty search, tap a recent portion to check and reuse it.
 3. Save, reopen the app and check the same date. Tap the entry to change
-   or remove it. Use the date arrows to check another day.
+   or remove it. You can also swipe left on Android. Undo a deletion before changing the day.
 4. Tap Edit goals on the progress card, enter the new values and save.
 5. Open Calendar to see each day's energy, rounded to whole kcal. Pick
-   a date to view or edit that day. Today brings you back.
+   a date to view or edit that day. Today brings you back. Use **Copy day**
+   to choose a day with entries, then one or more later empty days. Review
+   the meals and confirm. Future copies stay separate as plans until you
+   confirm the meals on or after the date. Plans never affect trends.
 6. Open Trends to compare the last 7 or 30 days ending on the selected
    date with the previous period. Select energy, protein, carbs or fat.
    The average counts only days with entries. Tap a history row to open it.
@@ -42,10 +46,13 @@ change your goals and compare daily totals over time. Training is still a placeh
    `2 eggs and 1 egg white` and review each part separately.
 8. Under My recipes, enter ingredients and the finished batch weight.
    Save it, then use a meal's plus button to log only the portion eaten.
-9. Backup exports local entries, products, recipes, goals and favorites
+9. In **Settings** (gear), choose your language, theme, search preference
+   and meal names. You can hide meals or add up to eight of your own.
+   A hidden meal stays visible on days with existing entries.
+10. Settings → Backup exports entries, plans, meal names, products, recipes, goals and favorites
    as **unencrypted JSON**. Keep the file private. Restore previews both
    copies and requires confirmation before replacing the current diary.
-   Language is device-specific. There is no sync or required cloud service.
+   Language, appearance and search order are device-specific. There is no sync or required cloud service.
 
 Use test entries until a full restore and standalone startup have been
 verified on a real phone. Uninstalling or clearing local data can erase it.
@@ -91,10 +98,24 @@ for a weight when needed and ignores outdated cob and package measures.
 The 345 retired foods are available for earlier favorites only. The 107 new
 foods have no inherited portion sizes.
 
-The separate [Pirkka beef label](https://www.k-ruoka.fi/kauppa/tuote/pirkka-naudan-jauheliha-10-400g-6410405290175)
-(EAN 6410405290175, checked 18 December 2026) applies to the raw product only.
-The generic 10% beef results use Fineli IDs 60238 and 60239. Check the label on
-your own package. A saved product with that EAN takes precedence.
+### Packaged foods
+
+The separate [offline catalog](client/src/packages.json) is adapted from
+[Open Food Facts](https://world.openfoodfacts.org/data) © Open Food Facts
+contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) for contents.
+Keep this database under the same license and provide it with its attribution
+when distributing a build. Personal diary data stays on the device.
+The catalog date is the import date. Coverage is partial and crowdsourced.
+Compare the product, unit and values to your package before saving.
+
+Developers can replace the catalog from the client directory with
+`node scripts/import-packages.mjs <path-to-export>`. Use an uncompressed
+Open Food Facts tab-separated export or search JSON with Finland country
+tags, barcodes, product names, units and nutrients. The importer skips
+ambiguous codes, incomplete data and inconsistent values. Review the
+generated catalog and run the tests before rebuilding the app.
+The generic 10% beef results still use Fineli IDs 60238 and 60239.
 
 ### Refresh the bundled data
 
