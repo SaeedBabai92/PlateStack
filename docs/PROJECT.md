@@ -9,7 +9,7 @@ and their phone offline. The same app also runs in a desktop browser.
 Both versions support Finnish and English. Core features must stay free,
 without accounts, subscriptions, trials, usage credits or a hosted server.
 
-Home opens Nutrition and Training independently. Nutrition includes a local
+Home opens Food diary and Training independently. Food diary includes a local
 food diary. Training is still a placeholder. Each device or browser profile
 keeps its own language, food entries, favorites and example goals.
 Use synthetic records until recovery from a backup has been tested.
@@ -136,5 +136,6 @@ in the backlog. Routine fixes can use the current process.
 | D08 · 2026-12-18 | Keep D01–D03 and D06. Link matching preparation IDs and rank the most recent matching choice from 90 days of local history. | Distinct nutrients for each preparation. Check both languages and old entries. Revert this branch to roll back the catalog and controls without deleting diary data. |
 | D09 · 2026-12-18 | Use both 100 g Fineli 21.2 exports for offline search. Keep release 20 measures where applicable and retired foods for old favorites. | Compare both exports by ID, protect saved entries and check 200 g of 10% beef, raw (334 kcal) and fried without added fat (472 kcal). |
 | D10 · 2026-12-19 | Keep personal labels separate from the ODbL catalog. Check the user's own EAN first, then the offline copy. | No online lookup. Confirm the label before saving. To roll back, restore the previous catalog without changing diary rows. |
-| D11 · 2026-12-19 | Calendar copies use empty targets and a single transaction. Future meals are plans until confirmed. Backups preserve plans and meal names. | Check old exports and partial confirmation. Export before downgrading. Older clients cannot restore v2 or interpret extra meal IDs. |
+| D11 · 2026-12-19 | Calendar copies originally used empty targets (extended in D13) and a single transaction. Future meals are plans until confirmed. Backups preserve plans and meal names. | Check old exports and partial confirmation. Export before downgrading. Older clients cannot restore v2 or interpret extra meal IDs. |
 | D12 · 2026-12-19 | Let users set their language, theme, meals and preferred preparation in Settings. Keep the latest portions and favorites inside search. | Explicit preparation terms take priority. Hidden meals remain editable on past days. Check both languages, night mode and the smallest keyboard viewport. |
+| D13 · 2026-12-19 | Use Food diary in both navigation and the page heading. Offer meal-specific recent portions. Preview existing entries and require an explicit add or replace choice for occupied dates. | Test multiple destinations and undo. Never overwrite newer edits on clear, copy or undo. Confirm the Android build separately before release. |

@@ -28,15 +28,21 @@ change your goals and compare daily totals over time. Training is still a placeh
    Check the selected unit and total weight. You can edit the weight of
    one piece or serving. A missing conversion requires your own weight.
    Choose **Save and add another** to continue with the same meal. With
-   an empty search, tap a recent portion to check and reuse it.
+   an empty search, use Recent to see the last portions for this meal first.
 3. Save, reopen the app and check the same date. Tap the entry to change
    or remove it. You can also swipe left on Android. Undo a deletion before changing the day.
 4. Tap Edit goals on the progress card, enter the new values and save.
 5. Open Calendar to see each day's energy, rounded to whole kcal. Pick
    a date to view or edit that day. Today brings you back. Use **Copy day**
-   to choose a day with entries, then one or more later empty days. Review
-   the meals and confirm. Future copies stay separate as plans until you
-   confirm the meals on or after the date. Plans never affect trends.
+   to choose a day with entries, then select later dates or **Next week**
+   (Monday to Sunday). Green dots mark logged food and blue dots mark plans.
+   If a target has data, choose whether to add or replace and check the totals.
+   Replacing a date replaces all its logged entries or its entire future plan,
+   even when copying just one meal. The choice applies to all occupied targets.
+   Future meals stay out of totals and trends until confirmed on or after that date.
+   With a day open, use **⋮** beside Meals to copy it, copy from a previous
+   day or clear the day's logged entries. Clearing keeps plans and saved foods.
+   Undo a copy before closing its confirmation, or undo clearing before leaving the day or editing it.
 6. Open Trends to compare the last 7 or 30 days ending on the selected
    date with the previous period. Select energy, protein, carbs or fat.
    The average counts only days with entries. Tap a history row to open it.

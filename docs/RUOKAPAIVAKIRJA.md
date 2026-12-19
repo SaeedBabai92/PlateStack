@@ -50,7 +50,13 @@ Käytä tyhjää testipäivää. Tarkista haun lisäksi valittu ruoka, annos, ra
 | Avaa asetukset rataskuvakkeesta. Vaihda teema ja kieli. | Valinta säilyy käynnistyksen jälkeen. Laitteen teema seuraa järjestelmää. |
 | Lisää iltapala, tallenna sille ruoka ja piilota ateria. | Vanhan kirjauksen voi avata. Tyhjällä päivällä piilotettu ateria ei näy. |
 | Avaa ruoan haku tyhjänä. | Suosikit, viimeisimmät annokset ja omat tuotteet ovat haussa. Vanha ja päivitetty resepti voi antaa eri määrän energiaa. |
-| Avaa kalenteri ja valitse **Kopioi päivä**. Kopioi aikaisempi päivä tälle päivälle ja huomiselle. | Vain tyhjät kohdepäivät käyvät. Esikatselussa voit poistaa valinnan yksittäisiltä aterioilta. Huominen näkyy suunnitelmana. |
+| Avaa **Ruokapäiväkirja → Kalenteri**. | Vihreä piste kertoo kirjauksista, sininen suunnitelmasta. Päivän napautus avaa sen tiedot. |
+| Valitse **Kopioi päivä** ja päivä, jolla on kirjauksia. Valitse **Tänään**, **Huomenna** tai **Ensi viikko**. | Voit yhdistää valintoja ja lisätä yksittäisiä päiviä. Ensi viikko alkaa maanantaina ja päättyy sunnuntaina. Tarkista kohdepäivien lukumäärä. |
+| Valitse **Tarkista** ja jätä halutessasi osa aterioista pois. | Tulevat ateriat tallentuvat suunnitelmiksi. Kalorit näkyvät seurannassa vasta syödyksi kirjaamisen jälkeen. |
+| Valitse kohteita, joilla on jo tietoja. | **Lisää nykyisiin** säilyttää aiemmat rivit. Sama annos aiheuttaa varoituksen. **Korvaa nykyiset** vaihtaa koko päivän kirjaukset tai koko tulevan suunnitelman. Valinta koskee kaikkia varattuja kohteita ja vaatii vahvistuksen. |
+| Avaa kirjattu päivä ja paina **⋮** kohdan **Päivän ateriat** vieressä. | **Kopioi tämä päivä** avaa kohteiden valinnan. **Kopioi aiemmasta päivästä** avaa ensin lähtöpäivän valinnan. |
+| Valitse **Tyhjennä päivä**. Tarkista päivämäärä ja määrä, peruuta ja kokeile uudelleen. | Vahvistus poistaa vain kyseisen päivän kirjaukset. **Kumoa** palauttaa ne ennen seuraavaa muutosta tai päivästä poistumista. Suunnitelmat ja omat tuotteet säilyvät. |
+| Kirjaa samaa ruokaa kahdelle aterialle eri määrät. Avaa kummankin aterian **Viimeksi**. | Valitun aterian viimeisin annos tulee ensin. Suosikit säilyvät erillään. |
 | Kumoa kopio tai vahvista suunnitelmasta yksi ateria sen päivänä. | Kumous koskee vain tehtyä muutosta. Seuranta laskee vain syödyiksi vahvistetut ateriat. |
 | Hae pakkauksen tunniste, tarkista arvot ja korjaa yksi arvo. Sulje sovellus ja hae samalla koodilla. | Itse tallennettu tieto löytyy ensin. Tuntemattomalle koodille voi syöttää tiedot itse. |
 | Avaa kirjaus napauttamalla tai pyyhkäisemällä vasemmalle Androidissa. Poista kirjaus ja kumoa poisto. | Annos ja päivän summat palautuvat. |
