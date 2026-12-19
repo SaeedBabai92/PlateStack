@@ -2,6 +2,7 @@
 node_modules/
 .expo/
 /client/dist/
+/client/.catalog/
 /client/coverage/
 /client/test-results/
 npm-debug.log*

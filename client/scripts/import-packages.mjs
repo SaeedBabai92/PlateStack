@@ -22,11 +22,11 @@ const solidFoods = new Set([
   'en:frozen-fruits', 'en:frozen-berries', 'en:canned-vegetables', 'en:canned-legumes',
 ]);
 
-function packageBasis(row) {
+export function packageBasis(row) {
   const units = new Set();
   const description = [row.product_quantity_unit, row.quantity, row.serving_size].join(' ');
-  for (const match of description.matchAll(/(?:^|[\s\d(])(ml|cl|dl|l|kg|g)\b/gi)) {
-    units.add(match[1].toLowerCase().endsWith('l') ? 'ml' : 'g');
+  for (const match of description.matchAll(/(?:^|[\s\d(])(ml|cl|dl|l|kg|g|gram|grams|grammaa|litre|litres|litra|litraa)\b/gi)) {
+    units.add(/^(?:[mcd]?l|litr)/i.test(match[1]) ? 'ml' : 'g');
   }
   if (row.nutrition_data_per === '100ml') units.add('ml');
   if (units.size === 1) return [...units][0];
@@ -36,7 +36,7 @@ function packageBasis(row) {
   if (!units.size && !categories.includes('en:beverages') && categories.some(tag => solidFoods.has(tag))) return 'g';
 }
 
-function labelName(row) {
+export function labelName(row) {
   const title = [row.product_name_fi, row.product_name, row.product_name_en]
     .find(text => typeof text === 'string' && text.trim())?.trim();
   const brand = String(row.brands || '').split(',')[0].trim();
@@ -52,6 +52,11 @@ export function packageRow(row) {
   const name = labelName(row);
   const basis = packageBasis(row);
   if (!validBarcode(code) || /^0+$/.test(code) || !basis || !name || name.length > 70) return;
+  const values = packageValues(row, basis);
+  if (values) return [code, name, basis, ...values];
+}
+
+export function packageValues(row, basis) {
   const nutrients = row.nutriments ?? row;
   const values = ['energy-kcal', 'proteins', 'carbohydrates', 'fat'].map(key =>
     labelValue(nutrients[key + '_100g']));
@@ -59,7 +64,7 @@ export function packageRow(row) {
   if (!values.every(Number.isFinite) || kcal > 1000 || Math.max(protein, carbs, fat) > 100) return;
   const food = { basis, per100g: { kcal, protein, carbs, fat } };
   if (macrosTooHigh(food) || labelDifference(food) !== null) return;
-  return [code, name, basis, ...values];
+  return values;
 }
 
 async function* readRows(file, metadata) {
@@ -91,14 +96,7 @@ async function* readRows(file, metadata) {
 }
 
 export async function importPackages(file, output, updated = new Date().toISOString().slice(0, 10)) {
-  const metadata = {
-    source: 'Open Food Facts',
-    url: 'https://world.openfoodfacts.org/data',
-    license: 'ODbL 1.0',
-    licenseUrl: 'https://opendatacommons.org/licenses/odbl/1-0/',
-    contentLicense: 'https://opendatacommons.org/licenses/dbcl/1-0/',
-    updated,
-  };
+  const metadata = catalogMetadata(updated);
   const byCode = new Map();
   for await (const row of readRows(file, metadata)) {
     const label = packageRow(row);
@@ -109,11 +107,27 @@ export async function importPackages(file, output, updated = new Date().toISOStr
     } else byCode.set(row.code, label);
   }
   const products = [...byCode.values()].filter(Boolean).sort(([a], [b]) => a.localeCompare(b));
-  if (!products.length) throw new Error('No complete Finnish package labels. Previous catalog kept.');
-  const lines = products.map(row => '    ' + JSON.stringify(row));
-  const header = JSON.stringify(metadata, null, 2).slice(0, -2);
-  writeFileSync(output, header + ',\n  "products": [\n' + lines.join(',\n') + '\n  ]\n}\n');
+  writeCatalog(output, metadata, products);
   return products.length;
+}
+
+export function catalogMetadata(updated) {
+  return {
+    source: 'Open Food Facts',
+    url: 'https://world.openfoodfacts.org/data',
+    license: 'ODbL 1.0',
+    licenseUrl: 'https://opendatacommons.org/licenses/odbl/1-0/',
+    contentLicense: 'https://opendatacommons.org/licenses/dbcl/1-0/',
+    updated,
+  };
+}
+
+export function writeCatalog(output, metadata, products, review = []) {
+  if (!products.length) throw new Error('No complete Finnish package labels. Previous catalog kept.');
+  const lines = rows => rows.map(row => '    ' + JSON.stringify(row)).join(',\n');
+  const extra = review.length ? ',\n  "review": [\n' + lines(review) + '\n  ]' : '';
+  const header = JSON.stringify(metadata, null, 2).slice(0, -2);
+  writeFileSync(output, header + ',\n  "products": [\n' + lines(products) + '\n  ]' + extra + '\n}\n');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
