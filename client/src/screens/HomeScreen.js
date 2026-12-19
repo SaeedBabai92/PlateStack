@@ -2,10 +2,12 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 
 import Arrow from '../components/Arrow';
 import { sections, sectionIds } from '../sections';
-import { layout, typography } from '../theme';
+import { layout } from '../theme';
+import { useTheme } from '../ThemeProvider';
 
 /** Stacks the cards on narrow screens or when large text needs more room. */
 export default function HomeScreen({ t, open }) {
+  const { dark, typography } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 720 && fontScale < 1.6;
   return (
@@ -13,7 +15,8 @@ export default function HomeScreen({ t, open }) {
       <Text style={[typography.heading, wide && styles.large]} accessibilityRole="header">{t.choose}</Text>
       <View style={[styles.cards, wide && styles.row]}>
         {sectionIds.map((key) => {
-          const { backgroundColor, ink, Art } = sections[key];
+          const { Art } = sections[key];
+          const { backgroundColor, ink } = dark ? sections[key].dark : sections[key];
           return (
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={t[key]}
               onPress={() => open(key)}
@@ -26,7 +29,7 @@ export default function HomeScreen({ t, open }) {
               </View>
               <View style={styles.caption}>
                 <Text style={[styles.title, { color: ink }]}>{t[key]}</Text>
-                <View style={[styles.arrow, { backgroundColor: ink }]}><Arrow /></View>
+                <View style={[styles.arrow, { backgroundColor: ink }]}><Arrow color={backgroundColor} /></View>
               </View>
             </Pressable>
           );

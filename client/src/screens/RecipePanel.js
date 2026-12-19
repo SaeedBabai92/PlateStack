@@ -1,12 +1,12 @@
 // Build a batch outside the diary. Only the portion the user eats is logged later.
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { recipeValues } from '../diary';
 import { readProducts, writeProduct } from '../storage/diary';
 import { entryName } from '../foodSearch';
 import { servingLabel } from '../servings';
-import { colors } from '../theme';
 import DiaryForm from './DiaryForm';
+import { themedStyles } from '../ThemeProvider';
 
 const messages = {
   fi: {
@@ -28,6 +28,7 @@ const messages = {
 };
 
 export default function RecipePanel({ t, language, onClose }) {
+  const styles = useStyles();
   const m = messages[language];
   const [recipes, setRecipes] = useState([]);
   const [name, setName] = useState('');
@@ -170,19 +171,19 @@ export default function RecipePanel({ t, language, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#0B2B2370', padding: 12, justifyContent: 'center', alignItems: 'center' },
-  sheet: { maxHeight: '96%', width: '100%', maxWidth: 480, padding: 16, gap: 12, backgroundColor: '#FFF', borderRadius: 22 },
+const useStyles = themedStyles(colors => ({
+  overlay: { flex: 1, backgroundColor: colors.scrim, padding: 12, justifyContent: 'center', alignItems: 'center' },
+  sheet: { maxHeight: '96%', width: '100%', maxWidth: 480, padding: 16, gap: 12, backgroundColor: colors.surface, borderRadius: 22 },
   body: { gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 20, fontWeight: '700', color: colors.primary, flexShrink: 1 },
   item: { flex: 1, gap: 3, minHeight: 48, justifyContent: 'center' },
-  input: { borderWidth: 1, borderColor: colors.divider, borderRadius: 12, padding: 12, minHeight: 48, fontSize: 16, color: colors.primary },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, minHeight: 48, fontSize: 16, color: colors.primary },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   note: { color: colors.mutedText, fontSize: 14, lineHeight: 20 },
-  info: { color: colors.primary, backgroundColor: '#E1F1D1', borderRadius: 10, padding: 10, fontSize: 15 },
-  button: { minHeight: 46, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#EFF3EC', alignItems: 'center', justifyContent: 'center' },
+  info: { color: colors.primary, backgroundColor: colors.highlight, borderRadius: 10, padding: 10, fontSize: 15 },
+  button: { minHeight: 46, paddingHorizontal: 12, borderRadius: 18, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
   save: { backgroundColor: colors.primary },
   disabled: { opacity: 0.5 },
-  white: { fontSize: 16, fontWeight: '700', color: '#FFF' },
-});
+  white: { fontSize: 16, fontWeight: '700', color: colors.onPrimary },
+}));

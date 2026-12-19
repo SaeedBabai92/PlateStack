@@ -1,10 +1,11 @@
 // Show only volume conversions supplied for this food. Users can weigh their own piece.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { defaultWeight, exactQuantity, measuresFor, servingGrams } from '../servings';
-import { colors } from '../theme';
+import { themedStyles } from '../ThemeProvider';
 
 function Choice({ selected, onPress, children }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
       style={[styles.choice, selected && styles.active]}>
@@ -14,6 +15,7 @@ function Choice({ selected, onPress, children }) {
 }
 
 export default function ServingInput({ values, onChange, t, language }) {
+  const styles = useStyles();
   const [custom, setCustom] = useState(false);
   const [weights, setWeights] = useState(values.preparationWeights?.[values.fineliId] ?? {});
   const [pendingGrams, setPendingGrams] = useState(null);
@@ -111,20 +113,20 @@ export default function ServingInput({ values, onChange, t, language }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => ({
   block: { gap: 7 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, justifyContent: 'space-between' },
-  choice: { flexGrow: 1, minWidth: 42, minHeight: 42, paddingHorizontal: 6, backgroundColor: '#EFF3EC',
+  choice: { flexGrow: 1, minWidth: 42, minHeight: 42, paddingHorizontal: 6, backgroundColor: colors.muted,
     alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   label: { fontWeight: '600', fontSize: 14, color: colors.primary },
-  note: { color: '#52685E', fontSize: 14, lineHeight: 20 },
+  note: { color: colors.mutedText, fontSize: 14, lineHeight: 20 },
   active: { backgroundColor: colors.primary },
-  white: { color: '#fff' },
+  white: { color: colors.onPrimary },
   input: { flexGrow: 1, minWidth: 55, minHeight: 46, paddingHorizontal: 12, borderWidth: 1,
-    borderRadius: 12, borderColor: '#A8C4B5', backgroundColor: '#FBFCFA', color: colors.text, fontSize: 17 },
+    borderRadius: 12, borderColor: colors.border, backgroundColor: colors.field, color: colors.text, fontSize: 17 },
   center: { flex: 1, textAlign: 'center', fontWeight: '600' },
-  step: { height: 46, width: 46, backgroundColor: '#E1F1D1', borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  step: { height: 46, width: 46, backgroundColor: colors.highlight, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   symbol: { fontSize: 24, color: colors.primary },
   dim: { opacity: 0.4 },
   link: { justifyContent: 'center', minHeight: 40, paddingHorizontal: 4 },
-});
+}));
