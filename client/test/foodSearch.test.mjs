@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseEntry, validateDay } from '../src/diary.js';
-import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods, searchFoods, searchPackages } from '../src/foodSearch.js';
+import { diaryFoods, findFoods, foods, readQuery, searchDiaryFoods, searchFoods, rankPreferences } from '../src/foodSearch.js';
 import { nutritionTotal } from '../src/nutrition.js';
 
 test('all 3994 Fineli foods have two names and usable values per 100 g', () => {
@@ -281,17 +281,32 @@ test('a diary entry keeps its Fineli ID and calculates the selected portion', ()
   assert.throws(() => validateDay([{ ...entry, fineliId: '7530' }]));
 });
 
-test('the 10% beef package is a named raw label, never a cooked estimate or a Fineli ID', () => {
-  const product = searchPackages('naudan jauheliha 10 %', 'all', [])[0];
-  assert.equal(product.barcode, '6410405290175');
-  assert.equal(product.id, undefined);
-  assert.deepEqual(product.per100g, { kcal: 170, protein: 20, carbs: 0, fat: 10 });
-  for (const q of ['naudan jauheliha 10%', 'ground beef 10 %', '6410405290175', 'Pirkka']) {
-    assert.equal(searchPackages(q, 'raw', [])[0], product);
-    assert.deepEqual(searchPackages(q, 'cooked', []), []);
-    assert.deepEqual(searchPackages(q, 'all', [product]), []);
+test('a saved raw mince label still works separately from public catalogs', () => {
+  const product = { name: 'Oma naudan jauheliha 10 %', preparation: 'raw', barcode: '6410405290175',
+    per100g: { kcal: 170, protein: 20, carbs: 0, fat: 10 } };
+  for (const q of ['naudan jauheliha 10%', 'ground beef 10 %', '6410405290175', 'Oma']) {
+    assert.equal(searchDiaryFoods([product], q, 'raw')[0], product);
+    assert.deepEqual(searchDiaryFoods([product], q, 'cooked'), []);
   }
   for (const q of ['naudan jauheliha 10% kypsä', 'naudan jauheliha 7%', 'sika-nauta 10%', 'Atria naudan jauheliha 10%']) {
-    assert.deepEqual(searchPackages(q, 'all', []), []);
+    assert.deepEqual(searchDiaryFoods([product], q, 'all'), []);
   }
+});
+
+test('preparation and favorite preferences only reorder matching variants of the first ingredient', () => {
+  const rank = (query, preference, stars = []) => rankPreferences(searchFoods(query), preference, new Map(), stars);
+  for (const query of ['kananmuna', 'kana', 'rice']) {
+    const raw = rank(query, 'raw');
+    const cooked = rank(query, 'cooked');
+    assert.equal(raw[0].preparation, 'raw');
+    assert.equal(cooked[0].preparation, 'cooked');
+    assert.deepEqual(new Set(raw), new Set(cooked));
+    assert.deepEqual(new Set(raw), new Set(searchFoods(query)));
+  }
+  assert.equal(rank('kananmuna', 'all', [8513])[0].id, 8513);
+  assert.equal(rank('kananmuna', 'raw', [8513])[0].id, 858);
+  assert.equal(rank('keitetty muna', 'raw', [858])[0].id, 8513);
+  assert.equal(rank('raw egg', 'cooked')[0].id, 858);
+  assert.equal(rank('kana', 'raw', [858])[0].id, 11565);
+  assert.deepEqual(rank('missing-food', 'cooked', [8513]), []);
 });

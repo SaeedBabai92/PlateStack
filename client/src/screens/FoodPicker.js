@@ -1,12 +1,12 @@
-// Show saved favorites until the user starts a search.
+// Keep common choices inside the picker so the diary only shows logged meals.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { dayKey, shiftDay } from '../diary';
-import { diaryFoods, findFoods, favoriteFood, searchDiaryFoods, searchPackages, entryName } from '../foodSearch';
+import { diaryFoods, findFoods, favoriteFood, searchDiaryFoods, searchPackages, entryName, packageInfo, rankPreferences } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
-import { preparationLabel, preferredPreparations, preferLastMatch } from '../preparations';
+import { preparationLabel, preferredPreparations } from '../preparations';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
@@ -14,11 +14,23 @@ import { barcodeErrorKey } from '../foodChecks';
 import { formMessages } from '../i18n/formMessages';
 import { canScan, scan } from '../scan';
 import { readDays, readFavorites, readProducts, writeFavorites } from '../storage/diary';
-import { productKey } from '../products';
-import { colors } from '../theme';
+import { productKey, updatedRecipe } from '../products';
 import { Icon } from './MealList';
+import { themedStyles, useTheme } from '../ThemeProvider';
 
 const pageSize = 20;
+const pickerLabels = {
+  fi: {
+    recent: 'Viimeksi', own: 'Omat', old: 'Aiempi kirjaus', current: 'Päivitetty resepti',
+    recentEmpty: 'Viimeisimmät ruoat näkyvät tässä, kun olet tehnyt kirjauksia.',
+    packages: 'Pakkaukset', noProducts: 'Ei vielä omia tuotteita. Syötä pakkauksen tiedot tai luo resepti.',
+  },
+  en: {
+    recent: 'Recent', own: 'My foods', old: 'Previous entry', current: 'Updated recipe',
+    recentEmpty: 'Your most recent foods will appear here after you log a meal.',
+    packages: 'Packages', noProducts: 'No saved products yet. Enter a label or create a recipe.',
+  },
+};
 const barcodePattern = /^(?:\d{8}|\d{13})$/;
 
 function emptyMessage(text, t, labels) {
@@ -31,6 +43,7 @@ function emptyMessage(text, t, labels) {
 }
 
 function ResultDetails({ food, request, t, language }) {
+  const styles = useStyles();
   const portion = searchPortion(food, request);
   const format = value => value.toLocaleString(language, { maximumFractionDigits: 1 });
   const { kcal, protein } = portion?.total ?? food.per100g;
@@ -52,7 +65,11 @@ function ResultDetails({ food, request, t, language }) {
   );
 }
 
-export default function FoodPicker({ t, language, search, setSearch, choose, pair, split }) {
+export default function FoodPicker({ t, language, search, setSearch, choose, pair, split,
+  initialLibrary = false, preparation = 'last' }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const labels = pickerLabels[language];
   const { height } = useWindowDimensions();
   const compact = height < 570;
   const { query, filter } = search;
@@ -62,7 +79,9 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const [ids, setIds] = useState(null);
   const [{ products, recent, last }, setHistory] = useState({ products: [], recent: [], last: new Map() });
   const [historyFailed, setHistoryFailed] = useState(false);
-  const [library, setLibrary] = useState(false);
+  const [tab, setTab] = useState(initialLibrary ? 'own' : null);
+  const selectedTab = tab ?? (ids?.length ? 'favorites' : recent.length ? 'recent' : products.length ? 'own' : 'favorites');
+  const library = selectedTab === 'own';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [limit, setLimit] = useState(pageSize);
@@ -73,18 +92,23 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const [camera, setCamera] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
-  const { results, approximate, showFilters, dry } = useMemo(() => {
+  const allPackages = useMemo(() => searchPackages(text, 'all', products), [text, products]);
+  const packages = filter === 'all' || filter === 'packages' ? allPackages : [];
+  const matchedProducts = useMemo(() => searchDiaryFoods(products, text), [text, products]);
+  const { results, approximate, showFilters, dry, showPackages } = useMemo(() => {
     if (!text) {
-      const favorites = (ids ?? []).filter(id => !recent.some(entry => entry.fineliId === id));
-      return { results: library ? [] : favorites.map(favoriteFood).filter(Boolean) };
+      const favorites = selectedTab === 'favorites' ? ids ?? [] : [];
+      return { results: favorites.map(favoriteFood).filter(Boolean) };
     }
     if (barcodePattern.test(text)) return { results: [] };
     const found = findFoods(text);
+    // An exact product match is more useful than a suggested Fineli spelling.
+    if (found.approximate && (allPackages.length || matchedProducts.length)) return { results: [] };
     const all = found.results;
     // Do not show a raw/cooked switch for a single preparation or a barcode.
     const options = new Set(all.map(food => food.preparation));
-    for (const food of searchDiaryFoods(products, text)) options.add(food.preparation);
-    for (const food of searchPackages(text, 'all', products)) options.add(food.preparation);
+    for (const food of matchedProducts) options.add(food.preparation);
+    found.showPackages = allPackages.length > 0 && (all.length > 0 || filter === 'packages');
     found.showFilters = options.has('raw') && options.has('cooked');
     found.dry = options.has('raw') && all.length > 0 &&
       ['dry', 'boiled', 'boiledUnsalted'].includes(preparationLabel(all[0]));
@@ -95,12 +119,11 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       const preferred = food => food.names[0] === firstName && !!defaultWeight(measuresFor(food.id)[unit], request.size);
       found.results.sort((a, b) => Number(preferred(b)) - Number(preferred(a)));
     }
-    found.results = preferLastMatch(found.results, last);
+    found.results = rankPreferences(found.results, preparation, last, ids ?? []);
     return found;
-  }, [text, filter, ids, unit, request.size, recent, library, products, last]);
-  const packages = searchPackages(text, filter, products);
-  const ownFoods = useMemo(() => library && !text ? products : searchDiaryFoods(products, text, filter),
-    [products, text, filter, library]);
+  }, [text, filter, ids, unit, request.size, selectedTab, matchedProducts, last, preparation, allPackages]);
+  const ownFoods = library && !text ? products : matchedProducts.filter(food =>
+    filter === 'all' || filter === food.preparation || (filter === 'packages' && food.barcode));
 
   useEffect(() => {
     let active = true;
@@ -130,6 +153,29 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     choose(food, { text: name, ...amount });
   }
 
+  function recentRow(entry, description = '') {
+    const name = entryName(entry, language);
+    const amount = servingLabel(entry, t, language);
+    const title = description ? name + ' · ' + description : name;
+    return (
+      <View style={styles.historyRow}>
+        <Pressable accessibilityRole="button"
+          accessibilityLabel={t.repeatFood + ' · ' + title + ' · ' + amount + ' · ' + t[entry.preparation]}
+          style={styles.recentItem} onPress={() => repeat(entry, name)}>
+          <Text style={styles.bold}>{title}</Text>
+          <Text style={styles.detail}>{amount} · {t[entry.preparation]}</Text>
+        </Pressable>
+        {entry.fineliId && (
+          <Pressable accessibilityRole="button" disabled={busy || !ids} style={styles.square}
+            accessibilityLabel={(ids?.includes(entry.fineliId) ? t.favoriteRemove : t.favoriteAdd) + ' · ' + name}
+            onPress={() => toggle(entry.fineliId)}>
+            <Text style={styles.star}>{ids?.includes(entry.fineliId) ? '★' : '☆'}</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
+
   async function toggle(id) {
     if (!ids || busy) return;
     setBusy(true);
@@ -145,7 +191,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   }
 
   function update(query, filter) {
-    setLibrary(false);
+    setTab(null);
     // Typing or clearing a search always takes priority over a late voice result.
     microphone.current?.abort();
     microphone.current = null;
@@ -196,6 +242,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       const text = voiceQuery(transcript);
       // The user checks the food and portion before saving a diary entry.
       if (!text || text.length > 100) throw new Error('ERR_SPEECH');
+      setTab(null);
       setSearch({ query: text, filter: 'all' });
       setLimit(pageSize);
     } catch (error) {
@@ -216,7 +263,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     }
   }
 
-  const source = (
+  const source = results.length > 0 && (
     <Text style={styles.source}>{t.foodSource}{' '}
       <Text accessibilityRole="link" style={styles.link}
         onPress={() => Linking.openURL('https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</Text>
@@ -229,15 +276,15 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       <Text style={styles.bold}>{t.enterManual}</Text>
     </Pressable>
   );
-  const scrollManual = height < 410 && (results.length > 0 || ownFoods.length > 0 || packages.length > 0);
+  const scrollManual = height < 450 && (results.length > 0 || ownFoods.length > 0 || packages.length > 0);
 
   return (
     <View style={[styles.picker, compact && styles.compact]}>
       <View style={[styles.search, focused && styles.focused]}>
         {!query && <Icon path="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6" />}
-        <TextInput autoFocus accessibilityLabel={t.searchFood} value={query} placeholder={t.searchHint}
+        <TextInput autoFocus={!initialLibrary} accessibilityLabel={t.searchFood} value={query} placeholder={t.searchHint}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-          autoCorrect={false} returnKeyType="search" maxLength={100} placeholderTextColor="#61786D"
+          autoCorrect={false} returnKeyType="search" maxLength={100} placeholderTextColor={colors.placeholder}
           style={styles.input} onChangeText={(value) => update(value, 'all')} />
         {!!query && (
           <Pressable accessibilityRole="button" accessibilityLabel={t.clear}
@@ -260,18 +307,32 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       </View>
       {listening && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.listening}</Text>}
       {voiceError && <Text accessibilityRole="alert" style={styles.error}>{t[voiceError]}</Text>}
-      {showFilters || filter !== 'all' ? (
+      {showFilters || showPackages || filter !== 'all' ? (
         <View style={styles.filters}>
-          {['all', 'raw', 'cooked'].map((key) => (
+          {['all', ...(showFilters ? ['raw', 'cooked'] : []), ...(showPackages ? ['packages'] : [])].map((key) => (
             <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
               onPress={() => update(query, key)} style={[styles.chip, key === filter && styles.active]}>
-              <Text style={[styles.bold, key === filter && styles.white]}>{dry && key === 'raw' ? t.dry : t[key]}</Text>
+              <Text style={[styles.tabName, key === filter && styles.white]}>{dry && key === 'raw' ? t.dry : key === 'packages' ? labels.packages : t[key]}</Text>
             </Pressable>
           ))}
         </View>
       ) : null}
       {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
-      <ScrollView key={query + ':' + filter} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
+      {!text && (!!recent.length || !!ids?.length || !!products.length || library) && (
+        <View style={styles.filters}>
+          {['favorites', 'recent', 'own'].map(key => (
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: selectedTab === key }}
+              accessibilityLabel={key === 'own' ? t.myProducts : key === 'recent' ? t.recentFoods : t.favorites}
+              onPress={() => { setTab(key); setLimit(pageSize); Keyboard.dismiss(); }}
+              style={[styles.tab, selectedTab === key && styles.active]}>
+              <Text style={[styles.tabName, selectedTab === key && styles.white]}>
+                {key === 'favorites' ? t.favorites : labels[key]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <ScrollView key={query + ':' + filter + ':' + selectedTab} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
         {pair && (
           <Pressable accessibilityRole="button" onPress={split} style={styles.library}>
             <View style={{ flex: 1 }}>
@@ -282,38 +343,19 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
           </Pressable>
         )}
         {historyFailed && <Text style={styles.empty}>{t.productsError}</Text>}
-        {!query.trim() && products.length > 0 && (
-          <Pressable accessibilityRole="button" onPress={() => setLibrary(!library)} style={styles.library}>
-            <Text style={styles.bold}>{library ? t.backToRecent : t.myProducts + ' (' + products.length + ')'}</Text>
-            <Icon path={library ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} size={18} />
-          </Pressable>
-        )}
-        {!library && !query.trim() && recent.length > 0 && (
+        {!text && selectedTab === 'recent' && recent.length > 0 && (
           <View style={styles.recent}>
-            <Text style={styles.bold}>{t.recentFoods}</Text>
             {recent.map(entry => {
-              const name = entryName(entry, language);
-              const amount = servingLabel(entry, t, language);
+              const updated = updatedRecipe(entry, products);
               return (
-                <View key={entry.fineliId ?? productKey(entry)} style={styles.historyRow}>
-                <Pressable accessibilityRole="button"
-                  accessibilityLabel={t.repeatFood + ' · ' + name + ' · ' + amount + ' · ' + t[entry.preparation]}
-                  style={styles.recentItem} onPress={() => repeat(entry, name)}>
-                  <Text style={styles.bold}>{name}</Text>
-                  <Text style={styles.detail}>{amount} · {t[entry.preparation]}</Text>
-                </Pressable>
-                {ids?.includes(entry.fineliId) && (
-                  <Pressable accessibilityRole="button" disabled={busy} style={styles.square}
-                    accessibilityLabel={t.favoriteRemove + ' · ' + name} onPress={() => toggle(entry.fineliId)}>
-                    <Text style={styles.star}>★</Text>
-                  </Pressable>
-                )}
+                <View key={entry.fineliId ?? productKey(entry)} style={styles.recent}>
+                  {recentRow(entry, updated ? labels.old : '')}
+                  {updated && recentRow(updated, labels.current)}
                 </View>
               );
             })}
           </View>
         )}
-        {!text && !library && (results.length > 0 || !ids?.length) && <Text style={styles.bold}>{t.favorites}</Text>}
         {ownFoods.length > 0 && <Text style={styles.bold}>{t.myProducts}</Text>}
         {ownFoods.slice(0, limit).map(food => (
           <Pressable key={productKey(food)} accessibilityRole="button"
@@ -325,9 +367,10 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
         ))}
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {!pair && !ownFoods.length && !packages.length && !results.length && (text || ids?.length === 0) && (
+        {!pair && !ownFoods.length && !packages.length && !results.length && (text || (ids && (selectedTab !== 'recent' || !recent.length))) && (
           <Text accessibilityLiveRegion="polite" style={styles.empty}>
-            {emptyMessage(text, t, formMessages[language])}
+            {!text && library ? labels.noProducts : !text && selectedTab === 'recent' ? labels.recentEmpty :
+              emptyMessage(text, t, formMessages[language])}
           </Text>
         )}
         {results.slice(0, limit).map((food) => {
@@ -345,14 +388,20 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
                 style={styles.square} disabled={!ids || busy} onPress={() => toggle(food.id)}>
                 <Svg width={23} height={23} viewBox="0 0 24 24" aria-hidden>
                   <Path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"
-                    stroke={selected ? '#925900' : '#587266'} strokeWidth={1.7} strokeLinejoin="round"
+                    stroke={selected ? colors.favorite : colors.mutedText} strokeWidth={1.7} strokeLinejoin="round"
                     fill={selected ? '#FFD264' : 'none'} />
                 </Svg>
               </Pressable>
             </View>
           );
         })}
-        {packages.map(food => (
+        {packages.length > 0 && (
+          <Text style={styles.source}>
+            {packageInfo.source} · <Text accessibilityRole="link" style={styles.link}
+              onPress={() => Linking.openURL(packageInfo.licenseUrl)}>{packageInfo.license}</Text>
+          </Text>
+        )}
+        {packages.slice(0, limit).map(food => (
           <Pressable key={food.barcode} accessibilityRole="button" style={styles.result}
             onPress={() => choose(food, request)}>
             <Text style={styles.bold}>{food.name}</Text>
@@ -360,7 +409,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
             <ResultDetails food={food} request={request} t={t} language={language} />
           </Pressable>
         ))}
-        {(results.length > limit || ownFoods.length > limit) && (
+        {(results.length > limit || ownFoods.length > limit || packages.length > limit) && (
           <Pressable accessibilityRole="button" style={styles.more} onPress={() => setLimit(limit + pageSize)}>
             <Text style={styles.bold}>{t.moreFoods}</Text>
           </Pressable>
@@ -374,36 +423,39 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => ({
   picker: { flexShrink: 1, paddingHorizontal: 19, paddingTop: 6, paddingBottom: 15, gap: 10 },
   compact: { gap: 6, paddingBottom: 10, paddingTop: 0, paddingHorizontal: 14 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#F6F9F3', borderWidth: 1, borderColor: '#A8C4B5', borderRadius: 16, paddingLeft: 11 },
-  focused: { borderColor: colors.primary, backgroundColor: '#FFF' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.field, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingLeft: 11 },
+  focused: { borderColor: colors.primary, backgroundColor: colors.surface },
   input: { ...Platform.select({ web: { outlineStyle: 'none' } }), flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, color: colors.primary },
   filters: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  chip: { borderRadius: 20, backgroundColor: '#EFF3EC', paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
+  chip: { flexGrow: 1, borderRadius: 20, backgroundColor: colors.muted, paddingHorizontal: 7, minHeight: 44, justifyContent: 'center' },
   active: { backgroundColor: colors.primary },
-  white: { color: '#fff' },
+  white: { color: colors.onPrimary },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   list: { flexShrink: 1, maxHeight: 400 },
-  recent: { gap: 5, marginBottom: 15 },
-  historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EFF3EC', borderRadius: 12 },
-  star: { fontSize: 23, color: '#925900' },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
+    borderRadius: 16, backgroundColor: colors.muted },
+  tabName: { color: colors.primary, fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  recent: { gap: 5 },
+  historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.muted, borderRadius: 12 },
+  star: { fontSize: 23, color: colors.favorite },
   library: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10,
-    minHeight: 46, borderRadius: 12, backgroundColor: '#E1F1D1', marginBottom: 8 },
+    minHeight: 46, borderRadius: 12, backgroundColor: colors.highlight, marginBottom: 8 },
   recentItem: { flex: 1, padding: 10, gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: colors.divider },
   result: { flexGrow: 1, flexShrink: 1, gap: 2, paddingVertical: 10 },
   energy: { color: colors.primary, fontWeight: '700' },
   pressed: { opacity: 0.6 },
-  detail: { color: '#466054', fontSize: 13, lineHeight: 18 },
+  detail: { color: colors.mutedText, fontSize: 13, lineHeight: 18 },
   empty: { fontSize: 15, color: colors.mutedText, lineHeight: 22, paddingVertical: 5 },
   square: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  mic: { borderRadius: 14, marginRight: 2, backgroundColor: '#E1F1D1' },
-  recording: { backgroundColor: '#FFBD75' },
-  manual: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#E1F1D1', minHeight: 46, borderRadius: 23 },
+  mic: { borderRadius: 14, marginRight: 2, backgroundColor: colors.highlight },
+  recording: { backgroundColor: colors.warning },
+  manual: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.highlight, minHeight: 46, borderRadius: 23 },
   more: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  source: { color: '#52695C', fontSize: 12, textAlign: 'center', lineHeight: 16 },
+  source: { color: colors.mutedText, fontSize: 12, textAlign: 'center', lineHeight: 16 },
   link: { textDecorationLine: 'underline' },
   error: { color: colors.warningText, backgroundColor: colors.warning, padding: 8, borderRadius: 10 },
-});
+}));

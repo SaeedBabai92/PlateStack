@@ -3,6 +3,8 @@ import archived from './archivedFoods.json' with { type: 'json' };
 import rows from './fineli21.json' with { type: 'json' };
 import { validateDay } from './diary.js';
 import { productKey } from './products.js';
+import { preparationChoices, preferLastMatch } from './preparations.js';
+import packages from './packages.json' with { type: 'json' };
 
 function normalize(text) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -342,34 +344,71 @@ export function diaryFoods(days) {
   };
 }
 
+function matchesLabel(food, terms, words) {
+  return terms.every(term => {
+    if (rawTerms.includes(term)) return food.preparation === 'raw';
+    if (cookedTerms.includes(term)) return food.preparation === 'cooked';
+    if (term === 'jauheliha' || term.endsWith('%')) return words.includes(term);
+    if (term === 'kana') return words.includes('kana') || words.includes('kanafilee') || words.includes('broileri');
+    return words.some(word => word.startsWith(term));
+  });
+}
+
+const barcodePattern = /^(?:\d{8}|\d{13})$/;
 export function searchDiaryFoods(products, text, filter = 'all') {
-  const barcode = /^(?:\d{8}|\d{13})$/.test(text.trim());
+  const barcode = barcodePattern.test(text.trim());
   const terms = foodWords(text);
   if (!terms.length) return [];
   return products.filter(food => {
     if (filter !== 'all' && food.preparation !== filter) return false;
     if (barcode) return food.barcode === text.trim();
-    const words = foodWords(food.name);
-    return terms.every(term => {
-      if (rawTerms.includes(term)) return food.preparation === 'raw';
-      if (cookedTerms.includes(term)) return food.preparation === 'cooked';
-      if (term === 'jauheliha' || term.endsWith('%')) return words.includes(term);
-      if (term === 'kana') return words.includes('kana') || words.includes('kanafilee') || words.includes('broileri');
-      return words.some(word => word.startsWith(term));
-    });
+    return matchesLabel(food, terms, foodWords(food.name));
   });
 }
 
-// Published raw package values per 100 g, checked 2026-12-18.
-// https://www.k-ruoka.fi/kauppa/tuote/pirkka-naudan-jauheliha-10-400g-6410405290175
-// Keep brand labels separate from Fineli. A saved label for the same EAN wins.
-const packagedFoods = [{
-  name: 'Pirkka suomalainen naudan jauheliha 10 %', preparation: 'raw', barcode: '6410405290175',
-  per100g: { kcal: 170, protein: 20, carbs: 0, fat: 10 },
-}];
+export const packageInfo = {
+  source: packages.source, license: packages.license, licenseUrl: packages.licenseUrl,
+  updated: packages.updated, count: packages.products.length,
+};
 
-export function searchPackages(text, filter, products) {
-  if (!text.includes('%') && !/pirkka|^\d{13}$/i.test(text.trim())) return [];
-  return searchDiaryFoods(packagedFoods, text, filter)
-    .filter(food => !products.some(item => item.barcode === food.barcode));
+// EAN lookups never guess. The label is for the product as sold.
+// Keep package data separate from Fineli, and never shadow a user's correction.
+export function packageSearch(rows) {
+  const byCode = new Map();
+  for (const [barcode, name, basis, kcal, protein, carbs, fat] of rows) {
+    const food = { barcode, name, preparation: 'asIs', catalog: 'off', per100g: { kcal, protein, carbs, fat } };
+    if (basis === 'ml') food.basis = 'ml';
+    byCode.set(barcode, food);
+  }
+  let names;
+  return (input, filter = 'all', products = []) => {
+    const text = input.trim();
+    if (filter !== 'all' || text.length < 2) return [];
+    const own = new Set(products.map(food => food.barcode));
+    if (/^\d+$/.test(text)) return byCode.has(text) && !own.has(text) ? [byCode.get(text)] : [];
+    const terms = foodWords(text);
+    if (!terms.length) return [];
+    // Index names once, only when someone actually searches for a product.
+    names ??= [...byCode.values()].map(food => ({ food, words: foodWords(food.name) }));
+    return names.filter(({ food, words }) => !own.has(food.barcode) && matchesLabel(food, terms, words))
+      .map(item => item.food).sort((a, b) => a.name.length - b.name.length);
+  };
+}
+
+export const searchPackages = packageSearch(packages.products);
+
+// Promote only variants of the first matching ingredient. The query has already
+// filtered out unsuitable products, so 'boiled egg' can never turn into raw egg.
+export function rankPreferences(results, mode, last, favorites = []) {
+  const group = preparationChoices(results[0]?.id);
+  if (!group) return results;
+  const variants = results.filter(food => preparationChoices(food.id) === group);
+  let preferred;
+  if (mode === 'last' && last.has(group)) return preferLastMatch(results, last);
+  if (mode === 'raw' || mode === 'cooked') {
+    preferred = variants.find(food => food.preparation === mode);
+  }
+  if (!preferred) preferred = variants.find(food => favorites.includes(food.id));
+  if (!preferred || preferred === results[0]) return results;
+  return [preferred, ...results.filter(food => food !== preferred)];
 }
