@@ -87,13 +87,21 @@ Pidä F5 avoimena, kunnes erillinen APK on käynnistetty uudelleen puhelimessa t
 
 ## Suomen viivakoodit ja testisovellus
 
-Aja komennot projektin `client`-kansiossa. Valmis tuoteluettelo on tiedostossa `src/packages.json`. Puhelin ei tarvitse erillistä latausta.
+Aja komennot projektin `client`-kansiossa. Open Food Factsin ja Pikaproteiinin tuoteluettelot ovat tiedostoissa `src/packages.json` ja `src/pika.json`. Puhelin ei tarvitse erillistä latausta.
 
 | Tarve | Komento |
 | --- | --- |
 | Testaa nykyinen versio | `npm test` |
-| Tee oma erillinen testisovellus | `npm run apk:qa` |
+| Tee testisovellus ilman verkkolupaa | `npm run apk:qa` |
+| Tee testisovellus, jossa verkkohaku on käytettävissä | `npm run apk:combo` |
+| Päivitä Pikaproteiinin valmisruoat | `npm run catalog:pika` |
 | Hae uudempi Suomi-paketti kehityskoneelle | `npm run catalog:fi` |
 | Tee tuonti uudelleen paikallisesta ZIP-tiedostosta | `npm run catalog:fi -- --offline` |
 
-Päivitys tarkistaa ja purkaa ZIP-tiedoston automaattisesti kansioon `.catalog`. Päivitys tarvitaan vain aineiston vaihtuessa. Tarkista muutokset ja tee uusi APK päivityksen jälkeen. Asennuspaketti on `dist/PlateStack-QA.apk`. Se käyttää eri sovellustunnusta kuin varsinainen PlateStack.
+Päivitys tarkistaa ja purkaa ZIP-tiedoston automaattisesti kansioon `.catalog`. Päivitys tarvitaan vain aineiston vaihtuessa. Tarkista muutokset ja tee uusi APK päivityksen jälkeen. Testiversiot `dist/PlateStack-QA.apk` ja `dist/PlateStack-Combo.apk` käyttävät samaa testitunnusta. Ne asentuvat varsinaisen sovelluksen rinnalle.
+
+1. Valitse asetuksista **Vain laite**. Hae koodia `6412000057139` ja nimellä `rahkalettu`. Tarkista, että sama tuote löytyy molemmilla tavoilla.
+2. Hae koodia `6407850055251`. Jos lähteiden tiedot poikkeavat toisistaan, vertaa kumpaakin pakkaukseen. Sovellus ei saa yhdistellä ravintoarvoja.
+3. Valitse verkkoyhteyden sallivassa versiossa **Myös verkosta**. Skannaa puuttuva koodi. Kirjoitettua koodia haetaan verkosta vain painikkeella. Tarkista myös lentotilassa, että tiedot voi täyttää itse.
+4. Valitse Androidissa **Kuvaa ravintoarvot**. Tarkista tunnistetut luvut ja yksikkö ennen tallennusta. Kokeile myös peruutusta ja epäselvää kuvaa. Kummankaan ei pidä muuttaa kenttiä.
+5. Tallenna oma korjaus ja käynnistä sovellus uudelleen ilman verkkoa. Hae samaa viivakoodia. Aiemman päiväkirjamerkinnän arvot eivät saa muuttua.

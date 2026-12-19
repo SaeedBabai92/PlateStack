@@ -8,8 +8,10 @@
     "start": "expo start",
     "android": "expo start --android",
     "apk:test": "node scripts/build-test-apk.mjs",
+    "apk:combo": "node scripts/build-test-apk.mjs --qa --online",
     "apk:qa": "node scripts/build-test-apk.mjs --qa",
     "catalog:fi": "node scripts/update-packages.mjs",
+    "catalog:pika": "node scripts/import-pika.mjs",
     "web": "expo start --web",
     "test": "node --test"
   },

@@ -3,7 +3,21 @@
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-feature android:name="android.hardware.camera" android:required="false" />
   <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+  <queries>
+    <intent>
+      <action android:name="android.media.action.IMAGE_CAPTURE" />
+    </intent>
+  </queries>
   <application>
+    <provider
+        android:name="expo.modules.foodbarcode.LabelPhotoProvider"
+        android:authorities="${applicationId}.labelphoto"
+        android:exported="false"
+        android:grantUriPermissions="true">
+      <meta-data
+          android:name="android.support.FILE_PROVIDER_PATHS"
+          android:resource="@xml/label_photo_paths" />
+    </provider>
     <activity
         android:name="com.journeyapps.barcodescanner.CaptureActivity"
         android:exported="false"

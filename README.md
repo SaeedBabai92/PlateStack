@@ -20,8 +20,10 @@ change your goals and compare daily totals over time. Training is still a placeh
    For a missing product, enter label values per 100 g or 100 ml. The
    product remains searchable by name or EAN even after the last meal is
    removed. The empty picker shows recent portions and your own library.
-   A barcode looks up your exact code locally. Check the package and
-   correct its label if needed. Your own label takes priority.
+   A barcode checks your own labels first and then the bundled catalogs.
+   With **Include online** enabled, an incomplete or missing scan can
+   query Open Food Facts. For typed codes, tap **Search Open Food Facts**.
+   Choose **Device only** in Settings to disable the network lookup.
    Android scans EAN-8, EAN-13 and UPC-A locally with ZXing.
    When the label unit is unclear, check whether the package says 100 g or
    100 ml. If only a name is known, enter all four values before logging.
@@ -119,9 +121,28 @@ Compare the product, unit and values to your package before saving.
 
 The Finland catalog uses the [country pack](https://github.com/psyzz/food-data-packs)
 derived from Open Food Facts. The source URL, build time and download hash
-are in the catalog. Only complete labels are searchable by name. Scanning
-a partial code offers the label details that can be checked. Unknown codes
-can be saved locally. No user data goes into the bundled catalog.
+are in the catalog. Name search includes partial labels. Confirm the
+unit and supply any missing values. If two labels disagree, choose the
+matching one or enter it yourself. A saved correction takes priority on
+this device and leaves previously logged meals unchanged.
+
+The independent [Pikaproteiini ready-meal catalog](client/src/pika.json)
+comes from the [CC0 export](https://pikaproteiini.fi/data-export/valmisruoat.json).
+Run `npm run catalog:pika` from `client/` to refresh it, or add
+`-- --input valmisruoat.json` for a local export. Both packaged-food
+catalogs are matched by exact EAN in memory. Counts overlap.
+
+In network-enabled builds, the default fallback sends the barcode and
+app identification to Open Food Facts over HTTPS. The service also
+receives normal connection metadata such as your IP address. No account,
+API key or PlateStack server is required. Name searches, saved meals and
+photos stay local. The app allows up to 15 requests per minute and keeps
+a short in-memory cache. Manual entry remains available without a response.
+
+On supported Android builds, tap **Scan nutrition label** and photograph
+the per-100 table. The bundled ML Kit Latin model processes it on device.
+Check the suggested values and unit before saving. Typed entry also
+works without the model.
 
 On Windows with Node 22.19 or later and the built-in tar, maintainers can run
 `npm run catalog:fi` from `client/`. This verifies the package checksum and
@@ -188,6 +209,10 @@ from `client/`. The standalone test build uses the app ID
 `com.saeedbabai.platestack.qa`, blocks the internet permission and writes
 `dist/PlateStack-QA.apk`. This keeps test entries separate from the regular diary.
 An existing QA install can be updated with the same signing key.
+Run `npm run apk:combo` for the network-enabled QA variant in
+`dist/PlateStack-Combo.apk`. Both variants share the same QA app ID.
+The default build includes label recognition. For a QA build without the
+model, add `-- --no-ocr`. The output name will end in `-NoOCR.apk`.
 
 For a standalone **test APK** with the regular app ID, run `npm run apk:test` from `client/` with
 Node 22, npm, JDK 17+ and the Android SDK installed. The command builds a

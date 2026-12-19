@@ -4,14 +4,16 @@ import { Keyboard, Linking, Platform, Pressable, ScrollView, Text, TextInput, Vi
 import Svg, { Path } from 'react-native-svg';
 
 import { dayKey, shiftDay } from '../diary';
-import { diaryFoods, findFoods, favoriteFood, searchDiaryFoods, searchPackages, entryName, packageInfo, rankPreferences } from '../foodSearch';
+import { diaryFoods, findFoods, favoriteFood, searchDiaryFoods, entryName, packageInfo, rankPreferences } from '../foodSearch';
 import { portionQuery } from '../portionQuery';
 import { preparationLabel, preferredPreparations } from '../preparations';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
 import { packageCode } from '../barcode';
-import { reviewPackage } from '../packageReview';
+import { catalogName, checkedLabel, needsUnit, searchCatalog } from '../packageCatalog';
+import { useBarcodeLookup } from '../useBarcodeLookup';
+import { catalogMessages } from '../i18n/catalogMessages';
 import { barcodeErrorKey } from '../foodChecks';
 import { formMessages } from '../i18n/formMessages';
 import { canScan, scan } from '../scan';
@@ -79,6 +81,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const styles = useStyles();
   const { colors } = useTheme();
   const labels = pickerLabels[language];
+  const catalog = catalogMessages[language];
   const { height } = useWindowDimensions();
   const compact = height < 570;
   const { query, filter } = search;
@@ -101,8 +104,15 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const [camera, setCamera] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
-  const allPackages = useMemo(() => searchPackages(text, 'all', products), [text, products]);
-  const partial = reviewPackage(text, products);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const local = useMemo(() => searchCatalog(text, products), [text, products]);
+  const exact = barcodePattern.test(text);
+  const remote = useBarcodeLookup(text, exact ? local[0] : undefined,
+    products.some(item => item.barcode === text), historyLoaded, search.scanned);
+  const selectedLabel = exact ? remote.food : undefined;
+  const partial = selectedLabel && (!selectedLabel.per100g || needsUnit(selectedLabel) || selectedLabel.alternative)
+    ? selectedLabel : undefined;
+  const allPackages = exact ? (partial || !selectedLabel ? [] : [selectedLabel]) : local;
   const packages = filter === 'all' || filter === 'packages' ? allPackages : [];
   const matchedProducts = useMemo(() => searchDiaryFoods(products, text), [text, products]);
   const { results, approximate, showFilters, dry, showPackages } = useMemo(() => {
@@ -162,6 +172,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
         const { recent } = diaryFoods(days, meal);
         setHistory({ recent, products, last: preferredPreparations(days) });
         setHistoryFailed(false);
+        setHistoryLoaded(true);
       })
       .catch(() => { if (active) setHistoryFailed(true); });
     return () => { active = false; };
@@ -211,14 +222,15 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     }
   }
 
-  function update(query, filter) {
+  function update(query, filter, scanned = false) {
+    remote.reset();
     setTab(null);
     // Typing or clearing a search always takes priority over a late voice result.
     microphone.current?.abort();
     microphone.current = null;
     setListening(false);
     setVoiceError(null);
-    setSearch({ query, filter });
+    setSearch({ query, filter, scanned });
     setLimit(pageSize);
   }
 
@@ -231,7 +243,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     try {
       const code = packageCode(await scan(t.scanBarcode));
       if (code === null) return;
-      if (barcodePattern.test(code)) update(code, 'all');
+      if (barcodePattern.test(code)) update(code, 'all', true);
       else setError('scanFailed');
     } catch (error) {
       setError((error.code || error.message) === 'ERR_PERMISSION' ? 'scanDenied' : 'scanFailed');
@@ -291,7 +303,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     </Text>
   );
   // Keep the first match visible when the keyboard leaves little vertical space.
-  const manual = !partial && (
+  const manual = (!partial || partial.alternative) && (
     <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, request)}>
       <Icon path="M5 12h14M12 5v14" size={18} />
       <Text style={styles.bold}>{t.enterManual}</Text>
@@ -326,6 +338,50 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       )}
     </>
   );
+  function labelDetails(item) {
+    const values = item.per100g;
+    if (!values) return null;
+    const fmt = number => number.toLocaleString(language, { maximumFractionDigits: 2 });
+    const unit = needsUnit(item) ? catalog.unknownUnit : item.basis === 'ml' ? '100 ml' : '100 g';
+    return (
+      <Text style={styles.detail}>
+        {unit} · {fmt(values.kcal)} kcal{'\n'}
+        {t.protein} {fmt(values.protein)} g · {t.carbs} {fmt(values.carbs)} g · {t.fat} {fmt(values.fat)} g
+      </Text>
+    );
+  }
+
+  function reviewRow(item) {
+    const chooseLabel = basis => choose({ ...checkedLabel(item, basis), requiresReview: true }, request);
+    return (
+      <View style={styles.review} key={item.catalog}>
+        <Text style={styles.bold}>{item.name}</Text>
+        <Text style={styles.detail}>{catalogName(item)} · EAN {item.barcode}</Text>
+        {labelDetails(item)}
+        {needsUnit(item) ? (
+          <>
+            <Text style={styles.detail}>{labels.checkUnit}</Text>
+            <View style={styles.filters}>
+              {['g', 'ml'].map(basis => (
+                <Pressable key={basis} accessibilityRole="button" style={[styles.chip, styles.active]}
+                  onPress={() => chooseLabel(basis)}>
+                  <Text style={[styles.tabName, styles.white]}>{formMessages[language][basis]}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : (
+          <>
+            {!item.per100g && <Text style={styles.detail}>{labels.missingValues}</Text>}
+            <Pressable accessibilityRole="button" style={styles.manual} onPress={() => chooseLabel()}>
+              <Text style={styles.bold}>{item.per100g ? catalog.pick : labels.complete}</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+    );
+  }
+
   const scrollManual = height < 450 && (results.length > 0 || ownFoods.length > 0 || packages.length > 0);
 
   return (
@@ -394,28 +450,24 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
         ))}
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {partial && (
+        {remote.allowed && remote.status !== 'found' && (
           <View style={styles.review}>
-            <Text style={styles.bold}>{partial.name}</Text>
-            <Text style={styles.detail}>EAN {partial.barcode}</Text>
-            <Text style={styles.detail}>{partial.per100g ? labels.checkUnit : labels.missingValues}</Text>
-            {partial.per100g ? (
-              <View style={styles.filters}>
-                {['g', 'ml'].map(basis => (
-                  <Pressable key={basis} accessibilityRole="button" style={[styles.chip, styles.active]}
-                    onPress={() => choose({ ...partial, basis: basis === 'ml' ? 'ml' : undefined }, request)}>
-                    <Text style={[styles.tabName, styles.white]}>{formMessages[language][basis]}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : (
-              <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(partial, request)}>
-                <Text style={styles.bold}>{labels.complete}</Text>
+            {!!remote.status && <Text accessibilityLiveRegion="polite" style={styles.detail}>{catalog[remote.status]}</Text>}
+            {remote.status !== 'loading' && remote.status !== 'missing' && (
+              <Pressable accessibilityRole="button" style={styles.manual} onPress={remote.lookup}>
+                <Text style={styles.bold}>{catalog.find}</Text>
               </Pressable>
             )}
           </View>
         )}
-        {!partial && !pair && !ownFoods.length && !packages.length && !results.length && (text || (ids && (selectedTab !== 'recent' || !recent.length))) && (
+        {partial && (
+          <View>
+            {!!partial.alternative && <Text style={styles.error}>{catalog.compare}</Text>}
+            {reviewRow(partial)}
+            {!!partial.alternative && reviewRow(partial.alternative)}
+          </View>
+        )}
+        {!partial && remote.status !== 'loading' && !pair && !ownFoods.length && !packages.length && !results.length && (text || (ids && (selectedTab !== 'recent' || !recent.length))) && (
           <Text accessibilityLiveRegion="polite" style={styles.empty}>
             {!text && library ? labels.noProducts : !text && selectedTab === 'recent' ? labels.recentEmpty :
               emptyMessage(text, t, formMessages[language])}
@@ -443,20 +495,30 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
             </View>
           );
         })}
-        {(partial || packages.length > 0) && (
+        {(partial || packages.some(food => food.catalog !== 'pika' || food.alternative)) && (
           <Text style={styles.source}>
             {packageInfo.source} · <Text accessibilityRole="link" style={styles.link}
               onPress={() => Linking.openURL(packageInfo.licenseUrl)}>{packageInfo.license}</Text>
           </Text>
         )}
-        {packages.slice(0, limit).map(food => (
-          <Pressable key={food.barcode} accessibilityRole="button" style={styles.result}
-            onPress={() => choose(food, request)}>
-            <Text style={styles.bold}>{food.name}</Text>
-            <Text style={styles.detail}>{t.packageLabel} · EAN {food.barcode}</Text>
-            <ResultDetails food={food} request={request} t={t} language={language} />
-          </Pressable>
-        ))}
+        {packages.slice(0, limit).map(food => {
+          const check = food.alternative || !food.per100g || needsUnit(food);
+          return (
+            <Pressable key={food.barcode} accessibilityRole="button"
+              style={styles.result} onPress={() => {
+                if (check) {
+                  Keyboard.dismiss();
+                  update(food.barcode, 'all');
+                } else choose(checkedLabel(food), request);
+              }}>
+              <Text style={styles.bold}>{food.matchedName ?? food.name}</Text>
+              <Text style={styles.detail}>{catalogName(food)} · EAN {food.barcode}</Text>
+              {check ? <Text style={styles.detail}>{food.alternative ? catalog.compare :
+                food.per100g ? labels.checkUnit : labels.missingValues}</Text>
+                : <ResultDetails food={food} request={request} t={t} language={language} />}
+            </Pressable>
+          );
+        })}
         {(results.length > limit || ownFoods.length > limit || packages.length > limit) && (
           <Pressable accessibilityRole="button" style={styles.more} onPress={() => setLimit(limit + pageSize)}>
             <Text style={styles.bold}>{t.moreFoods}</Text>

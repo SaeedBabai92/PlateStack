@@ -5,6 +5,9 @@ import { defaultMeals, preparations, nutrients, parseEntry, parseGoals } from '.
 import { diaryMeals } from '../mealPreferences';
 import { nutritionTotal } from '../nutrition';
 import FoodPicker from './FoodPicker';
+import { catalogName } from '../packageCatalog';
+import { catalogMessages } from '../i18n/catalogMessages';
+import { canScanLabel, scanLabel } from '../labelScan';
 import ServingInput from './ServingInput';
 import { foodAmount, servingLabel } from '../servings';
 import { foods } from '../foodSearch';
@@ -93,6 +96,16 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     for (const key of nutrients) form[key] = initial ? decimal(initial[key]) : '';
     return form;
   });
+  const catalog = catalogMessages[language];
+  const [hasOcr, setHasOcr] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [photoHint, setPhotoHint] = useState(null);
+  useEffect(() => {
+    let active = true;
+    if (!isGoals) canScanLabel().then(available => { if (active) setHasOcr(available); });
+    return () => { active = false; };
+  }, [isGoals]);
+
   const [confirm, setConfirm] = useState(false);
   const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -116,7 +129,34 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     </View>
   );
 
+  async function readLabel() {
+    if (busy || reading) return;
+    setReading(true);
+    setError(null);
+    try {
+      const result = await scanLabel();
+      if (result === null) return;
+      if (!result.per100g || !['g', 'ml'].includes(result.basis)) {
+        setPhotoHint(catalog.unclear);
+        return;
+      }
+      const basis = result.basis === 'ml' ? 'ml' : undefined;
+      const fields = Object.fromEntries(nutrients.map(key => [key, decimal(result.per100g[key])]));
+      // A new unit invalidates a previous portion. Always require an explicit save.
+      setValues(prev => ({ ...prev, ...fields, basis, serving: undefined, preparation: 'asIs',
+        grams: (prev.basis ?? 'g') === result.basis && !prev.serving ? prev.grams : '' }));
+      setSource({ requiresReview: true, catalog: 'ocr' });
+      setPhotoHint(catalog.scanned);
+    } catch (e) {
+      if ((e.code || e.message) === 'ERR_PERMISSION') setError('scanDenied');
+      else setPhotoHint(catalog.unclear);
+    } finally {
+      setReading(false);
+    }
+  }
+
   function choose(food, query) {
+    setPhotoHint(null);
     const sameFood = food?.names && food.names[0] === foods.get(values.fineliId)?.names[0];
     const barcodeSearch = !food && /^(\d{8}|\d{13})$/.test(query.text);
     const volumeSearch = !food && (query.unit === 'ml' || query.unit === 'dl');
@@ -167,7 +207,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   };
 
   async function submit(addNext = false) {
-    if (busy) return;
+    if (busy || reading) return;
     const barcodeError = barcodeErrorKey(values.barcode);
     if (!confirm && barcodeError) {
       setError(barcodeError);
@@ -198,7 +238,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   }
 
   function cancel() {
-    if (busy) return;
+    if (busy || reading) return;
     if (dayChanged) {
       close(true);
     } else if (review) {
@@ -227,7 +267,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   return (
     <Modal visible transparent animationType="fade" onRequestClose={cancel}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
-        <View style={styles.sheet}>
+        <View style={styles.sheet} pointerEvents={reading ? 'none' : 'auto'}>
           <View style={[styles.head, compact && styles.compactHead]}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title} accessibilityRole="header">{confirm ? t.removePrompt : title}</Text>
@@ -278,7 +318,18 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                           </View>
                         ) : (
                           <>
-                            {source?.catalog === 'off' && <Text style={styles.hint}>Open Food Facts · {t.packageLabel}</Text>}
+                            {!!source?.catalog && source.catalog !== 'ocr' && (
+                              <Text style={styles.hint}>{catalogName(source)} · {catalog.confirm}</Text>
+                            )}
+                            {hasOcr && (
+                              <>
+                                <Pressable accessibilityRole="button" disabled={busy || reading} style={styles.moreInline}
+                                  onPress={readLabel}>
+                                  <Text style={styles.label}>{reading ? catalog.scanning : catalog.scan}</Text>
+                                </Pressable>
+                                <Text accessibilityLiveRegion="polite" style={styles.hint}>{photoHint ?? catalog.cameraHint}</Text>
+                              </>
+                            )}
                             <Field label={t.foodName} value={values.name} onChange={change('name')} numeric={false}
                               placeholder={t.exampleName} />
                             <Field label={labels.barcode} value={values.barcode} onChange={change('barcode')} />
@@ -368,7 +419,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                 <Pressable accessibilityRole="button" style={styles.cancel} disabled={busy} onPress={cancel}>
                   <Text style={styles.label}>{dayChanged ? t.close : review ? labels.edit : t.cancel}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" disabled={busy || dayChanged} onPress={() => submit()}
+                <Pressable accessibilityRole="button" disabled={busy || reading || dayChanged} onPress={() => submit()}
                   style={({ pressed }) => [styles.submit, confirm && styles.danger, (pressed || busy || dayChanged) && { opacity: 0.7 }]}>
                   <Text style={[styles.label, styles.white]}>{busy ? t.saving : review ? (isGoals ? labels.separate : labels.keepLabel) : confirm ? t.confirmDelete : t.save}</Text>
                 </Pressable>

@@ -1,6 +1,6 @@
 import catalog from './packages.json' with { type: 'json' };
 
-// Only an exact code can open a partial label. A saved correction takes priority.
+// Partial records are suggestions. Only a confirmed label can be saved.
 const byCode = new Map((catalog.review ?? []).map(row => [row[0], row]));
 export const reviewCount = byCode.size;
 

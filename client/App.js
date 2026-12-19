@@ -16,6 +16,8 @@ import { usePreferences } from './src/usePreferences';
 import { withMealNames } from './src/mealPreferences';
 import Settings from './src/screens/Settings';
 
+import { AllowLookup } from './src/useBarcodeLookup';
+
 function Shell({ settings }) {
   const styles = useStyles();
   const { dark } = useTheme();
@@ -78,7 +80,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider mode={settings.values.theme}>
-        <Shell settings={settings} />
+        <AllowLookup.Provider value={!settings.busy && !settings.error && !settings.values.localOnly}>
+          <Shell settings={settings} />
+        </AllowLookup.Provider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

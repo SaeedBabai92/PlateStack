@@ -4,11 +4,15 @@ import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native
 import { themedStyles } from '../ThemeProvider';
 import { reviewCount } from '../packageReview';
 import { foods, packageInfo } from '../foodSearch';
+import { pikaInfo } from '../packageCatalog';
+import { catalogMessages } from '../i18n/catalogMessages';
+import { localBuild } from '../useBarcodeLookup';
 import MealSettings from './MealSettings';
 
 export default function Settings({ t, language, select, settings, onClose, openDiary }) {
   const styles = useStyles();
   const { values, update, error, busy, reload } = settings;
+  const catalog = catalogMessages[language];
   const [details, setDetails] = useState(false);
   const disabled = busy || error;
 
@@ -67,6 +71,9 @@ export default function Settings({ t, language, select, settings, onClose, openD
             {choices(t.preferredPreparation,
               { all: t.all, raw: t.raw, cooked: t.cooked, last: t.lastPreparation },
               values.preparation, preparation => update({ preparation }))}
+            {!localBuild && choices(catalog.mode, { online: catalog.online, local: catalog.local },
+              values.localOnly ? 'local' : 'online', option => update({ localOnly: option === 'local' }))}
+            <Text style={styles.note}>{localBuild || values.localOnly ? catalog.offline : catalog.privacy + ' ' + catalog.manual}</Text>
             <View>
               {link(t.myProducts, 'products')}
               {link(t.settingsRecipes, 'recipes')}
@@ -83,6 +90,10 @@ export default function Settings({ t, language, select, settings, onClose, openD
                     ? t.packages + ' · ' + packageInfo.count + ' · ' + packageInfo.updated
                       + (reviewCount ? '\n' + t.partialPackages + ' · ' + reviewCount : '') + '\n© Open Food Facts contributors · ODbL 1.0\nhttps://world.openfoodfacts.org\nhttps://opendatacommons.org/licenses/odbl/1-0/'
                     : t.noCatalog}</Text>
+                  <Text style={styles.note} selectable>
+                    {pikaInfo.source} · {pikaInfo.count} · {pikaInfo.updated}{'\n'}
+                    {pikaInfo.added} {catalog.extra} · {pikaInfo.license}{'\n'}https://pikaproteiini.fi/agenteille
+                  </Text>
                 </View>
               )}
               <Text style={styles.note}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>

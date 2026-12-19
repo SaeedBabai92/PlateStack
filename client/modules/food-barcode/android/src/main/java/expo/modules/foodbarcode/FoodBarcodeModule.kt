@@ -13,6 +13,9 @@ import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private class BarcodeContract : AppContextActivityResultContract<String, String?> {
   override fun createIntent(context: Context, input: String): Intent {
@@ -35,6 +38,8 @@ private class BarcodeContract : AppContextActivityResultContract<String, String?
 
 class FoodBarcodeModule : Module() {
   private var launcher: AppContextActivityResultLauncher<String, String?>? = null
+  private var labelLauncher: AppContextActivityResultLauncher<String, Boolean>? = null
+  private var labelJob: Job? = null
   private var pending: Promise? = null
 
   override fun definition() = ModuleDefinition {
@@ -42,7 +47,39 @@ class FoodBarcodeModule : Module() {
 
     RegisterActivityContracts {
       launcher = registerForActivityResult(BarcodeContract())
+      labelLauncher = registerForActivityResult(LabelPhotoContract())
+      appContext.reactContext?.let { clearLabelPhotos(it) }
     }
+
+    AsyncFunction("canScanLabel") {
+      labelLauncher != null && appContext.currentActivity?.let { labelCameraAvailable(it) } == true
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("scanLabel") { promise: Promise ->
+      val camera = labelLauncher
+      val activity = appContext.currentActivity
+      if (camera == null || activity == null || pending != null || !labelCameraAvailable(activity)) {
+        promise.reject("ERR_UNAVAILABLE", "Camera unavailable", null)
+      } else if (activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+        promise.reject("ERR_PERMISSION", "Camera permission required", null)
+      } else {
+        pending = promise
+        val context = activity.applicationContext
+        labelJob = appContext.mainQueue.launch {
+          try {
+            val result = captureLabel(context, camera)
+            if (pending === promise) promise.resolve(result)
+          } catch (cancelled: CancellationException) {
+            if (pending === promise) promise.resolve(null)
+            throw cancelled
+          } catch (error: Exception) {
+            if (pending === promise) promise.reject("ERR_OCR", "Could not read label", error)
+          } finally {
+            if (pending === promise) pending = null
+          }
+        }
+      }
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("canScan") {
       launcher != null && appContext.currentActivity?.packageManager
@@ -76,6 +113,7 @@ class FoodBarcodeModule : Module() {
     OnDestroy {
       pending?.resolve(null)
       pending = null
+      labelJob?.cancel()
     }
   }
 }

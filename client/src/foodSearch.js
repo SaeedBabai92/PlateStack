@@ -400,13 +400,17 @@ function packageWords(name) {
 
 // EAN lookups never guess. The label is for the product as sold.
 // Keep package data separate from Fineli, and never shadow a user's correction.
-export function packageSearch(rows) {
+export function packageSearch(rows, catalog = 'off') {
   const byCode = new Map();
   for (const [barcode, name, basis, kcal, protein, carbs, fat] of rows) {
-    const food = { barcode, name, preparation: 'asIs', catalog: 'off', per100g: { kcal, protein, carbs, fat } };
+    const food = { barcode, name, preparation: 'asIs', catalog, per100g: { kcal, protein, carbs, fat } };
     if (basis === 'ml') food.basis = 'ml';
     byCode.set(barcode, food);
   }
+  return indexPackages(byCode);
+}
+
+export function indexPackages(byCode) {
   let names;
   return (input, filter = 'all', products = []) => {
     const text = input.trim();

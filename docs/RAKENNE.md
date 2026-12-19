@@ -28,6 +28,8 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | Aterialistaa ja ruoan kirjaamista | [MealList.js](../client/src/screens/MealList.js) ja [DiaryForm.js](../client/src/screens/DiaryForm.js) |
 | Asetuksia ja aterioiden nimiä | [Settings.js](../client/src/screens/Settings.js) ja [MealSettings.js](../client/src/screens/MealSettings.js) |
 | Koko päivän kopiointia | [CopyDay.js](../client/src/screens/CopyDay.js) ja [dayCopy.js](../client/src/dayCopy.js) |
+| Pakkausten nimihakua, lähteiden vertailua ja verkkohakua | [packageCatalog.js](../client/src/packageCatalog.js), [useBarcodeLookup.js](../client/src/useBarcodeLookup.js) ja [offLookup.js](../client/src/offLookup.js) |
+| Valmisruokien tuontia ja ravintoarvojen lukemista kuvasta | [import-pika.mjs](../client/scripts/import-pika.mjs), [pika.json](../client/src/pika.json) ja [labelOcr.js](../client/src/labelOcr.js) |
 | Suomen viivakoodien hakua ja päivitystä | [update-packages.mjs](../client/scripts/update-packages.mjs), [finland-pack.mjs](../client/scripts/finland-pack.mjs) ja [packages.json](../client/src/packages.json) |
 | Puuttuvan yksikön tai ravintoarvojen tarkistusta | [packageReview.js](../client/src/packageReview.js) ja [FoodPicker.js](../client/src/screens/FoodPicker.js) |
 | Hakunäkymää ja suosikkitähtiä | [FoodPicker.js](../client/src/screens/FoodPicker.js) |
