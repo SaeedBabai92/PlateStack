@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DatabaseSync } from 'node:sqlite';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import * as web from '../src/storage/diary.web.js';
-import { createSqlDiary } from '../src/storage/diarySql.js';
+import { sqlite as openSqlite } from '../testSupport/sqlite.mjs';
+import { updatedRecipe } from '../src/products.js';
+import { nutritionTotal } from '../src/nutrition.js';
 
 const oldDay = '2025-01-05';
 const today = '2026-12-18';
@@ -31,14 +32,7 @@ function browser(t) {
 }
 
 function sqlite(t) {
-  const db = new DatabaseSync(':memory:');
-  t.after(() => db.close());
-  const store = createSqlDiary(() => ({
-    execAsync: sql => db.exec(sql),
-    getFirstAsync: (sql, ...args) => db.prepare(sql).get(...args),
-    getAllAsync: (sql, ...args) => db.prepare(sql).all(...args),
-    runAsync: (sql, ...args) => db.prepare(sql).run(...args),
-  }));
+  const { db, diary: store } = openSqlite(t);
   return {
     store,
     async seedDay(day, rows) {
@@ -53,6 +47,31 @@ function sqlite(t) {
 }
 
 for (const [platform, open] of [['IndexedDB', browser], ['SQLite', sqlite]]) {
+  test(`${platform} rejects a stale edit without changing the saved label`, async t => {
+    const { store } = open(t);
+    await store.writeDay(today, [food], [], food);
+    await assert.rejects(store.writeDay(today, [newer], [], newer), { name: 'DayChangedError' });
+    assert.deepEqual(await store.readProducts(), [food]);
+  });
+
+  test(`${platform} offers both recipe versions at the recorded portion and leaves history untouched`, async t => {
+    const { store } = open(t);
+    const previous = { ...food, grams: 150, recipe: { yieldGrams: 100, ingredients: [food] } };
+    const updated = { ...previous, meal: 'lunch', grams: 100, recipe: { yieldGrams: 200, ingredients: [food] },
+      per100g: { kcal: 63, protein: 5, carbs: 4, fat: 3 } };
+    await store.writeDay(oldDay, [previous], [], previous);
+    assert.equal(updatedRecipe(previous, await store.readProducts()), undefined);
+    assert.equal(updatedRecipe(previous, [food, { ...updated, name: 'Toinen resepti' }]), undefined);
+    await store.writeProduct(updated);
+    const choice = updatedRecipe(previous, await store.readProducts());
+    assert.equal(choice.grams, 150);
+    assert.equal(choice.meal, 'snack');
+    assert.equal(nutritionTotal([choice]).kcal, 94.5);
+    assert.equal(nutritionTotal(await store.readDay(oldDay)).kcal, 189);
+    await store.writeDay(today, [choice], []);
+    assert.deepEqual(await store.readProducts(), [updated]);
+  });
+
   test(`${platform} remembers a manual food even after deleting its only meal`, async t => {
     const { store } = open(t);
     await store.writeDay(today, [food], [], food);
@@ -102,9 +121,9 @@ for (const [platform, open] of [['IndexedDB', browser], ['SQLite', sqlite]]) {
   });
 }
 
-test('a stale browser tab cannot change the saved label either', async t => {
-  const { store } = browser(t);
-  await store.writeDay(today, [food], [], food);
-  await assert.rejects(store.writeDay(today, [newer], [], newer), { name: 'DayChangedError' });
-  assert.deepEqual(await store.readProducts(), [food]);
+test('a recipe update outside the safe range for the old amount cannot break the diary preview', () => {
+  const previous = { ...food, grams: 2e9, recipe: { yieldGrams: 100, ingredients: [food] } };
+  const concentrated = { ...food, per100g: { kcal: 504, protein: 40, carbs: 32, fat: 24 },
+    recipe: { yieldGrams: 25, ingredients: [food] } };
+  assert.equal(updatedRecipe(previous, [concentrated]), undefined);
 });

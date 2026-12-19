@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import foods from '../src/fineli.json' with { type: 'json' };
+import foods from './fineli20.json' with { type: 'json' };
 
 const folder = process.argv[2];
 assert(folder, 'Usage: node scripts/import-portions.mjs <extracted Fineli folder>');

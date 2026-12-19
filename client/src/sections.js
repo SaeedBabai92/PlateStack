@@ -11,12 +11,14 @@ export const sections = {
     Art: Plate,
     backgroundColor: '#DBF3BE',
     ink: '#123E2E',
+    dark: { backgroundColor: '#214537', ink: '#D7F9B8' },
   },
   training: {
     Screen: TrainingScreen,
     Art: Weights,
     backgroundColor: '#E1DFFB',
     ink: '#302955',
+    dark: { backgroundColor: '#322F4B', ink: '#E4DEFF' },
   },
 };
 

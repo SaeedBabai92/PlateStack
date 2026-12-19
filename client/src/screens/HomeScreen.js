@@ -2,10 +2,12 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 
 import Arrow from '../components/Arrow';
 import { sections, sectionIds } from '../sections';
-import { layout, typography } from '../theme';
+import { layout } from '../theme';
+import { useTheme } from '../ThemeProvider';
 
 /** Stacks the cards on narrow screens or when large text needs more room. */
 export default function HomeScreen({ t, open }) {
+  const { dark, typography } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 720 && fontScale < 1.6;
   return (
@@ -13,7 +15,8 @@ export default function HomeScreen({ t, open }) {
       <Text style={[typography.heading, wide && styles.large]} accessibilityRole="header">{t.choose}</Text>
       <View style={[styles.cards, wide && styles.row]}>
         {sectionIds.map((key) => {
-          const { backgroundColor, ink, Art } = sections[key];
+          const { Art } = sections[key];
+          const { backgroundColor, ink } = dark ? sections[key].dark : sections[key];
           return (
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={t[key]}
               onPress={() => open(key)}
@@ -25,8 +28,8 @@ export default function HomeScreen({ t, open }) {
                 <Art />
               </View>
               <View style={styles.caption}>
-                <Text style={[styles.title, { color: ink }]}>{t[key]}</Text>
-                <View style={[styles.arrow, { backgroundColor: ink }]}><Arrow /></View>
+                <Text style={[styles.title, width < 380 && styles.compactTitle, { color: ink }]}>{t[key]}</Text>
+                <View style={[styles.arrow, { backgroundColor: ink }]}><Arrow color={backgroundColor} /></View>
               </View>
             </Pressable>
           );
@@ -47,6 +50,7 @@ const styles = StyleSheet.create({
   wideArt: { height: 210 },
   caption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { flexShrink: 1, fontSize: 26, fontWeight: '700', letterSpacing: -1 },
+  compactTitle: { fontSize: 21, letterSpacing: -0.7 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   pressed: { opacity: 0.8 },
 });

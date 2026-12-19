@@ -14,9 +14,11 @@ function sizeOptions(small, medium, large) {
 }
 
 export function measuresFor(id) {
-  const w = weights[id] ?? {};
+  // Fineli 28958 now describes corn kernels, not a whole cob. Old pack sizes
+  // also cannot be transferred when the named manufacturer has changed.
+  const w = id === 28958 ? {} : weights[id] ?? {};
   const piece = sizeOptions(w.KPL_S, w.KPL_M, w.KPL_L);
-  if (w.KPL_VALM) piece.push({ label: 'packSize', grams: w.KPL_VALM });
+  if (w.KPL_VALM && ![31525, 31622, 31646].includes(id)) piece.push({ label: 'packSize', grams: w.KPL_VALM });
   const measures = { piece, portion: sizeOptions(w.PORTS, w.PORTM, w.PORTL) };
   if (w.DL) {
     measures.dl = [{ grams: w.DL }];
@@ -33,6 +35,7 @@ export function defaultWeight(options = [], size) {
 }
 
 export function foodAmount(food, query, previous = {}) {
+  if (query.invalidAmount) return { grams: '' };
   if (food?.basis === 'ml') {
     if (query.unit === 'ml') return { grams: query.quantity };
     if (query.unit === 'dl') return { grams: Math.round(query.quantity * 100) };

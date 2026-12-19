@@ -1,15 +1,16 @@
 // Show the selected nutrient for each day and compare the two daily averages.
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { nutrients, shiftDay } from '../diary';
 import { readDays } from '../storage/diary';
 import { diaryTrends } from '../trends';
-import { colors } from '../theme';
+import { themedStyles } from '../ThemeProvider';
 
 const accents = { kcal: '#CAF78B', protein: '#C4B6FF', carbs: '#FFBD75', fat: '#67DDC5' };
 
 function Options({ items, selected, onChange, label }) {
+  const styles = useStyles();
   return (
     <View style={styles.options}>
       {items.map(item => (
@@ -23,6 +24,7 @@ function Options({ items, selected, onChange, label }) {
 }
 
 function Summary({ data, metric, language, t, onSelect }) {
+  const styles = useStyles();
   const { current, previous } = data;
   const average = current.average[metric];
   const before = previous.average[metric];
@@ -40,7 +42,7 @@ function Summary({ data, metric, language, t, onSelect }) {
         <View style={styles.row}>
           <Text style={styles.number}>{average === null ? t.noEntries : amount(average)}</Text>
           {average !== null && before !== null && (
-            <Text style={[styles.bold, styles.white]}>{average > before ? '+' : ''}{amount(average - before)}</Text>
+            <Text style={[styles.bold, styles.chartLabel]}>{average > before ? '+' : ''}{amount(average - before)}</Text>
           )}
         </View>
         <Text style={styles.muted}>{t.loggedDays} {current.count}/{length}</Text>
@@ -60,7 +62,7 @@ function Summary({ data, metric, language, t, onSelect }) {
         <View style={styles.comparison}>
           <Text style={styles.muted}>{t.previousPeriod} · {date(previous.rows[0].date)} – {date(previous.rows[length - 1].date)}</Text>
           <View style={styles.row}>
-            <Text style={[styles.bold, styles.white]}>{before === null ? t.noEntries : amount(before)}</Text>
+            <Text style={[styles.bold, styles.chartLabel]}>{before === null ? t.noEntries : amount(before)}</Text>
             <Text style={styles.muted}>{t.loggedDays} {previous.count}/{length}</Text>
           </View>
         </View>
@@ -81,6 +83,7 @@ function Summary({ data, metric, language, t, onSelect }) {
 }
 
 export default function DiaryTrends({ day, language, t, onSelect, onClose }) {
+  const styles = useStyles();
   const [length, setLength] = useState(7);
   const [metric, setMetric] = useState('kcal');
   const [data, setData] = useState(null);
@@ -131,9 +134,9 @@ export default function DiaryTrends({ day, language, t, onSelect, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#0A251D77', justifyContent: 'center', alignItems: 'center', padding: 12 },
-  sheet: { backgroundColor: '#FFF', width: '100%', maxWidth: 520, maxHeight: '94%', borderRadius: 24, overflow: 'hidden' },
+const useStyles = themedStyles(colors => ({
+  overlay: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', alignItems: 'center', padding: 12 },
+  sheet: { backgroundColor: colors.surface, width: '100%', maxWidth: 520, maxHeight: '94%', borderRadius: 24, overflow: 'hidden' },
   body: { padding: 16, gap: 12 },
   head: { paddingHorizontal: 16, paddingTop: 14 },
   header: { color: colors.primary, fontSize: 21, fontWeight: '700' },
@@ -144,9 +147,10 @@ const styles = StyleSheet.create({
   active: { backgroundColor: colors.primary },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   white: { color: colors.onPrimary },
-  card: { padding: 16, gap: 6, backgroundColor: colors.primary, borderRadius: 20 },
+  card: { padding: 16, gap: 6, backgroundColor: colors.brand, borderRadius: 20 },
   muted: { color: '#C5DCD2', fontSize: 14 },
-  number: { color: colors.onPrimary, fontSize: 25, fontWeight: '700' },
+  chartLabel: { color: colors.onBrand },
+  number: { color: colors.onBrand, fontSize: 25, fontWeight: '700' },
   plot: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 100, marginTop: 8 },
   column: { flex: 1, alignItems: 'center' },
   bar: { width: '100%', maxWidth: 30, minHeight: 3, borderRadius: 4 },
@@ -155,4 +159,4 @@ const styles = StyleSheet.create({
   note: { color: colors.mutedText, fontSize: 15, lineHeight: 21 },
   day: { minHeight: 48, borderBottomWidth: 1, borderColor: colors.divider },
   pressed: { backgroundColor: colors.muted },
-});
+}));

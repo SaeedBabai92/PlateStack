@@ -5,4 +5,5 @@ import { createSqlDiary } from './diarySql';
 export const {
   readDay, readDays, writeDay, readProducts, writeProduct,
   readGoals, writeGoals, readFavorites, writeFavorites,
+  readPlans, updateDays, readMeals, writeMeals,
 } = createSqlDiary(() => openDatabaseAsync('platestack.db'));

@@ -43,3 +43,11 @@ export function readLanguage() {
 export function writeLanguage(language) {
   return transaction('readwrite', (store) => store.put(language, 'language'));
 }
+
+export function readDisplay() {
+  return transaction('readonly', store => store.get('display'));
+}
+
+export function writeDisplay(value) {
+  return transaction('readwrite', store => store.put(value, 'display'));
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import foods from '../src/fineli.json' with { type: 'json' };
+import base from '../scripts/fineli20.json' with { type: 'json' };
+import foods from '../src/fineli21.json' with { type: 'json' };
 import portions from '../src/portions.json' with { type: 'json' };
 import { measuresFor } from '../src/servings.js';
 import { parseEntry } from '../src/diary.js';
@@ -19,8 +20,8 @@ test('every selectable Fineli measure produces a valid diary entry', () => {
   }
 });
 
-test('Fineli v20 measures cover the same foods as the offline catalog', () => {
-  const ids = foods.map(([id]) => id).sort((a, b) => a - b);
+test('Fineli v20 measures cover the original v20 catalog', () => {
+  const ids = base.map(([id]) => id).sort((a, b) => a - b);
   assert.deepEqual(Object.keys(portions).map(Number), ids);
 
   const counts = {};

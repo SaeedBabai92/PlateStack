@@ -1,5 +1,8 @@
 // Keep meals, favorites and daily goals in this browser profile.
 import { productKey, productsFromDays, validateProduct } from '../products.js';
+import { demoGoals, nutrients } from '../diary.js';
+import { checkUnchanged, validateChanges } from '../dayCopy.js';
+import { validateMeals } from '../mealPreferences.js';
 
 function open() {
   return new Promise((resolve, reject) => {
@@ -33,9 +36,9 @@ export async function transaction(mode, action) {
   }
 }
 
-export async function readDays(from, to) {
+async function readRange(prefix, from, to) {
   // Read keys and values together so a concurrent edit can't shift the dates.
-  const range = IDBKeyRange.bound(`day:${from}`, `day:${to}`);
+  const range = IDBKeyRange.bound(prefix + from, prefix + to);
   let keys;
   const values = await transaction('readonly', (store) => {
     keys = store.getAllKeys(range);
@@ -44,9 +47,64 @@ export async function readDays(from, to) {
   const days = {};
   values.forEach((entries, index) => {
     if (!Array.isArray(entries)) throw new Error('Invalid saved day');
-    if (entries.length) days[keys.result[index].slice(4)] = entries;
+    if (entries.length) days[keys.result[index].slice(prefix.length)] = entries;
   });
   return days;
+}
+
+export const readDays = (from, to) => readRange('day:', from, to);
+export const readPlans = (from, to) => readRange('plan:', from, to);
+
+export async function readMeals() {
+  const meals = await transaction('readonly', store => store.get('meals'));
+  return meals === undefined ? undefined : validateMeals(meals);
+}
+
+export async function writeMeals(meals, previous) {
+  validateMeals(meals);
+  let changed = false;
+  await transaction('readwrite', store => {
+    const request = store.get('meals');
+    request.onsuccess = () => {
+      // Another tab might already have named the same custom meal slot.
+      const saved = request.result === undefined ? {} : request.result;
+      changed = previous !== undefined && JSON.stringify(saved) !== JSON.stringify(previous);
+      if (!changed) store.put(meals, 'meals');
+    };
+    return request;
+  });
+  if (changed) {
+    const error = new Error('Meals changed in another tab');
+    error.name = 'MealsChangedError';
+    throw error;
+  }
+}
+
+// Check every source and destination first in the same transaction. A stale
+// preview must never leave a partially copied week in the diary.
+export async function updateDays(changes) {
+  validateChanges(changes);
+  await migrateProducts();
+  let conflict;
+  await transaction('readwrite', store => {
+    const reads = changes.map(row => store.get(row.key));
+    const last = reads[reads.length - 1];
+    last.onsuccess = () => {
+      try {
+        reads.forEach(({ result }, i) => checkUnchanged(result === undefined ? [] : result, changes[i].before));
+      } catch (error) {
+        conflict = error;
+        return;
+      }
+      for (const { key, after } of changes) {
+        if (after === undefined) continue;
+        if (after.length) store.put(after, key);
+        else store.delete(key);
+      }
+    };
+    return last;
+  });
+  if (conflict) throw conflict;
 }
 
 export async function readDay(date) {
@@ -115,9 +173,24 @@ export function readGoals() {
   return transaction('readonly', (store) => store.get('goals'));
 }
 
-export async function writeGoals(goals) {
+export async function writeGoals(goals, previous) {
   if (!goals || typeof goals !== 'object' || Array.isArray(goals)) throw new TypeError('Expected goals');
-  await transaction('readwrite', (store) => store.put(goals, 'goals'));
+  let changed = false;
+  await transaction('readwrite', (store) => {
+    const request = store.get('goals');
+    request.onsuccess = () => {
+      // The form starts with the example goals until the first save.
+      const saved = request.result === undefined ? demoGoals : request.result;
+      changed = previous !== undefined && nutrients.some(key => saved?.[key] !== previous[key]);
+      if (!changed) store.put(goals, 'goals');
+    };
+    return request;
+  });
+  if (changed) {
+    const error = new Error('Goals changed in another tab');
+    error.name = 'GoalsChangedError';
+    throw error;
+  }
 }
 
 function validIds(ids) {
@@ -135,16 +208,25 @@ export async function readFavorites() {
   return saved;
 }
 
-export async function writeFavorites(ids) {
-  if (!validIds(ids)) throw new TypeError('Expected positive food IDs');
-  const next = [...ids];
+export async function writeFavorites(ids, previous) {
+  if (!validIds(ids) || (previous !== undefined && !validIds(previous))) {
+    throw new TypeError('Expected positive food IDs');
+  }
+  let next = [...ids];
   await transaction('readwrite', (store) => {
-    // Check and replace in the same transaction so a bad record stays untouched.
     const request = store.get('favorites');
     request.onsuccess = () => {
-      if (request.result !== undefined && !validIds(request.result)) store.transaction.abort();
-      else store.put(next, 'favorites');
+      const saved = request.result === undefined ? [] : request.result;
+      if (!validIds(saved)) return store.transaction.abort();
+      // Apply only the stars changed in this tab to the latest list.
+      if (previous !== undefined) {
+        const added = next.filter(id => !previous.includes(id) && !saved.includes(id));
+        const removed = previous.filter(id => !next.includes(id));
+        next = [...added, ...saved.filter(id => !removed.includes(id))];
+      }
+      store.put(next, 'favorites');
     };
     return request;
   });
+  return next;
 }

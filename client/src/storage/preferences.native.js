@@ -38,3 +38,14 @@ export async function writeLanguage(language) {
   const db = await database();
   await db.runAsync(upsertLanguage, language);
 }
+
+export async function readDisplay() {
+  const db = await database();
+  const row = await db.getFirstAsync("SELECT value FROM preferences WHERE name = 'display'");
+  return row ? JSON.parse(row.value) : undefined;
+}
+
+export async function writeDisplay(value) {
+  const db = await database();
+  await db.runAsync("INSERT OR REPLACE INTO preferences (name, value) VALUES ('display', ?)", JSON.stringify(value));
+}

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DatabaseSync } from 'node:sqlite';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
-import { exportDiary, parseBackup, restoreRows } from '../src/backup.js';
-import { recipeValues } from '../src/diary.js';
+import { backupChanges, backupSummary, exportDiary, parseBackup, restoreRows } from '../src/backup.js';
+import { demoGoals, recipeValues } from '../src/diary.js';
+import { copyDay, logPlan, removePlan, undoChanges } from '../src/dayCopy.js';
 import { readBackup, restoreBackup } from '../src/storage/backup.web.js';
 import { readSqlBackup, restoreSqlBackup } from '../src/storage/backupSql.js';
 import * as web from '../src/storage/diary.web.js';
-import { createSqlDiary } from '../src/storage/diarySql.js';
+import { sqlite } from '../testSupport/sqlite.mjs';
 import { backupMessages } from '../src/i18n/backupMessages.js';
 
 const day = '2026-03-29';
@@ -21,28 +21,6 @@ const goals = { kcal: 2150, protein: 135, carbs: 245, fat: 70 };
 function browser() {
   globalThis.indexedDB = new IDBFactory();
   globalThis.IDBKeyRange = IDBKeyRange;
-}
-
-function sqlite(t) {
-  const db = new DatabaseSync(':memory:');
-  t.after(() => db.close());
-  const sql = {
-    execAsync: statement => db.exec(statement),
-    getFirstAsync: (query, ...values) => db.prepare(query).get(...values),
-    getAllAsync: (query, ...values) => db.prepare(query).all(...values),
-    runAsync: (query, ...values) => db.prepare(query).run(...values),
-    async withExclusiveTransactionAsync(action) {
-      db.exec('BEGIN');
-      try {
-        await action(sql);
-        db.exec('COMMIT');
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    },
-  };
-  return { sql, diary: createSqlDiary(() => sql) };
 }
 
 test('IndexedDB → SQLite → fresh IndexedDB keeps old days, a deleted entry’s product, favorites and goals', async t => {
@@ -132,6 +110,141 @@ test('SQLite restore rolls back all rows if an insert fails', async t => {
   assert.equal(await readSqlBackup(sql), before);
 });
 
+test('restore preview counts entries and uses the latest non-empty day', () => {
+  const data = parseBackup(exportDiary([]));
+  assert.deepEqual(backupSummary(data), { days: 0, entries: 0, lastDay: null, products: 0, favorites: 0 });
+  data.days = { '2026-03-30': [], [day]: [food, food], [old]: [food] };
+  data.favorites = [23];
+  data.products = [food];
+  assert.deepEqual(backupSummary(data), { days: 2, entries: 3, lastDay: day, products: 1, favorites: 1 });
+});
+
+test('restore warning finds changes even when both summaries have identical counts', () => {
+  const current = { days: { [day]: [food, food] }, products: [food], favorites: [23], goals: null };
+  const other = { ...food, grams: 100 };
+  const incoming = {
+    days: { [day]: [food, other] }, products: [other], favorites: [10], goals: { ...demoGoals, kcal: 2150 },
+  };
+  assert.deepEqual(backupSummary(current), backupSummary(incoming));
+  assert.deepEqual(backupChanges(current, incoming), {
+    entries: 1, products: 1, favorites: 1, goals: [{ key: 'kcal', before: demoGoals.kcal, after: 2150 }],
+  });
+  assert.deepEqual(backupChanges(incoming, current).goals, [{ key: 'kcal', before: 2150, after: demoGoals.kcal }]);
+  assert.deepEqual(backupChanges(current, current), { entries: 0, products: 0, favorites: 0, goals: [] });
+  assert.equal(backupChanges(current, { ...current, days: { [day]: [food] } }).entries, 1);
+  assert.equal(backupChanges(current, { ...current, days: { [old]: [food, food] } }).entries, 2);
+});
+
 test('both language choices cover all backup messages', () => {
   assert.deepEqual(Object.keys(backupMessages.fi).sort(), Object.keys(backupMessages.en).sort());
+});
+
+const tomorrow = '2026-03-30';
+const request = { source: old, entries: [food], targets: [day, tomorrow], selected: ['lunch'], today: day };
+const customMeals = { extra1: { name: 'Iltapala' }, dinner: { hidden: true } };
+
+for (const [name, open] of [['IndexedDB', () => { browser(); return web; }], ['SQLite', t => sqlite(t).diary]]) {
+  test(name + ' saves names, rejects damaged meals and keeps existing settings', async t => {
+    const diary = open(t);
+    assert.equal(await diary.readMeals(), undefined);
+    await diary.writeMeals(customMeals);
+    await assert.rejects(diary.writeMeals({ extra1: { name: '' } }));
+    assert.deepEqual(await diary.readMeals(), customMeals);
+  });
+
+  test(name + ' copies a day and keeps plans out of daily totals until confirmed', async t => {
+    const diary = open(t);
+    await diary.writeDay(old, [food]);
+    const changes = copyDay(request);
+    await diary.updateDays(changes);
+    assert.deepEqual(await diary.readDays(old, tomorrow), { [day]: [food], [old]: [food] });
+    assert.deepEqual(await diary.readPlans(day, tomorrow), { [tomorrow]: [food] });
+    await diary.updateDays(undoChanges(changes));
+    assert.deepEqual(await diary.readDays(old, tomorrow), { [old]: [food] });
+    assert.deepEqual(await diary.readPlans(day, tomorrow), {});
+    await diary.updateDays(changes);
+    const confirm = logPlan({ date: tomorrow, plan: [food], entries: [], today: tomorrow, selected: ['lunch'] });
+    await diary.updateDays(confirm);
+    assert.deepEqual(await diary.readDay(tomorrow), [food]);
+    assert.deepEqual(await diary.readPlans(day, tomorrow), {});
+    await assert.rejects(diary.updateDays(confirm), { name: 'DayChangedError' });
+    await diary.updateDays(undoChanges(confirm));
+    await diary.updateDays(removePlan(tomorrow, [food]));
+    assert.deepEqual(await diary.readPlans(day, tomorrow), {});
+    assert.deepEqual(await diary.readDay(day), [food]);
+    assert.deepEqual(await diary.readDay(old), [food]);
+  });
+
+  test(name + ' refuses to overwrite a changed source, an occupied date or an edited copy', async t => {
+    const diary = open(t);
+    const changes = copyDay(request);
+    const conflict = { name: 'DayChangedError' };
+    const edited = { ...food, grams: 123 };
+    await diary.writeDay(old, [edited]);
+    await assert.rejects(diary.updateDays(changes), conflict);
+    await diary.writeDay(old, [food]);
+    await diary.writeDay(tomorrow, [edited]);
+    await assert.rejects(diary.updateDays(changes), conflict);
+    assert.deepEqual(await diary.readDay(day), []);
+    assert.deepEqual(await diary.readDay(tomorrow), [edited]);
+    await diary.writeDay(tomorrow, []);
+    await diary.updateDays(changes);
+    await assert.rejects(diary.updateDays(changes), conflict);
+    await diary.writeDay(day, [edited]);
+    await assert.rejects(diary.updateDays(undoChanges(changes)), conflict);
+    assert.deepEqual(await diary.readDay(day), [edited]);
+    assert.deepEqual(await diary.readPlans(day, tomorrow), { [tomorrow]: [food] });
+    await diary.writeDay(day, []);
+    await assert.rejects(diary.updateDays(changes), conflict);
+    assert.deepEqual(await diary.readDay(day), []);
+  });
+}
+
+test('plans and meal names round-trip in version 2, older backups restore without them', async t => {
+  browser();
+  await web.writeDay(old, [food]);
+  const legacy = await readBackup();
+  await web.updateDays(copyDay(request));
+  await web.writeMeals(customMeals);
+  const snapshot = await readBackup();
+  assert.equal(JSON.parse(snapshot).version, 2);
+  const data = parseBackup(snapshot);
+  assert.equal(backupSummary(data).plans, 1);
+  const changes = backupChanges(data, parseBackup(legacy));
+  assert.equal(changes.plans, 1);
+  assert.equal(changes.mealsChanged, true);
+  for (const invalid of [{ meals: { extra1: {} } }, { plans: { [day]: [] } }, { plans: { invalid: [food] } },
+    { plans: { [day]: [null] } }, { plans: null }]) {
+    assert.throws(() => restoreRows({ ...data, ...invalid }));
+  }
+  const { sql, diary } = sqlite(t);
+  await diary.readDay(day);
+  await restoreSqlBackup(sql, data, await readSqlBackup(sql));
+  assert.deepEqual(await diary.readPlans(day, tomorrow), { [tomorrow]: [food] });
+  assert.deepEqual(await diary.readMeals(), customMeals);
+  browser();
+  await restoreBackup(parseBackup(await readSqlBackup(sql)), await readBackup());
+  assert.deepEqual(await web.readPlans(day, tomorrow), { [tomorrow]: [food] });
+  assert.deepEqual(await web.readMeals(), customMeals);
+  await restoreBackup(parseBackup(legacy), await readBackup());
+  assert.deepEqual(await web.readPlans(day, tomorrow), {});
+  assert.equal(await web.readMeals(), undefined);
+});
+
+test('a failed second destination rolls back the first in SQLite and IndexedDB', async t => {
+  const { sql, diary } = sqlite(t);
+  await diary.writeDay(old, [food]);
+  sql.execAsync("CREATE TRIGGER stop BEFORE INSERT ON diary WHEN NEW.name LIKE 'plan:%' BEGIN SELECT RAISE(FAIL, 'Disk full'); END");
+  await assert.rejects(diary.updateDays(copyDay(request)));
+  assert.deepEqual(await diary.readDay(day), []);
+  browser();
+  await web.writeDay(old, [food]);
+  const original = IDBObjectStore.prototype.put;
+  t.mock.method(IDBObjectStore.prototype, 'put', function (value, key) {
+    const put = original.call(this, value, key);
+    if (key.startsWith('plan:')) put.onsuccess = () => this.transaction.abort();
+    return put;
+  });
+  await assert.rejects(web.updateDays(copyDay(request)));
+  assert.deepEqual(await web.readDay(day), []);
 });

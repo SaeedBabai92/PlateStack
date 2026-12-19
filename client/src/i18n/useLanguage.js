@@ -29,7 +29,7 @@ export function useLanguage() {
     return () => { revision.current += 1; };
   }, []);
 
-  /** @param {'fi' | 'en'} next - Language selected in the header. */
+  /** @param {'fi' | 'en'} next - Language selected in settings. */
   function select(next) {
     const current = ++revision.current;
     setLanguage(next);

@@ -65,7 +65,7 @@ test('a pack uses the selected product label weight or asks for it', () => {
   const request = portionQuery('1 prk rahkaa');
   assert.deepEqual(request, { text: 'rahkaa', grams: '', unit: 'piece', quantity: 1, size: 'packSize' });
   assert.deepEqual(portionQuery('2 purkkia rahkaa'), { ...request, quantity: 2 });
-  assert.equal(foodAmount({ id: 32541 }, request).serving.unitGrams, 200);
+  assert.equal(foodAmount({ id: 34601 }, request).serving.unitGrams, 200);
   // Plain quark has a serving size but no confirmed pack size.
   assert.equal(foodAmount({ id: 622 }, request).serving.unitGrams, '');
   assert.equal(searchPortion({ id: 622 }, request), null);

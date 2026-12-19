@@ -30,8 +30,8 @@ test('two boiled eggs have a different weight from two servings of boiled egg', 
   const saved = validateDay(JSON.parse(JSON.stringify([eggs])));
   assert.equal(servingLabel(saved[0], messages.fi, 'fi'), '2 kpl · 110 g');
   assert.equal(servingLabel(saved[0], messages.en, 'en'), '2 pcs · 110 g');
-  assert.equal(nutritionTotal(saved).kcal, 147.587);
-  assert.equal(nutritionTotal(saved).protein, 13.871);
+  assert.equal(nutritionTotal(saved).kcal, 147.4);
+  assert.equal(nutritionTotal(saved).protein, 13.86);
 });
 
 test('recent portions preserve the latest quantity while product searches reuse just the unit weight', () => {

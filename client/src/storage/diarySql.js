@@ -1,5 +1,7 @@
 // Store meals by date. Favorites and goals are shared across days.
 import { productKey, productsFromDays, validateProduct } from '../products.js';
+import { checkUnchanged, validateChanges } from '../dayCopy.js';
+import { validateMeals } from '../mealPreferences.js';
 
 function validIds(ids) {
   if (!Array.isArray(ids)) return false;
@@ -71,6 +73,22 @@ export function createSqlDiary(openDatabase) {
     await write('productsInitialized', true);
   }
 
+  async function readRange(prefix, from, to) {
+    // ISO date keys sort in calendar order, including across years.
+    const db = await database();
+    const rows = await db.getAllAsync(
+      'SELECT name, value FROM diary WHERE name BETWEEN ? AND ? ORDER BY name',
+      prefix + from, prefix + to
+    );
+    const days = {};
+    for (const row of rows) {
+      const entries = JSON.parse(row.value);
+      if (!Array.isArray(entries)) throw new Error('Invalid saved day');
+      if (entries.length) days[row.name.slice(prefix.length)] = entries;
+    }
+    return days;
+  }
+
   return {
     readFavorites,
     async readProducts() {
@@ -90,21 +108,34 @@ export function createSqlDiary(openDatabase) {
       // Stop before replacing unreadable favorites with a new list.
       await readFavorites();
       await write('favorites', next);
+      return next;
     },
-    async readDays(from, to) {
-      // ISO date keys sort in calendar order, including across years.
+    readDays: (from, to) => readRange('day:', from, to),
+    readPlans: (from, to) => readRange('plan:', from, to),
+    async readMeals() {
+      const meals = await read('meals');
+      return meals === undefined ? undefined : validateMeals(meals);
+    },
+    async writeMeals(meals) {
+      await write('meals', validateMeals(meals));
+    },
+    async updateDays(changes) {
+      validateChanges(changes);
+      await migrateProducts();
       const db = await database();
-      const rows = await db.getAllAsync(
-        'SELECT name, value FROM diary WHERE name BETWEEN ? AND ? ORDER BY name',
-        `day:${from}`, `day:${to}`
-      );
-      const days = {};
-      for (const row of rows) {
-        const entries = JSON.parse(row.value);
-        if (!Array.isArray(entries)) throw new Error('Invalid saved day');
-        if (entries.length) days[row.name.slice(4)] = entries;
-      }
-      return days;
+      // SQLite rolls back the entire batch if any date has changed or a write fails.
+      await db.withExclusiveTransactionAsync(async tx => {
+        for (const { key, before, after } of changes) {
+          const row = await tx.getFirstAsync('SELECT value FROM diary WHERE name = ?', key);
+          checkUnchanged(row ? JSON.parse(row.value) : [], before);
+          if (after === undefined) continue;
+          if (after.length) {
+            await tx.runAsync('INSERT OR REPLACE INTO diary (name, value) VALUES (?, ?)', key, JSON.stringify(after));
+          } else {
+            await tx.runAsync('DELETE FROM diary WHERE name = ?', key);
+          }
+        }
+      });
     },
     async readDay(date) {
       const entries = await read(`day:${date}`);
@@ -117,13 +148,19 @@ export function createSqlDiary(openDatabase) {
       if (productToRemember) validateProduct(productToRemember);
       await migrateProducts();
       const key = `day:${date}`;
-      if (!productToRemember) return write(key, entries);
-      // SQLite commits the meal and the new label in one statement, or neither.
       const db = await database();
-      await db.runAsync(`
-        INSERT INTO diary (name, value) VALUES (?, ?), (?, ?)
-        ON CONFLICT(name) DO UPDATE SET value = excluded.value
-      `, key, JSON.stringify(entries), productKey(productToRemember), JSON.stringify(productToRemember));
+      // Compare and save in one transaction so clear and undo cannot erase a newer edit.
+      await db.withExclusiveTransactionAsync(async tx => {
+        if (previous !== undefined) {
+          const row = await tx.getFirstAsync('SELECT value FROM diary WHERE name = ?', key);
+          checkUnchanged(row ? JSON.parse(row.value) : [], previous);
+        }
+        const save = 'INSERT OR REPLACE INTO diary (name, value) VALUES (?, ?)';
+        await tx.runAsync(save, key, JSON.stringify(entries));
+        if (productToRemember) {
+          await tx.runAsync(save, productKey(productToRemember), JSON.stringify(productToRemember));
+        }
+      });
     },
     readGoals: () => read('goals'),
     async writeGoals(goals) {

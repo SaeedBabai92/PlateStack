@@ -1,7 +1,7 @@
 # PlateStackin projektikartta
 
 Sovelluksessa on yksi yhteinen runko. Etusivulta pääset eri osioihin.
-Kun avaat ruokavalion tai treenit, yläpalkki ja kielivalinta säilyvät.
+Kun avaat ruokapäiväkirjan tai treenit, yläpalkki ja kielivalinta säilyvät.
 Vain niiden alla oleva sisältö vaihtuu.
 
 **VS Codessa** saat kartan näkyviin avaamalla tämän tiedoston ja painamalla `Ctrl + Shift + V`.
@@ -17,7 +17,7 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | --- | --- |
 | Koko sovelluksen taustaväriä, otsikkotyyliä, sivureunuksia tai korttien pyöristystä | [theme.js](../client/src/theme.js) |
 | Koko sivun asettelua tai tallennuksen virheilmoituksen paikkaa | [App.js](../client/App.js) |
-| Logoa, yläpalkkia tai kielipainikkeita | [Header.js](../client/src/components/Header.js) |
+| Logoa tai yläpalkkia | [Header.js](../client/src/components/Header.js) |
 | Etusivun korttien asettelua ja siirtymistä kahteen sarakkeeseen | [HomeScreen.js](../client/src/screens/HomeScreen.js) |
 | Osioiden järjestystä, värejä, kuvaa tai avautuvaa näkymää | [sections.js](../client/src/sections.js) |
 | Treenien ja muiden yksinkertaisten osioiden sivupohjaa | [SectionLayout.js](../client/src/components/SectionLayout.js) |
@@ -26,11 +26,17 @@ Napsauta tiedoston nimeä, niin pääset suoraan sen koodiin.
 | Kalorien ja makrojen seurantaa 7 tai 30 päivän jaksoissa | [DiaryTrends.js](../client/src/screens/DiaryTrends.js), [trends.js](../client/src/trends.js) ja [testit](../client/test/trends.test.mjs) |
 | Kalorimittaria ja makropalkkeja | [DailyProgress.js](../client/src/screens/DailyProgress.js) |
 | Aterialistaa ja ruoan kirjaamista | [MealList.js](../client/src/screens/MealList.js) ja [DiaryForm.js](../client/src/screens/DiaryForm.js) |
+| Asetuksia ja aterioiden nimiä | [Settings.js](../client/src/screens/Settings.js) ja [MealSettings.js](../client/src/screens/MealSettings.js) |
+| Koko päivän kopiointia | [CopyDay.js](../client/src/screens/CopyDay.js) ja [dayCopy.js](../client/src/dayCopy.js) |
+| Pakkausten nimihakua, lähteiden vertailua ja verkkohakua | [packageCatalog.js](../client/src/packageCatalog.js), [useBarcodeLookup.js](../client/src/useBarcodeLookup.js) ja [offLookup.js](../client/src/offLookup.js) |
+| Valmisruokien tuontia ja ravintoarvojen lukemista kuvasta | [import-pika.mjs](../client/scripts/import-pika.mjs), [pika.json](../client/src/pika.json) ja [labelOcr.js](../client/src/labelOcr.js) |
+| Suomen viivakoodien hakua ja päivitystä | [update-packages.mjs](../client/scripts/update-packages.mjs), [finland-pack.mjs](../client/scripts/finland-pack.mjs) ja [packages.json](../client/src/packages.json) |
+| Puuttuvan yksikön tai ravintoarvojen tarkistusta | [packageReview.js](../client/src/packageReview.js) ja [FoodPicker.js](../client/src/screens/FoodPicker.js) |
 | Hakunäkymää ja suosikkitähtiä | [FoodPicker.js](../client/src/screens/FoodPicker.js) |
 | Puheesta tunnistetun annoksen tulkintaa | [voiceQuery.js](../client/src/voiceQuery.js) ja [testit](../client/test/voiceQuery.test.mjs) |
 | Mikrofonia ja puheentunnistusta | [Selain](../client/src/speech.web.js), [Android](../client/src/speech.native.js), [Android-moduuli](../client/modules/food-speech/) ja [selaintestit](../client/test/speech.test.mjs) |
 | Hakusanoja, painon tunnistusta ja tulosten järjestystä | [foodSearch.js](../client/src/foodSearch.js) ja [testit](../client/test/foodSearch.test.mjs) |
-| Fineli-aineiston tuontia | [import-fineli.mjs](../client/scripts/import-fineli.mjs) luo [fineli.json](../client/src/fineli.json)-tiedoston. [Tuontiohje](../README.md#food-data) |
+| Fineli-aineiston tuontia | [import-fineli21.mjs](../client/scripts/import-fineli21.mjs) yhdistää FI- ja EN-viennit tunnisteen perusteella. [Ruokaluettelo](../client/src/fineli21.json) · [Tuontiohje](../README.md#refresh-the-bundled-data) |
 | Annoksen tarkistusta ja päivän vaihtoa | [diary.js](../client/src/diary.js) ja [testit](../client/test/diary.test.mjs) |
 | Päiväkirjan ja suosikkien tallennusta | [Selain](../client/src/storage/diary.web.js), [Android](../client/src/storage/diary.native.js), [SQL](../client/src/storage/diarySql.js) ja [testit](../client/test/diaryStorage.test.mjs) |
 | Annoksen tai aterian kalorien ja makrojen laskentaa | [nutrition.js](../client/src/nutrition.js) ja [laskentatestit](../client/test/nutrition.test.mjs) |
@@ -49,16 +55,16 @@ Päiväkirjalla on oma asettelu (`fullPage` tiedostossa `sections.js`). Sen etus
 väri valitaan tiedostossa `sections.js`. Mittarin ja aterioiden värit löytyvät omista
 näkymätiedostoistaan. Treenit käyttävät edelleen `SectionLayout.js`-sivupohjaa.
 
-## Mitä tapahtuu, kun painan EN?
+## Mitä tapahtuu, kun valitsen asetuksista englannin?
 
-1. Yläpalkki välittää valinnan `select`-funktiolle. Se vaihtaa kielen heti ja käynnistää tallennuksen. Löydät sen tiedostosta [useLanguage.js](../client/src/i18n/useLanguage.js).
+1. Asetusnäkymä välittää valinnan `select`-funktiolle. Se vaihtaa kielen heti ja käynnistää tallennuksen. Löydät sen tiedostosta [useLanguage.js](../client/src/i18n/useLanguage.js).
 2. [App.js](../client/App.js) valitsee englanninkieliset tekstit ja antaa ne näkyvälle sivulle.
 3. Expo valitsee alustalle sopivan tallennustavan. Android käyttää [SQLitea](../client/src/storage/preferences.native.js) ja [SQL-komentoja](../client/src/storage/sql.js). Selain käyttää [IndexedDB:tä](../client/src/storage/preferences.web.js).
 4. Kun avaat sovelluksen uudelleen, `useLanguage` lukee aiemman valinnan. Laite ja selain säilyttävät omat asetuksensa.
 
 ## Miten lisään kolmannen osion?
 
-Näin lisäisit esimerkiksi Edistyminen-osion. Ruokapäiväkirjan oma seuranta löytyy jo ruokavaliosta.
+Näin lisäisit esimerkiksi Edistyminen-osion. Syömisen seuranta löytyy jo ruokapäiväkirjasta.
 
 1. Luo oma näkymä `client/src/screens/ProgressScreen.js`. Käytä mallina tiedostoa `TrainingScreen.js`.
 2. Tuo `ProgressScreen` tiedostoon `sections.js` ja lisää `sections`-luetteloon avain `progress`. Anna sille näkymä `Screen`, kuva `Art`, taustaväri `backgroundColor` ja tekstiväri `ink`. Käytä yksilöllistä avainta. `home` on varattu etusivulle.
