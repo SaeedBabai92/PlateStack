@@ -2,7 +2,10 @@ export const backupMessages = {
   fi: {
     title: 'Varmuuskopio',
     close: 'Sulje',
-    detail: 'Kopio sisältää kaikki ruokakirjaukset, omat tuotteet, reseptit, suosikit ja tavoitteet.',
+    detail: 'Kopio sisältää ruokakirjaukset, suunnitelmat, ateria-asetukset, omat tuotteet, reseptit, suosikit ja tavoitteet.',
+    plans: 'Suunniteltuja päiviä',
+    lostPlans: 'Päiväsuunnitelmia poistuu tai muuttuu',
+    mealsChanged: 'Aterioiden nimet tai näkyvyys muuttuvat.',
     privacy: 'Tiedosto on salaamaton. Säilytä se omassa turvallisessa kansiossasi. Avaa vain oma kopiosi.',
     save: 'Tallenna kopio',
     open: 'Avaa varmuuskopio',
@@ -29,7 +32,10 @@ export const backupMessages = {
   en: {
     title: 'Backup',
     close: 'Close',
-    detail: 'The file includes all diary entries, personal foods, recipes, favorites and goals.',
+    detail: 'The file includes diary entries, plans, meal settings, personal foods, recipes, favorites and goals.',
+    plans: 'Planned days',
+    lostPlans: 'Day plans removed or changed',
+    mealsChanged: 'Meal names or visibility will change.',
     privacy: 'This file is not encrypted. Save it in a safe, private folder. Only open your own backups.',
     save: 'Save a copy',
     open: 'Open backup',

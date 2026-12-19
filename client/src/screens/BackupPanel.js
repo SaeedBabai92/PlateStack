@@ -1,20 +1,22 @@
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { backupChanges, backupSummary, parseBackup } from '../backup';
 import { backupMessages } from '../i18n/backupMessages';
 import { messages } from '../i18n/messages';
 import { openFile, readBackup, restoreBackup, saveFile } from '../storage/backup';
-import { colors } from '../theme';
+import { themedStyles, useTheme } from '../ThemeProvider';
 
 function Summary({ title, data, t, language }) {
-  const { days, entries, lastDay, products, favorites } = backupSummary(data);
+  const styles = useStyles();
+  const { days, entries, lastDay, products, favorites, plans } = backupSummary(data);
   const date = lastDay && new Date(lastDay + 'T12:00:00').toLocaleDateString(language === 'fi' ? 'fi-FI' : 'en-GB');
   return (
     <View style={styles.summary}>
       <Text style={styles.bold}>{title}</Text>
       <Text style={styles.text}>{t.entries} {entries} · {t.days} {days}</Text>
       <Text style={styles.text}>{t.lastDay} {date ?? '–'}</Text>
+      {!!plans && <Text style={styles.text}>{t.plans} {plans}</Text>}
       <Text style={styles.text}>{t.products} {products}</Text>
       <Text style={styles.text}>{t.favorites} {favorites}</Text>
     </View>
@@ -22,8 +24,11 @@ function Summary({ title, data, t, language }) {
 }
 
 function RestoreWarning({ changes, t, language }) {
+  const styles = useStyles();
   const lines = [];
   if (changes.entries) lines.push(t.lostEntries + ' · ' + changes.entries);
+  if (changes.plans) lines.push(t.lostPlans + ' · ' + changes.plans);
+  if (changes.mealsChanged) lines.push(t.mealsChanged);
   if (changes.products) lines.push(t.lostProducts + ' · ' + changes.products);
   if (changes.favorites) lines.push(t.lostFavorites + ' · ' + changes.favorites);
   if (changes.goals.length) lines.push(t.goalChanges);
@@ -36,6 +41,8 @@ function RestoreWarning({ changes, t, language }) {
 }
 
 export default function BackupPanel({ language, onClose, onRestored }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const t = backupMessages[language];
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -118,9 +125,9 @@ export default function BackupPanel({ language, onClose, onRestored }) {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#0A251D77', justifyContent: 'center', alignItems: 'center', padding: 12 },
-  sheet: { backgroundColor: colors.onPrimary, width: '100%', maxWidth: 480, maxHeight: '94%', borderRadius: 24 },
+const useStyles = themedStyles(colors => ({
+  overlay: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', alignItems: 'center', padding: 12 },
+  sheet: { backgroundColor: colors.surface, width: '100%', maxWidth: 480, maxHeight: '94%', borderRadius: 24 },
   body: { padding: 18, gap: 14 },
   header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   title: { color: colors.primary, fontSize: 21, fontWeight: '700' },
@@ -132,4 +139,4 @@ const styles = StyleSheet.create({
   warning: { fontSize: 15, lineHeight: 21, color: colors.warningText, backgroundColor: colors.warning, padding: 12, borderRadius: 12 },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   white: { color: colors.onPrimary },
-});
+}));
