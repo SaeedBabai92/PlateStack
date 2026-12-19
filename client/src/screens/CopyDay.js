@@ -104,7 +104,7 @@ export default function CopyDay({ t, language, today, source, entries, targets =
   function choice(key) {
     const checked = mode === key;
     return (
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: checked }} disabled={busy || stale}
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: checked }} aria-pressed={checked} disabled={busy || stale}
         style={[styles.button, checked && styles.primary]} onPress={() => {
           setError('');
           setMode(key);
@@ -140,7 +140,7 @@ export default function CopyDay({ t, language, today, source, entries, targets =
     const disabled = future || !!taken(meal) || busy || stale;
     return (
       <Pressable key={meal} disabled={disabled} onPress={() => toggle(meal)}
-        accessibilityRole={future ? undefined : 'checkbox'}
+        accessibilityRole={future ? undefined : 'checkbox'} aria-checked={future ? undefined : checked}
         accessibilityState={future ? undefined : { checked, disabled }}
         style={[styles.meal, checked && styles.checked]}>
         <View style={styles.row}>

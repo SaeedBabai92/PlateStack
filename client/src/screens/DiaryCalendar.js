@@ -109,7 +109,7 @@ export default function DiaryCalendar({ day, today, language, t, onSelect, onClo
     const disabled = reviewing || dates.some(date => date <= source.date);
     return (
       <Pressable key={label} accessibilityRole="button" disabled={disabled}
-        accessibilityState={{ selected: checked, disabled }}
+        accessibilityState={{ selected: checked, disabled }} aria-pressed={checked}
         style={[styles.shortcut, checked && styles.selected, disabled && styles.dim]}
         onPress={() => {
           selectDates(dates);
@@ -136,13 +136,15 @@ export default function DiaryCalendar({ day, today, language, t, onSelect, onClo
       + (planned ? ' · ' + labels.plan : '');
     return (
       <Pressable key={date} accessibilityRole="button" disabled={disabled}
-        accessibilityState={{ selected, disabled }} accessibilityLabel={kcal === undefined ? label : label + ' · ' + energy + ' kcal'}
+        accessibilityState={{ selected, disabled }} aria-pressed={picking ? selected : undefined}
+        accessibilityLabel={kcal === undefined ? label : label + ' · ' + energy + ' kcal'}
         style={[styles.column, styles.cell, date === today && styles.today, selected && styles.selected, disabled && styles.dim]}
         onPress={() => choose(date)}>
         <Text style={[styles.bold, selected && styles.white]}>{Number(date.slice(-2))}</Text>
         <Text style={[styles.energy, selected && styles.white]} numberOfLines={1} adjustsFontSizeToFit>
           {energy > 9999 ? '…' : energy}
         </Text>
+        {picking && selected && <Text style={styles.tick} accessible={false}>✓</Text>}
         <View style={styles.dots} accessible={false}>
           {kcal !== undefined && <View style={[styles.dot, styles.logged]} />}
           {planned && <View style={[styles.dot, styles.planned]} />}
@@ -257,6 +259,7 @@ const useStyles = themedStyles(colors => ({
   shortText: { color: colors.primary, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  tick: { position: 'absolute', top: 0, right: 3, fontSize: 11, color: colors.onPrimary, fontWeight: '700' },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 9 },
   dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.surface },
   logged: { backgroundColor: '#16834D' },
