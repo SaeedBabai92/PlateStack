@@ -56,7 +56,7 @@ function SavedMark({ entry }) {
   );
 }
 
-export default function MealList({ t, language, entries, open, day, rawEntries, goals, onCopy, onReload, saved }) {
+export default function MealList({ t, language, entries, open, day, rawEntries, goals, onCopy, onReload, saved, onDayActions }) {
   const styles = useStyles();
   const [expanded, setExpanded] = useState(meals);
   const [previous, setPrevious] = useState([]);
@@ -83,7 +83,14 @@ export default function MealList({ t, language, entries, open, day, rawEntries, 
 
   return (
     <View style={styles.list}>
-      <Text style={styles.heading} accessibilityRole="header">{t.dayMeals}</Text>
+      <View style={styles.row}>
+        <Text style={styles.heading} accessibilityRole="header">{t.dayMeals}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.dayActions} style={styles.actions} onPress={onDayActions}>
+          <View style={styles.dot} />
+          <View style={styles.dot} />
+          <View style={styles.dot} />
+        </Pressable>
+      </View>
       {previous === null && (
         <View style={styles.row}>
           <Text accessibilityRole="alert" style={styles.note}>{copy.readError}</Text>
@@ -163,6 +170,9 @@ export default function MealList({ t, language, entries, open, day, rawEntries, 
 const useStyles = themedStyles(colors => ({
   list: { gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
+  actions: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.muted,
+    justifyContent: 'center', alignItems: 'center', gap: 3 },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.primary },
   heading: { color: colors.primary, fontSize: 21, fontWeight: '700', letterSpacing: -0.6 },
   copy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted,
     gap: 8, paddingHorizontal: 12, marginBottom: 12, minHeight: 48, borderRadius: 15 },

@@ -7,6 +7,7 @@ import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
 import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
 import { nutritionTotal } from '../nutrition';
 import { entryName } from '../foodSearch';
+import DayActions from './DayActions';
 import DayPlan from './DayPlan';
 import DailyProgress from './DailyProgress';
 import MealList, { Icon } from './MealList';
@@ -94,9 +95,12 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
     if (reloadDay) setAttempt((count) => count + 1);
   }
 
-  async function copyMeal(next) {
+  async function saveDay(next, message = 'mealCopied') {
     await writeDay(day, validateDay(next), data.entries);
-    setUndo({ previous: data.entries, after: next, message: 'mealCopied' });
+    setUndo({ previous: data.entries, after: next, message });
+    setSaved(null);
+    setNotice('');
+    setPanel(null);
     setData({ ...data, entries: next });
   }
 
@@ -187,8 +191,9 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
           </Pressable>
         </View>
       </View>
-      {(panel === 'calendar' || panel === 'dayPlan') && (
-        <DiaryCalendar initialPlan={panel === 'dayPlan' ? day : null} day={day} today={today} language={language} t={t}
+      {['calendar', 'dayPlan', 'copyFrom', 'copyTo'].includes(panel) && (
+        <DiaryCalendar startCopy={panel === 'copyFrom'} copyFrom={panel === 'copyTo' ? data?.entries : undefined}
+          initialPlan={panel === 'dayPlan' ? day : null} day={day} today={today} language={language} t={t}
           onSelect={selectDay} onClose={() => setPanel(null)} />
       )}
       {panel === 'trends' && (
@@ -211,6 +216,12 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
         </View>
       ) : data?.day !== day ? <Text style={styles.note}>{t.loadingDiary}</Text> : (
         <>
+          {panel === 'dayActions' && (
+            <DayActions t={t} date={shownDate} entries={data.entries}
+              copyTo={() => setPanel('copyTo')} copyFrom={() => setPanel('copyFrom')}
+              onClear={() => saveDay([], 'dayCleared')}
+              onClose={reload => reload ? selectDay(day) : setPanel(null)} />
+          )}
           <View style={[styles.columns, wide && styles.wide]}>
             <View style={[styles.left, wide && styles.column]}>
               <DayPlan key={day + ':' + attempt} day={day} language={language} onOpen={() => setPanel('dayPlan')} />
@@ -228,7 +239,8 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
                 </View>
               )}
               <MealList saved={saved} key={day + ':' + attempt} t={t} language={language} entries={entries} open={setEditor}
-                rawEntries={data.entries} goals={data.goals} day={day} onCopy={copyMeal}
+                rawEntries={data.entries} goals={data.goals} day={day} onCopy={saveDay}
+                onDayActions={() => setPanel('dayActions')}
                 onReload={() => setAttempt(n => n + 1)} />
             </View>
           </View>
