@@ -315,8 +315,21 @@ export function recentFoods(entries, limit) {
   return [...recent.values()].reverse().slice(0, limit);
 }
 
+function recentForMeal(entries, meal) {
+  const latest = recentFoods(entries, 5);
+  if (!meal) return latest;
+
+  // Keep the five latest foods and add up to five suggestions for this meal.
+  // When both lists contain a food, use this meal's last portion, even if older.
+  const latestKeys = new Set(latest.map(foodKey));
+  const sameMeal = recentFoods(entries.filter(entry => entry.meal === meal))
+    .filter((entry, index) => index < 5 || latestKeys.has(foodKey(entry)));
+  const shown = new Set(sameMeal.map(foodKey));
+  return [...sameMeal, ...latest.filter(entry => !shown.has(foodKey(entry)))];
+}
+
 // Search results reuse the label. Only a tap on a recent food repeats its amount.
-export function diaryFoods(days) {
+export function diaryFoods(days, meal) {
   const products = new Map();
   const entries = [];
   for (const date of Object.keys(days).sort()) {
@@ -340,7 +353,7 @@ export function diaryFoods(days) {
   }
   return {
     products: [...products.values()].reverse(),
-    recent: recentFoods(entries, 5),
+    recent: recentForMeal(entries, meal),
   };
 }
 

@@ -66,7 +66,7 @@ function ResultDetails({ food, request, t, language }) {
   );
 }
 
-export default function FoodPicker({ t, language, search, setSearch, choose, pair, split,
+export default function FoodPicker({ t, language, search, setSearch, choose, pair, split, meal,
   initialLibrary = false, preparation = 'last' }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -137,16 +137,26 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   useEffect(() => {
     canScan().then(setCamera).catch(() => setCamera(false));
     readFavorites().then(setIds).catch(() => setError('favoriteError'));
-    // History suggests portions. A separate library keeps products of any age.
-    const today = dayKey();
-    Promise.all([readDays(shiftDay(today, -89), today), readProducts()])
-      .then(([days, saved]) => setHistory({ recent: diaryFoods(days).recent, products: saved, last: preferredPreparations(days) }))
-      .catch(() => setHistoryFailed(true));
     return () => {
       microphone.current?.abort();
       microphone.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    // History suggests portions. A separate library keeps products of any age.
+    let active = true;
+    const today = dayKey();
+    Promise.all([readDays(shiftDay(today, -89), today), readProducts()])
+      .then(([days, products]) => {
+        if (!active) return;
+        const { recent } = diaryFoods(days, meal);
+        setHistory({ recent, products, last: preferredPreparations(days) });
+        setHistoryFailed(false);
+      })
+      .catch(() => { if (active) setHistoryFailed(true); });
+    return () => { active = false; };
+  }, [meal]);
 
   function repeat(entry, name) {
     const food = { ...entry, name, id: entry.fineliId };

@@ -241,6 +241,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
           </View>
           {searching ? (
             <FoodPicker t={t} language={language} search={search} setSearch={setSearch} choose={choose}
+              meal={ingredient || editor.library ? undefined : values.meal}
               preparation={preparation} initialLibrary={editor.library}
               pair={pair} split={() => {
                 setSearch({ query: pair[0], filter: 'all' });
