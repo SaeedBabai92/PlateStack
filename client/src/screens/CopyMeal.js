@@ -1,14 +1,15 @@
 // Review the previous day's portions together, then save them in one operation.
 import { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { remainingAmount } from '../diary';
 import { macrosTooHigh } from '../foodChecks';
 import { entryName } from '../foodSearch';
 import { copyMessages } from '../i18n/copyMessages';
 import { mealRows, copyPortion, copyPreview } from '../mealCopy';
-import { colors } from '../theme';
+import { themedStyles } from '../ThemeProvider';
 
 export default function CopyMeal({ t, language, meal, previous, current, sourceDay, day, goals, onCopy, close, onReload }) {
+  const styles = useStyles();
   const [rows, setRows] = useState(() => mealRows(previous, meal, language));
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -115,11 +116,11 @@ export default function CopyMeal({ t, language, meal, previous, current, sourceD
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#0A251D77', justifyContent: 'center', alignItems: 'center', padding: 12 },
-  sheet: { backgroundColor: '#fff', width: '100%', maxWidth: 490, maxHeight: '96%', borderRadius: 24, padding: 16, gap: 8 },
+const useStyles = themedStyles(colors => ({
+  overlay: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', alignItems: 'center', padding: 12 },
+  sheet: { backgroundColor: colors.surface, width: '100%', maxWidth: 490, maxHeight: '96%', borderRadius: 24, padding: 16, gap: 8 },
   title: { color: colors.primary, fontSize: 22, fontWeight: '700' },
-  note: { color: '#52685E', fontSize: 14 },
+  note: { color: colors.mutedText, fontSize: 14 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingVertical: 9,
     borderTopColor: colors.divider, borderTopWidth: 1 },
   food: { flex: 1, minWidth: 132, flexDirection: 'row', gap: 9, alignItems: 'center', minHeight: 48 },
@@ -127,10 +128,10 @@ const styles = StyleSheet.create({
   tick: { backgroundColor: colors.muted, width: 23, height: 23, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   label: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  input: { borderWidth: 1, borderColor: '#B1C6BC', borderRadius: 10, paddingHorizontal: 6,
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 6,
     minHeight: 48, width: 74, textAlign: 'center', color: colors.text, fontSize: 16 },
-  invalid: { borderColor: '#A5352E' },
-  total: { gap: 4, padding: 12, borderRadius: 14, backgroundColor: '#EFF7E3' },
+  invalid: { borderColor: colors.danger },
+  total: { gap: 4, padding: 12, borderRadius: 14, backgroundColor: colors.highlight },
   warning: { padding: 10, borderRadius: 12, backgroundColor: colors.warning, color: colors.warningText },
   actions: { flexDirection: 'row', gap: 8 },
   button: { flex: 1, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted },
@@ -138,4 +139,4 @@ const styles = StyleSheet.create({
   green: { backgroundColor: colors.primary },
   white: { color: colors.onPrimary, textAlign: 'center' },
   dim: { opacity: 0.6 },
-});
+}));

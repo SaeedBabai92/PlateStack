@@ -3,7 +3,10 @@ import { nutritionTotal } from './nutrition.js';
 import { servingGrams } from './servings.js';
 import { validBarcode } from './barcode.js';
 
-export const meals = ['breakfast', 'lunch', 'dinner', 'snack'];
+// Diary entries store a stable key, so renaming a meal never rewrites older days.
+export const defaultMeals = ['breakfast', 'lunch', 'dinner', 'snack'];
+export const extraMeals = Array.from({ length: 8 }, (_, i) => 'extra' + (i + 1));
+export const meals = [...defaultMeals, ...extraMeals];
 export const preparations = ['asIs', 'raw', 'cooked'];
 export const nutrients = ['kcal', 'protein', 'carbs', 'fat'];
 export const demoGoals = { kcal: 2000, protein: 100, carbs: 250, fat: 67 };

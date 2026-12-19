@@ -1,9 +1,9 @@
 // Edit a meal or daily goals without changing the saved values until submission.
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { meals, preparations, nutrients, parseEntry, parseGoals } from '../diary';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { defaultMeals, preparations, nutrients, parseEntry, parseGoals } from '../diary';
+import { diaryMeals } from '../mealPreferences';
 import { nutritionTotal } from '../nutrition';
-import { colors } from '../theme';
 import FoodPicker from './FoodPicker';
 import ServingInput from './ServingInput';
 import { foodAmount, servingLabel } from '../servings';
@@ -12,19 +12,23 @@ import { preparationChoices, preparationLabel, changePreparation } from '../prep
 import { twoFoods } from '../portionQuery';
 import { formMessages } from '../i18n/formMessages';
 import { barcodeErrorKey, labelDifference, goalDifference, macrosTooHigh, productToRemember, remainingAfter } from '../foodChecks';
+import { themedStyles, useTheme } from '../ThemeProvider';
 
 function Field({ label, value, onChange, placeholder, numeric = true }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput accessibilityLabel={label} value={value ?? ''} onChangeText={onChange}
         inputMode={numeric ? 'decimal' : 'text'} placeholder={placeholder}
-        placeholderTextColor="#52695C" maxLength={numeric ? undefined : 70} style={styles.input} />
+        placeholderTextColor={colors.placeholder} maxLength={numeric ? undefined : 70} style={styles.input} />
     </View>
   );
 }
 
 function Options({ title, options, value, onChange, t }) {
+  const styles = useStyles();
   return (
     <View style={styles.block}>
       <Text style={styles.label}>{title}</Text>
@@ -41,6 +45,7 @@ function Options({ title, options, value, onChange, t }) {
 }
 
 function Macros({ t, value }) {
+  const styles = useStyles();
   return (
     <View style={styles.macros}>
       {nutrients.slice(1).map((key) => (
@@ -50,8 +55,12 @@ function Macros({ t, value }) {
   );
 }
 
-export default function DiaryForm({ t, language, editor, goals, entries = [], date, close, save }) {
+export default function DiaryForm({ t, language, editor, goals, entries = [], date, close, save, preparation = 'last' }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { entry, index, meal, ingredient } = editor;
+  const visible = t.visibleMeals ?? defaultMeals;
+  const mealOptions = diaryMeals(visible, entry ? [entry] : []);
   const labels = formMessages[language];
   const compact = useWindowDimensions().height < 540;
   const [opener] = useState(() => Platform.OS === 'web' ? document.activeElement : null);
@@ -79,7 +88,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     const form = {
       fineliId: entry?.fineliId, recipe: entry?.recipe, basis: entry?.basis, barcode: entry?.barcode,
       name: entry?.name, grams: entry ? decimal(entry.grams) : '', serving: entry?.serving,
-      preparation: entry?.preparation ?? 'asIs', meal: entry?.meal ?? meal,
+      preparation: entry?.preparation ?? 'asIs', meal: entry?.meal ?? meal ?? visible[0],
     };
     for (const key of nutrients) form[key] = initial ? decimal(initial[key]) : '';
     return form;
@@ -212,7 +221,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
     </Pressable>
   );
   const mealSelector = !ingredient && !isGoals && (
-    <Options title={t.meal} options={meals} value={values.meal} onChange={change('meal')} t={t} />
+    <Options title={t.meal} options={mealOptions} value={values.meal} onChange={change('meal')} t={t} />
   );
 
   return (
@@ -232,6 +241,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
           </View>
           {searching ? (
             <FoodPicker t={t} language={language} search={search} setSearch={setSearch} choose={choose}
+              preparation={preparation} initialLibrary={editor.library}
               pair={pair} split={() => {
                 setSearch({ query: pair[0], filter: 'all' });
                 setNextFood(pair[1]);
@@ -267,6 +277,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
                           </View>
                         ) : (
                           <>
+                            {source?.catalog === 'off' && <Text style={styles.hint}>Open Food Facts · {t.packageLabel}</Text>}
                             <Field label={t.foodName} value={values.name} onChange={change('name')} numeric={false}
                               placeholder={t.exampleName} />
                             <Field label={labels.barcode} value={values.barcode} onChange={change('barcode')} />
@@ -369,14 +380,14 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#0A251D77', justifyContent: 'center', alignItems: 'center', padding: 12 },
-  sheet: { backgroundColor: '#fff', width: '100%', maxWidth: 490, maxHeight: '94%', borderRadius: 24, overflow: 'hidden' },
+const useStyles = themedStyles(colors => ({
+  overlay: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', alignItems: 'center', padding: 12 },
+  sheet: { backgroundColor: colors.surface, width: '100%', maxWidth: 490, maxHeight: '94%', borderRadius: 24, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 19, paddingBottom: 10 },
   compactHead: { paddingVertical: 6, paddingBottom: 4 },
   compactActions: { paddingVertical: 6 },
-  moreInline: { minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E1F1D1', borderRadius: 22 },
-  summary: { backgroundColor: '#EFF7E3', textAlign: 'center', padding: 5 },
+  moreInline: { minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.highlight, borderRadius: 22 },
+  summary: { backgroundColor: colors.highlight, textAlign: 'center', padding: 5 },
   title: { color: colors.primary, fontSize: 23, letterSpacing: -0.8, fontWeight: '700' },
   subtitle: { color: colors.primary, fontWeight: '700', fontSize: 17 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted, borderRadius: 20 },
@@ -386,25 +397,25 @@ const styles = StyleSheet.create({
   reference: { gap: 5, minHeight: 44, justifyContent: 'center' },
   block: { gap: 6 },
   macros: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
-  hint: { fontSize: 14, lineHeight: 20, color: '#52685E' },
+  hint: { fontSize: 14, lineHeight: 20, color: colors.mutedText },
   label: { fontSize: 15, fontWeight: '600', color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  option: { flexGrow: 1, flexBasis: '42%', minHeight: 44, paddingHorizontal: 7, backgroundColor: '#EFF3EC', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  optionText: { textAlign: 'center', paddingVertical: 5, color: colors.primary, fontSize: 14, fontWeight: '600' },
+  option: { flexGrow: 1, flexBasis: '42%', minHeight: 44, paddingHorizontal: 7, backgroundColor: colors.muted, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  optionText: { maxWidth: '100%', textAlign: 'center', paddingVertical: 5, color: colors.primary, fontSize: 14, fontWeight: '600' },
   green: { backgroundColor: colors.primary },
-  white: { color: '#fff' },
+  white: { color: colors.onPrimary },
   field: { gap: 5 },
-  input: { borderWidth: 1, borderColor: '#CBD8CE', backgroundColor: '#FBFCFA', color: colors.text, minWidth: 0, borderRadius: 11, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
+  input: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, color: colors.text, minWidth: 0, borderRadius: 11, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
   fields: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   half: { flexBasis: '45%', flexGrow: 1, minWidth: 109 },
-  preview: { padding: 12, borderRadius: 14, gap: 5, backgroundColor: '#EFF7E3' },
+  preview: { padding: 12, borderRadius: 14, gap: 5, backgroundColor: colors.highlight },
   remove: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   more: { minHeight: 44, marginHorizontal: 16, marginTop: 6, marginBottom: -8,
-    backgroundColor: '#E1F1D1', borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  removeText: { color: '#A5352E', fontSize: 15, fontWeight: '600' },
+    backgroundColor: colors.highlight, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  removeText: { color: colors.danger, fontSize: 15, fontWeight: '600' },
   error: { marginHorizontal: 20, padding: 10, borderRadius: 12, backgroundColor: colors.warning, color: colors.warningText },
   actions: { padding: 16, flexDirection: 'row', gap: 12 },
   cancel: { flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
   submit: { flex: 2, minHeight: 48, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  danger: { backgroundColor: '#A5352E' },
-});
+  danger: { backgroundColor: colors.danger },
+}));
