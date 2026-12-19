@@ -14,6 +14,7 @@ import { barcodeErrorKey } from '../foodChecks';
 import { formMessages } from '../i18n/formMessages';
 import { canScan, scan } from '../scan';
 import { readDays, readFavorites, readProducts, writeFavorites } from '../storage/diary';
+import { nutritionTotal } from '../nutrition';
 import { productKey, updatedRecipe } from '../products';
 import { Icon } from './MealList';
 import { themedStyles, useTheme } from '../ThemeProvider';
@@ -155,7 +156,8 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
 
   function recentRow(entry, description = '') {
     const name = entryName(entry, language);
-    const amount = servingLabel(entry, t, language);
+    const kcal = description ? nutritionTotal([entry]).kcal.toLocaleString(language, { maximumFractionDigits: 1 }) : '';
+    const amount = servingLabel(entry, t, language) + (description ? ' · ' + kcal + ' kcal' : '');
     const title = description ? name + ' · ' + description : name;
     return (
       <View style={styles.historyRow}>
@@ -276,6 +278,35 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       <Text style={styles.bold}>{t.enterManual}</Text>
     </Pressable>
   );
+  const filters = (
+    <>
+      {showFilters || showPackages || filter !== 'all' ? (
+        <View style={styles.filters}>
+          {['all', ...(showFilters ? ['raw', 'cooked'] : []), ...(showPackages ? ['packages'] : [])].map((key) => (
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
+              onPress={() => update(query, key)} style={[styles.chip, key === filter && styles.active]}>
+              <Text style={[styles.tabName, key === filter && styles.white]}>{dry && key === 'raw' ? t.dry : key === 'packages' ? labels.packages : t[key]}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
+      {!text && (!!recent.length || !!ids?.length || !!products.length || library) && (
+        <View style={styles.filters}>
+          {['favorites', 'recent', 'own'].map(key => (
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: selectedTab === key }}
+              accessibilityLabel={key === 'own' ? t.myProducts : key === 'recent' ? t.recentFoods : t.favorites}
+              onPress={() => { setTab(key); setLimit(pageSize); Keyboard.dismiss(); }}
+              style={[styles.tab, selectedTab === key && styles.active]}>
+              <Text style={[styles.tabName, selectedTab === key && styles.white]}>
+                {key === 'favorites' ? t.favorites : labels[key]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </>
+  );
   const scrollManual = height < 450 && (results.length > 0 || ownFoods.length > 0 || packages.length > 0);
 
   return (
@@ -307,32 +338,9 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
       </View>
       {listening && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.listening}</Text>}
       {voiceError && <Text accessibilityRole="alert" style={styles.error}>{t[voiceError]}</Text>}
-      {showFilters || showPackages || filter !== 'all' ? (
-        <View style={styles.filters}>
-          {['all', ...(showFilters ? ['raw', 'cooked'] : []), ...(showPackages ? ['packages'] : [])].map((key) => (
-            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
-              onPress={() => update(query, key)} style={[styles.chip, key === filter && styles.active]}>
-              <Text style={[styles.tabName, key === filter && styles.white]}>{dry && key === 'raw' ? t.dry : key === 'packages' ? labels.packages : t[key]}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-      {error && <Text accessibilityRole="alert" style={styles.error}>{t[error]}</Text>}
-      {!text && (!!recent.length || !!ids?.length || !!products.length || library) && (
-        <View style={styles.filters}>
-          {['favorites', 'recent', 'own'].map(key => (
-            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: selectedTab === key }}
-              accessibilityLabel={key === 'own' ? t.myProducts : key === 'recent' ? t.recentFoods : t.favorites}
-              onPress={() => { setTab(key); setLimit(pageSize); Keyboard.dismiss(); }}
-              style={[styles.tab, selectedTab === key && styles.active]}>
-              <Text style={[styles.tabName, selectedTab === key && styles.white]}>
-                {key === 'favorites' ? t.favorites : labels[key]}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {!compact && filters}
       <ScrollView key={query + ':' + filter + ':' + selectedTab} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
+        {compact && filters}
         {pair && (
           <Pressable accessibilityRole="button" onPress={split} style={styles.library}>
             <View style={{ flex: 1 }}>
