@@ -32,3 +32,38 @@ export function dailyCalories(days) {
   }
   return totals;
 }
+
+// Next week starts on Monday, even when today is a Monday or a Sunday.
+export function nextWeek(today) {
+  const weekday = new Date(today + 'T12:00:00').getDay() || 7;
+  return Array.from({ length: 7 }, (_, index) => shiftDay(today, 8 - weekday + index));
+}
+
+export function toggleDates(selected, dates) {
+  const picked = new Set(selected);
+  const remove = dates.every(day => picked.has(day));
+  for (const day of dates) {
+    if (remove) picked.delete(day);
+    else picked.add(day);
+  }
+  return [...picked].sort();
+}
+
+// A selection can span months. Re-read only the selected months before
+// previewing conflicts. The final transaction checks those exact rows again.
+export async function readCopyTargets(targets, today, readDays, readPlans) {
+  const snapshots = {};
+  const months = new Set(targets.map(date => monthStart(date)));
+  for (const first of months) {
+    const last = shiftDay(monthStart(first, 1), -1);
+    const [days, plans] = await Promise.all([readDays(first, last), readPlans(first, last)]);
+    for (const date of targets) {
+      if (date < first || date > last) continue;
+      const day = validateDay(days[date] ?? []);
+      const plan = validateDay(plans[date] ?? []);
+      if (date > today && day.length) throw new RangeError('Future day has logged meals');
+      snapshots[date] = { day, plan };
+    }
+  }
+  return snapshots;
+}
