@@ -20,3 +20,9 @@ test('both languages cover the same labels and empty states', () => {
     assert.ok(messages.en[key].trim(), key);
   }
 });
+
+test('the home card and the diary use the same name', () => {
+  assert.equal(messages.fi.nutrition, 'Ruokapäiväkirja');
+  assert.equal(messages.en.nutrition, 'Food diary');
+  for (const t of Object.values(messages)) assert.equal(t.nutrition, t.diary);
+});

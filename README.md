@@ -4,14 +4,14 @@ PlateStack is a personal project for tracking meals and workouts in Finnish
 and English. The goal is to use it at the gym with no network connection
 and no computer running at home.
 
-**Current status.** Open Nutrition or Training from Home, switch between
+**Current status.** Open **Food diary** or Training from Home, switch between
 Finnish and English, and return using the app or the device's Back action.
-In Nutrition you can search for food, star favorites, edit your diary,
+In **Food diary** you can search for food, star favorites, edit your diary,
 change your goals and compare daily totals over time. Training is still a placeholder.
 
 ## Try the food diary
 
-1. Open Nutrition and tap the plus button beside a meal.
+1. Open **Food diary** and tap the plus button beside a meal.
 2. Search for `chicken 200 g` or `kana 200 g`. Pick the exact cut and
    preparation you weighed. Switch between the available preparations on the portion
    screen. The grams you entered stay the same. The energy and macros change to

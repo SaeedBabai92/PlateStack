@@ -28,7 +28,7 @@ export default function HomeScreen({ t, open }) {
                 <Art />
               </View>
               <View style={styles.caption}>
-                <Text style={[styles.title, { color: ink }]}>{t[key]}</Text>
+                <Text style={[styles.title, width < 380 && styles.compactTitle, { color: ink }]}>{t[key]}</Text>
                 <View style={[styles.arrow, { backgroundColor: ink }]}><Arrow color={backgroundColor} /></View>
               </View>
             </Pressable>
@@ -50,6 +50,7 @@ const styles = StyleSheet.create({
   wideArt: { height: 210 },
   caption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { flexShrink: 1, fontSize: 26, fontWeight: '700', letterSpacing: -1 },
+  compactTitle: { fontSize: 21, letterSpacing: -0.7 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   pressed: { opacity: 0.8 },
 });

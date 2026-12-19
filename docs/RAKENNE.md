@@ -1,7 +1,7 @@
 # PlateStackin projektikartta
 
 Sovelluksessa on yksi yhteinen runko. Etusivulta pääset eri osioihin.
-Kun avaat ruokavalion tai treenit, yläpalkki ja kielivalinta säilyvät.
+Kun avaat ruokapäiväkirjan tai treenit, yläpalkki ja kielivalinta säilyvät.
 Vain niiden alla oleva sisältö vaihtuu.
 
 **VS Codessa** saat kartan näkyviin avaamalla tämän tiedoston ja painamalla `Ctrl + Shift + V`.
@@ -61,7 +61,7 @@ näkymätiedostoistaan. Treenit käyttävät edelleen `SectionLayout.js`-sivupoh
 
 ## Miten lisään kolmannen osion?
 
-Näin lisäisit esimerkiksi Edistyminen-osion. Ruokapäiväkirjan oma seuranta löytyy jo ruokavaliosta.
+Näin lisäisit esimerkiksi Edistyminen-osion. Syömisen seuranta löytyy jo ruokapäiväkirjasta.
 
 1. Luo oma näkymä `client/src/screens/ProgressScreen.js`. Käytä mallina tiedostoa `TrainingScreen.js`.
 2. Tuo `ProgressScreen` tiedostoon `sections.js` ja lisää `sections`-luetteloon avain `progress`. Anna sille näkymä `Screen`, kuva `Art`, taustaväri `backgroundColor` ja tekstiväri `ink`. Käytä yksilöllistä avainta. `home` on varattu etusivulle.
