@@ -17,7 +17,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 private class BarcodeContract : AppContextActivityResultContract<String, String?> {
   override fun createIntent(context: Context, input: String): Intent {
     val options = ScanOptions()
-    options.setDesiredBarcodeFormats(ScanOptions.EAN_8, ScanOptions.EAN_13)
+    options.setDesiredBarcodeFormats(ScanOptions.EAN_8, ScanOptions.EAN_13, ScanOptions.UPC_A)
     options.setPrompt(input)
     options.setBeepEnabled(false)
     options.setBarcodeImageEnabled(false)
@@ -29,7 +29,7 @@ private class BarcodeContract : AppContextActivityResultContract<String, String?
     if (resultCode != Activity.RESULT_OK) return null
     // Keep leading zeroes. The search form checks the EAN checksum too.
     val code = intent?.getStringExtra(Intents.Scan.RESULT)
-    return code?.takeIf { it.matches(Regex("[0-9]{8}|[0-9]{13}")) }
+    return code?.takeIf { it.matches(Regex("[0-9]{8}|[0-9]{12,13}")) }
   }
 }
 

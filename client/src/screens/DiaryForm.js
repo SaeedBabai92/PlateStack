@@ -131,7 +131,7 @@ export default function DiaryForm({ t, language, editor, goals, entries = [], da
       }),
     };
     if (next.basis === 'ml') next.grams = decimal(next.grams);
-    for (const key of nutrients) next[key] = food ? decimal(food.per100g[key]) : '';
+    for (const key of nutrients) next[key] = food?.per100g ? decimal(food.per100g[key]) : '';
     setSource(food);
     setSearch({ ...search, query: query.text });
     setPreviousSearch(null);

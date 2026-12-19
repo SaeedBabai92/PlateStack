@@ -1,8 +1,9 @@
 import { nutrients, remainingAmount } from './diary.js';
 import { nutritionTotal } from './nutrition.js';
-import { validBarcode } from './barcode.js';
+import { packageCode, validBarcode } from './barcode.js';
 
-export function barcodeErrorKey(code) {
+export function barcodeErrorKey(input) {
+  const code = packageCode(input);
   if (!code || validBarcode(code)) return null;
   return /^(?:\d{8}|\d{13})$/.test(code) ? 'barcodeChecksum' : 'barcodeError';
 }
@@ -28,7 +29,7 @@ export function goalDifference(goals) {
 export function labelDifference(entry, source) {
   if (entry.fineliId || entry.recipe) return null;
   // Reusing a checked label with another portion does not need another warning.
-  if (source && (source.basis ?? 'g') === (entry.basis ?? 'g') &&
+  if (source?.per100g && (source.basis ?? 'g') === (entry.basis ?? 'g') &&
       nutrients.every(key => source.per100g[key] === entry.per100g[key])) return null;
 
   // Fibre and other ingredients can add energy. Only flag large differences.
@@ -53,7 +54,8 @@ export function remainingAfter(goals, entries, nextEntry, index) {
 // Reusing yesterday's portion must not overwrite a newer label in the library.
 export function productToRemember(entry, source) {
   if (entry.fineliId || entry.recipe) return;
-  if (!source || source.name !== entry.name || source.preparation !== entry.preparation ||
+  // Remember the unit confirmed on an incomplete label for the next scan.
+  if (!source || source.requiresReview || source.name !== entry.name || source.preparation !== entry.preparation ||
       source.barcode !== entry.barcode || source.basis !== entry.basis ||
       nutrients.some(key => source.per100g[key] !== entry.per100g[key])) return entry;
 }

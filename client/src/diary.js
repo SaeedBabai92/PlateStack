@@ -1,7 +1,7 @@
 // Check weights, meal details and goals before they reach the diary.
 import { nutritionTotal } from './nutrition.js';
 import { servingGrams } from './servings.js';
-import { validBarcode } from './barcode.js';
+import { packageCode, validBarcode } from './barcode.js';
 
 // Diary entries store a stable key, so renaming a meal never rewrites older days.
 export const defaultMeals = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -48,7 +48,7 @@ export function parseEntry(form) {
   if (!name || !meals.includes(meal) || !preparations.includes(preparation)) return null;
   const entry = { name, meal, preparation, grams: number(form.grams), per100g: readNutrients(form) };
   if (form.basis === 'ml') entry.basis = 'ml';
-  if (form.barcode) entry.barcode = form.barcode;
+  if (form.barcode) entry.barcode = packageCode(form.barcode);
   if (form.recipe) entry.recipe = form.recipe;
   if (!validLabel(entry) || (entry.basis === 'ml' && form.serving)) return null;
   if (form.serving) {

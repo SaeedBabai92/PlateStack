@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { themedStyles } from '../ThemeProvider';
+import { reviewCount } from '../packageReview';
 import { foods, packageInfo } from '../foodSearch';
 import MealSettings from './MealSettings';
 
@@ -79,7 +80,8 @@ export default function Settings({ t, language, select, settings, onClose, openD
                 <View style={styles.block}>
                   <Text style={styles.note}>{t.foodSource} ({foods.size})</Text>
                   <Text style={styles.note} selectable>{packageInfo.count
-                    ? t.packages + ' · ' + packageInfo.count + ' · ' + packageInfo.updated + '\n© Open Food Facts contributors · ODbL 1.0\nhttps://world.openfoodfacts.org\nhttps://opendatacommons.org/licenses/odbl/1-0/'
+                    ? t.packages + ' · ' + packageInfo.count + ' · ' + packageInfo.updated
+                      + (reviewCount ? '\n' + t.partialPackages + ' · ' + reviewCount : '') + '\n© Open Food Facts contributors · ODbL 1.0\nhttps://world.openfoodfacts.org\nhttps://opendatacommons.org/licenses/odbl/1-0/'
                     : t.noCatalog}</Text>
                 </View>
               )}

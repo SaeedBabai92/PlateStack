@@ -1,5 +1,6 @@
 // Extract a measure for the form. Only the selected food can tell us its weight.
 import { isCountableFood, readQuery } from './foodSearch.js';
+import { packageCode } from './barcode.js';
 import { voiceQuery } from './voiceQuery.js';
 
 const units = new Map();
@@ -42,6 +43,8 @@ export function twoFoods(query) {
 }
 
 export function portionQuery(query) {
+  const code = packageCode(query);
+  if (/^(?:\d{8}|\d{13})$/.test(code)) return { text: code, grams: '', invalidAmount: true };
   query = query.trim()
     .replace(/(\d)\s*(?:prosenttia|percent)\b/gi, '$1%')
     .replace(/^(?:puoli|half(?: an?)?)\s+/i, '0.5 ')

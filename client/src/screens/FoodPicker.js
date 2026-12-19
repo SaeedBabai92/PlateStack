@@ -10,6 +10,8 @@ import { preparationLabel, preferredPreparations } from '../preparations';
 import { defaultWeight, measuresFor, searchPortion, servingLabel } from '../servings';
 import { canListen, listen } from '../speech';
 import { voiceQuery } from '../voiceQuery';
+import { packageCode } from '../barcode';
+import { reviewPackage } from '../packageReview';
 import { barcodeErrorKey } from '../foodChecks';
 import { formMessages } from '../i18n/formMessages';
 import { canScan, scan } from '../scan';
@@ -24,11 +26,17 @@ const pickerLabels = {
   fi: {
     recent: 'Viimeksi', own: 'Omat', old: 'Aiempi kirjaus', current: 'Päivitetty resepti',
     recentEmpty: 'Viimeisimmät ruoat näkyvät tässä, kun olet tehnyt kirjauksia.',
+    checkUnit: 'Mikä yksikkö pakkauksen ravintoarvoissa on?',
+    missingValues: 'Ravintoarvot puuttuvat tai ne täytyy tarkistaa pakkauksesta.',
+    complete: 'Täydennä tuotetiedot',
     packages: 'Pakkaukset', noProducts: 'Ei vielä omia tuotteita. Syötä pakkauksen tiedot tai luo resepti.',
   },
   en: {
     recent: 'Recent', own: 'My foods', old: 'Previous entry', current: 'Updated recipe',
     recentEmpty: 'Your most recent foods will appear here after you log a meal.',
+    checkUnit: 'Which unit is on the nutrition label?',
+    missingValues: 'The nutrition values are missing or need checking against the label.',
+    complete: 'Complete product details',
     packages: 'Packages', noProducts: 'No saved products yet. Enter a label or create a recipe.',
   },
 };
@@ -94,6 +102,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
   const [scanning, setScanning] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
   const allPackages = useMemo(() => searchPackages(text, 'all', products), [text, products]);
+  const partial = reviewPackage(text, products);
   const packages = filter === 'all' || filter === 'packages' ? allPackages : [];
   const matchedProducts = useMemo(() => searchDiaryFoods(products, text), [text, products]);
   const { results, approximate, showFilters, dry, showPackages } = useMemo(() => {
@@ -220,7 +229,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     setError(null);
     setScanning(true);
     try {
-      const code = await scan(t.scanBarcode);
+      const code = packageCode(await scan(t.scanBarcode));
       if (code === null) return;
       if (barcodePattern.test(code)) update(code, 'all');
       else setError('scanFailed');
@@ -282,7 +291,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
     </Text>
   );
   // Keep the first match visible when the keyboard leaves little vertical space.
-  const manual = (
+  const manual = !partial && (
     <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(null, request)}>
       <Icon path="M5 12h14M12 5v14" size={18} />
       <Text style={styles.bold}>{t.enterManual}</Text>
@@ -385,7 +394,28 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
         ))}
         {ownFoods.length > 0 && results.length > 0 && <Text style={styles.bold}>Fineli</Text>}
         {approximate && <Text accessibilityLiveRegion="polite" style={styles.empty}>{t.closestFoods}</Text>}
-        {!pair && !ownFoods.length && !packages.length && !results.length && (text || (ids && (selectedTab !== 'recent' || !recent.length))) && (
+        {partial && (
+          <View style={styles.review}>
+            <Text style={styles.bold}>{partial.name}</Text>
+            <Text style={styles.detail}>EAN {partial.barcode}</Text>
+            <Text style={styles.detail}>{partial.per100g ? labels.checkUnit : labels.missingValues}</Text>
+            {partial.per100g ? (
+              <View style={styles.filters}>
+                {['g', 'ml'].map(basis => (
+                  <Pressable key={basis} accessibilityRole="button" style={[styles.chip, styles.active]}
+                    onPress={() => choose({ ...partial, basis: basis === 'ml' ? 'ml' : undefined }, request)}>
+                    <Text style={[styles.tabName, styles.white]}>{formMessages[language][basis]}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" style={styles.manual} onPress={() => choose(partial, request)}>
+                <Text style={styles.bold}>{labels.complete}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        {!partial && !pair && !ownFoods.length && !packages.length && !results.length && (text || (ids && (selectedTab !== 'recent' || !recent.length))) && (
           <Text accessibilityLiveRegion="polite" style={styles.empty}>
             {!text && library ? labels.noProducts : !text && selectedTab === 'recent' ? labels.recentEmpty :
               emptyMessage(text, t, formMessages[language])}
@@ -413,7 +443,7 @@ export default function FoodPicker({ t, language, search, setSearch, choose, pai
             </View>
           );
         })}
-        {packages.length > 0 && (
+        {(partial || packages.length > 0) && (
           <Text style={styles.source}>
             {packageInfo.source} · <Text accessibilityRole="link" style={styles.link}
               onPress={() => Linking.openURL(packageInfo.licenseUrl)}>{packageInfo.license}</Text>
@@ -456,6 +486,7 @@ const useStyles = themedStyles(colors => ({
   tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
     borderRadius: 16, backgroundColor: colors.muted },
   tabName: { color: colors.primary, fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  review: { gap: 9, paddingVertical: 10 },
   recent: { gap: 5 },
   historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.muted, borderRadius: 12 },
   star: { fontSize: 23, color: colors.favorite },
