@@ -1,5 +1,7 @@
 // Plans stay separate from the food diary until the user confirms each meal.
 import { validateDay } from './diary.js';
+import { samePortion } from './mealCopy.js';
+import { nutritionTotal } from './nutrition.js';
 
 function checkDate(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toISOString().slice(0, 10) !== date) {
@@ -13,9 +15,23 @@ function selectedEntries(entries, selected) {
   return result;
 }
 
+// On past dates and today a copy changes the diary. Future dates use only
+// the plan. A pending plan on the current day is kept separate.
+export function occupiedTargets(targets, snapshots, today, additions) {
+  const occupied = [];
+  for (const date of targets) {
+    const planned = date > today;
+    const entries = planned ? snapshots[date].plan : snapshots[date].day;
+    if (!entries.length) continue;
+    const duplicate = additions.some(food => entries.some(other => samePortion(food, other)));
+    occupied.push({ date, planned, count: entries.length, kcal: nutritionTotal(entries).kcal, duplicate });
+  }
+  return occupied;
+}
+
 // Each change records the exact values shown in the preview. An absent "after"
 // checks that a row is still unchanged, without ever writing to that row.
-export function copyDay({ source, entries, targets, selected, today }) {
+export function copyDay({ source, entries, targets, selected, today, snapshots, mode }) {
   checkDate(source);
   checkDate(today);
   if (source > today || !targets.length || new Set(targets).size !== targets.length) {
@@ -27,8 +43,19 @@ export function copyDay({ source, entries, targets, selected, today }) {
     checkDate(date);
     if (date <= source) throw new RangeError('Select a later day');
     const future = date > today;
-    changes.push({ key: 'day:' + date, before: [], after: future ? undefined : copied });
-    changes.push({ key: 'plan:' + date, before: [], after: future ? copied : undefined });
+    // With no preview, a copy can only be saved to a completely empty date.
+    if (snapshots && !snapshots[date]) throw new RangeError('Missing date in preview');
+    const { day, plan } = snapshots ? snapshots[date] : { day: [], plan: [] };
+    validateDay(day);
+    validateDay(plan);
+    if (future && day.length) throw new RangeError('Unexpected future diary entries');
+    const before = future ? plan : day;
+    if (before.length && mode !== 'append' && mode !== 'replace') {
+      throw new RangeError('Choose how to handle existing entries');
+    }
+    const after = mode === 'append' ? validateDay([...before, ...copied]) : copied;
+    changes.push({ key: 'day:' + date, before: day, after: future ? undefined : after });
+    changes.push({ key: 'plan:' + date, before: plan, after: future ? after : undefined });
   }
   return changes;
 }

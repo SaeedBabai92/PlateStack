@@ -19,7 +19,7 @@ export function copyPortion({ entry, amount }) {
   return parsed && { ...entry, ...parsed };
 }
 
-function samePortion(a, b) {
+export function samePortion(a, b) {
   if (a.meal !== b.meal || a.preparation !== b.preparation || a.grams !== b.grams) return false;
   if (a.fineliId || b.fineliId) return a.fineliId === b.fineliId;
   return productKey(a) === productKey(b);

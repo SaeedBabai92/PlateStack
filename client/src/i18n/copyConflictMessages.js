@@ -1,0 +1,28 @@
+export const copyConflictMessages = {
+  fi: {
+    title: 'Näillä päivillä on jo tietoja',
+    entries: 'Kirjaukset',
+    append: 'Lisää nykyisiin',
+    replace: 'Korvaa nykyiset',
+    appendConfirm: 'Vahvista lisäys',
+    replaceConfirm: 'Vahvista korvaus',
+    duplicate: 'Sama annos on jo mukana. Jos jatkat, se lisätään uudelleen.',
+    replaceDiary: 'Korvaat näiden päivien kaikki aiemmat kirjaukset valituilla aterioilla.',
+    replacePlan: 'Korvaat näiden päivien kaikki aiemmat suunnitelmat valituilla aterioilla.',
+    replaceBoth: 'Korvaat näiden päivien kaikki kirjaukset ja tulevien päivien suunnitelmat valituilla aterioilla.',
+    keepPlan: 'Tämän ja aiempien päivien suunnitelmat säilyvät.',
+  },
+  en: {
+    title: 'These dates already have entries',
+    entries: 'Logged',
+    append: 'Add to existing',
+    replace: 'Replace existing',
+    appendConfirm: 'Confirm addition',
+    replaceConfirm: 'Confirm replacement',
+    duplicate: 'A matching portion already exists. Continuing will add it again.',
+    replaceDiary: 'The selected meals will replace all entries logged on the listed dates.',
+    replacePlan: 'The selected meals will replace all plans for the listed dates.',
+    replaceBoth: 'The selected meals will replace all logged entries and future plans for the listed dates.',
+    keepPlan: 'Plans for today and earlier dates will stay unchanged.',
+  },
+};
