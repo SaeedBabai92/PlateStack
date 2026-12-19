@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DatabaseSync } from 'node:sqlite';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { backupChanges, backupSummary, exportDiary, parseBackup, restoreRows } from '../src/backup.js';
 import { demoGoals, recipeValues } from '../src/diary.js';
@@ -8,7 +7,7 @@ import { copyDay, logPlan, removePlan, undoChanges } from '../src/dayCopy.js';
 import { readBackup, restoreBackup } from '../src/storage/backup.web.js';
 import { readSqlBackup, restoreSqlBackup } from '../src/storage/backupSql.js';
 import * as web from '../src/storage/diary.web.js';
-import { createSqlDiary } from '../src/storage/diarySql.js';
+import { sqlite } from '../testSupport/sqlite.mjs';
 import { backupMessages } from '../src/i18n/backupMessages.js';
 
 const day = '2026-03-29';
@@ -22,28 +21,6 @@ const goals = { kcal: 2150, protein: 135, carbs: 245, fat: 70 };
 function browser() {
   globalThis.indexedDB = new IDBFactory();
   globalThis.IDBKeyRange = IDBKeyRange;
-}
-
-function sqlite(t) {
-  const db = new DatabaseSync(':memory:');
-  t.after(() => db.close());
-  const sql = {
-    execAsync: statement => db.exec(statement),
-    getFirstAsync: (query, ...values) => db.prepare(query).get(...values),
-    getAllAsync: (query, ...values) => db.prepare(query).all(...values),
-    runAsync: (query, ...values) => db.prepare(query).run(...values),
-    async withExclusiveTransactionAsync(action) {
-      db.exec('BEGIN');
-      try {
-        await action(sql);
-        db.exec('COMMIT');
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    },
-  };
-  return { sql, diary: createSqlDiary(() => sql) };
 }
 
 test('IndexedDB → SQLite → fresh IndexedDB keeps old days, a deleted entry’s product, favorites and goals', async t => {

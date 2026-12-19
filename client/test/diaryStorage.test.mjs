@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DatabaseSync } from 'node:sqlite';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import * as web from '../src/storage/diary.web.js';
-import { createSqlDiary } from '../src/storage/diarySql.js';
+import { sqlite } from '../testSupport/sqlite.mjs';
 import { demoGoals } from '../src/diary.js';
 
 const day = '2026-03-29';
@@ -20,19 +19,6 @@ function browser() {
   return web;
 }
 
-function sqlite(t) {
-  const db = new DatabaseSync(':memory:');
-  t.after(() => db.close());
-  // Run the Android queries against a real SQLite database in memory.
-  const diary = createSqlDiary(() => ({
-    execAsync: (sql) => db.exec(sql),
-    getFirstAsync: (sql, ...args) => db.prepare(sql).get(...args),
-    getAllAsync: (sql, ...args) => db.prepare(sql).all(...args),
-    runAsync: (sql, ...args) => db.prepare(sql).run(...args),
-  }));
-  return { db, diary };
-}
-
 for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).diary]]) {
   test(`${name} reads both ends of a date range and skips cleared days`, async (t) => {
     const store = open(t);
@@ -46,6 +32,38 @@ for (const [name, open] of [['IndexedDB', browser], ['SQLite', (t) => sqlite(t).
       '2025-12-31': [entry], '2026-01-02': [entry, entry],
     });
     assert.deepEqual(await store.readDays('2026-01-01', '2026-01-01'), {});
+  });
+
+  test(`${name} clear and undo keep plans, products and other days intact`, async t => {
+    const store = open(t);
+    const rows = [entry, { ...entry, meal: 'dinner', grams: 85 }];
+    await store.writeGoals(goals);
+    await store.writeFavorites([8513]);
+    await store.writeDay(day, rows, [], entry);
+    await store.writeDay(nextDay, [entry]);
+    await store.updateDays([{ key: 'plan:' + day, before: [], after: [entry] }]);
+
+    await store.writeDay(day, [], rows);
+    assert.deepEqual(await store.readDays(day, nextDay), { [nextDay]: [entry] });
+    assert.deepEqual(await store.readPlans(day, day), { [day]: [entry] });
+    assert.deepEqual(await store.readGoals(), goals);
+    assert.deepEqual(await store.readFavorites(), [8513]);
+    assert.deepEqual(await store.readProducts(), [entry]);
+
+    await store.writeDay(day, rows, []);
+    assert.deepEqual(await store.readDay(day), rows);
+  });
+
+  test(`${name} clear and undo both refuse to overwrite a newer edit`, async t => {
+    const store = open(t);
+    const edited = [{ ...entry, grams: 240 }];
+    await store.writeDay(day, [entry]);
+    await store.writeDay(day, edited);
+    await assert.rejects(store.writeDay(day, [], [entry]), { name: 'DayChangedError' });
+    await store.writeDay(day, [], edited);
+    await store.writeDay(day, [entry]);
+    await assert.rejects(store.writeDay(day, edited, []), { name: 'DayChangedError' });
+    assert.deepEqual(await store.readDay(day), [entry]);
   });
 
   test(`${name} saves favorite food IDs independently of days and goals`, async (t) => {

@@ -148,13 +148,19 @@ export function createSqlDiary(openDatabase) {
       if (productToRemember) validateProduct(productToRemember);
       await migrateProducts();
       const key = `day:${date}`;
-      if (!productToRemember) return write(key, entries);
-      // SQLite commits the meal and the new label in one statement, or neither.
       const db = await database();
-      await db.runAsync(`
-        INSERT INTO diary (name, value) VALUES (?, ?), (?, ?)
-        ON CONFLICT(name) DO UPDATE SET value = excluded.value
-      `, key, JSON.stringify(entries), productKey(productToRemember), JSON.stringify(productToRemember));
+      // Compare and save in one transaction so clear and undo cannot erase a newer edit.
+      await db.withExclusiveTransactionAsync(async tx => {
+        if (previous !== undefined) {
+          const row = await tx.getFirstAsync('SELECT value FROM diary WHERE name = ?', key);
+          checkUnchanged(row ? JSON.parse(row.value) : [], previous);
+        }
+        const save = 'INSERT OR REPLACE INTO diary (name, value) VALUES (?, ?)';
+        await tx.runAsync(save, key, JSON.stringify(entries));
+        if (productToRemember) {
+          await tx.runAsync(save, productKey(productToRemember), JSON.stringify(productToRemember));
+        }
+      });
     },
     readGoals: () => read('goals'),
     async writeGoals(goals) {
