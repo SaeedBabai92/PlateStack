@@ -1,9 +1,10 @@
 // Make a standalone Android test build without changing the app or starting Metro.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+const qa = process.argv.includes('--qa');
 const windows = process.platform === 'win32';
 const client = resolve(import.meta.dirname, '..');
 const env = { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' };
@@ -20,6 +21,16 @@ function build() {
     cpSync(join(client, name), join(temp, name), { recursive: true,
       filter: file => !/[\\/](build|\.cxx|node_modules)$/.test(file) });
   }
+  // A separate app ID keeps test entries out of the user's real diary.
+  if (qa) {
+    const file = join(temp, 'app.json');
+    const config = JSON.parse(readFileSync(file, 'utf8'));
+    config.expo.name = 'PlateStack QA';
+    config.expo.android.package = 'com.saeedbabai.platestack.qa';
+    config.expo.android.allowBackup = false;
+    config.expo.android.blockedPermissions = ['android.permission.INTERNET', 'android.permission.SYSTEM_ALERT_WINDOW'];
+    writeFileSync(file, JSON.stringify(config, null, 2));
+  }
   const options = { cwd: temp, env, stdio: 'inherit' };
   execFileSync(process.execPath, [env.npm_execpath, 'ci', '--prefer-offline', '--no-fund', '--no-audit'], options);
   execFileSync(process.execPath, ['node_modules/expo/bin/cli', 'prebuild', '--no-install', '--platform', 'android'], options);
@@ -30,7 +41,7 @@ function build() {
   execFileSync(...gradle, { ...options, cwd: android });
   const apk = join(android, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
   if (!existsSync(apk)) throw new Error('No standalone APK was generated');
-  const output = join(client, 'dist', 'PlateStack-test.apk');
+  const output = join(client, 'dist', qa ? 'PlateStack-QA.apk' : 'PlateStack-test.apk');
   mkdirSync(join(client, 'dist'), { recursive: true });
   copyFileSync(apk, output);
   console.log('Test APK only. Do not use the test signing key for family releases.', output);
