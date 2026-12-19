@@ -1,6 +1,6 @@
 // Connect the selected language and screen to the shared layout.
-import { useEffect } from 'react';
-import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, StatusBar, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import Header from './src/components/Header';
@@ -10,12 +10,21 @@ import { useLanguage } from './src/i18n/useLanguage';
 import { useNavigation } from './src/navigation';
 import HomeScreen from './src/screens/HomeScreen';
 import { sections } from './src/sections';
-import { colors, layout } from './src/theme';
+import { layout } from './src/theme';
+import { ThemeProvider, useTheme, themedStyles } from './src/ThemeProvider';
+import { usePreferences } from './src/usePreferences';
+import { withMealNames } from './src/mealPreferences';
+import Settings from './src/screens/Settings';
 
-function Shell() {
+function Shell({ settings }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
+  const [showSettings, setShowSettings] = useState(false);
+  const [action, setAction] = useState(null);
   const { language, select, error, retry } = useLanguage();
   const { page, open } = useNavigation();
-  const t = messages[language];
+  const t = useMemo(() => withMealNames(messages[language], settings.values.meals, language),
+    [language, settings.values.meals]);
   const section = sections[page];
   const Screen = section?.Screen;
 
@@ -26,11 +35,19 @@ function Shell() {
     }
   }, [language, page, t]);
 
+  function openDiary(action) {
+    setShowSettings(false);
+    setAction(action);
+    if (page !== 'nutrition') open('nutrition');
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
+      {showSettings && <Settings t={t} language={language} select={select} settings={settings}
+        onClose={() => setShowSettings(false)} openDiary={openDiary} />}
       <ScrollView contentContainerStyle={[styles.layout, page === 'nutrition' && styles.diary]} keyboardShouldPersistTaps="handled">
-        <Header language={language} onSelect={select} label={t.language} compact={page === 'nutrition'} />
+        <Header onSettings={() => setShowSettings(true)} label={t.settings} compact={page === 'nutrition'} />
         {error && (
           <View style={styles.notice}>
             <Text accessibilityRole="alert" style={styles.warning}>{t[error]}</Text>
@@ -43,7 +60,8 @@ function Shell() {
           {page === 'home' ? (
             <HomeScreen t={t} open={open} />
           ) : section.fullPage ? (
-            <Screen t={t} language={language} onBack={() => open('home')} />
+            <Screen t={t} language={language} onBack={() => { setAction(null); open('home'); }}
+              action={action} onAction={setAction} onRestore={settings.reload} preparation={settings.values.preparation} />
           ) : (
             <SectionLayout section={section} title={t[page]} backLabel={t.home} onBack={() => open('home')}>
               <Screen t={t} />
@@ -56,10 +74,17 @@ function Shell() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><Shell /></SafeAreaProvider>;
+  const settings = usePreferences();
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider mode={settings.values.theme}>
+        <Shell settings={settings} />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => ({
   safe: { flex: 1, backgroundColor: colors.background },
   layout: {
     flexGrow: 1, width: '100%', maxWidth: 1024, alignSelf: 'center', paddingHorizontal: layout.pageInset,
@@ -74,4 +99,4 @@ const styles = StyleSheet.create({
   diary: { paddingHorizontal: 14 },
   fullPage: { justifyContent: 'flex-start', paddingTop: 10 },
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: 32, paddingBottom: 52 },
-});
+}));

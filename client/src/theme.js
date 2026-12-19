@@ -63,7 +63,6 @@ function makeTheme(palette, dark) {
 
 export const lightTheme = makeTheme(colors, false);
 export const darkTheme = makeTheme(darkColors, true);
-export const typography = lightTheme.typography;
 
 export function resolveTheme(mode, systemMode) {
   const followSystem = mode !== 'light' && mode !== 'dark';

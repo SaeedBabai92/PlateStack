@@ -1,14 +1,13 @@
 // Load the selected day and keep its meals and totals in sync.
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
-import { colors, layout, typography } from '../theme';
+import { layout } from '../theme';
 import { dayKey, shiftDay, demoGoals, validateDay, parseGoals } from '../diary';
-import { readDay, readGoals, readProducts, writeDay, writeGoals } from '../storage/diary';
-import { updatedRecipe } from '../products';
+import { readDay, readGoals, writeDay, writeGoals } from '../storage/diary';
 import { nutritionTotal } from '../nutrition';
-import { entryName, recentFoods } from '../foodSearch';
-import { servingLabel } from '../servings';
+import { entryName } from '../foodSearch';
+import DayPlan from './DayPlan';
 import DailyProgress from './DailyProgress';
 import MealList, { Icon } from './MealList';
 import DiaryForm from './DiaryForm';
@@ -16,16 +15,15 @@ import DiaryCalendar from './DiaryCalendar';
 import DiaryTrends from './DiaryTrends';
 import BackupPanel from './BackupPanel';
 import RecipePanel from './RecipePanel';
+import { themedStyles, useTheme } from '../ThemeProvider';
 
-const recipeLabels = {
-  fi: { previous: 'Aiempi kirjaus', current: 'Päivitetty resepti' },
-  en: { previous: 'Previous entry', current: 'Updated recipe' },
-};
-
-export default function NutritionScreen({ t, language, onBack }) {
+export default function NutritionScreen({ t, language, onBack, action, onAction, onRestore, preparation }) {
+  const styles = useStyles();
+  const { typography } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 820 && fontScale < 1.4;
   const narrow = width < 540;
+  const iconsOnly = width < 390 || fontScale > 1.15;
   const [day, setDay] = useState(dayKey);
   const [today, setToday] = useState(dayKey);
   const [editor, setEditor] = useState(null);
@@ -37,19 +35,22 @@ export default function NutritionScreen({ t, language, onBack }) {
   const [undoBusy, setUndoBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [restored, setRestored] = useState(false);
-  const [recipes, setRecipes] = useState([]);
-
-  // The recipe editor can update a batch without writing a new meal.
+  // Settings can open a diary action directly from the home screen.
   useEffect(() => {
-    if (panel || !data?.entries.some(entry => entry.recipe)) return;
-    let active = true;
-    readProducts().then(products => {
-      if (active) setRecipes(products.filter(item => item.recipe));
-    }).catch(() => {
-      if (active) setRecipes(null);
-    });
-    return () => { active = false; };
-  }, [data?.entries, panel]);
+    if (!action) return;
+    if (action === 'goals' || action === 'products') {
+      if (failed) {
+        onAction(null);
+        return;
+      }
+      if (data?.day !== day) return;
+      setEditor(action === 'goals' ? { type: 'goals' } : { meal: t.visibleMeals[0], library: true });
+    } else {
+      setRestored(false);
+      setPanel(action);
+    }
+    onAction(null);
+  }, [action, onAction, data, day, failed, t]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -92,17 +93,17 @@ export default function NutritionScreen({ t, language, onBack }) {
 
   async function copyMeal(next) {
     await writeDay(day, validateDay(next), data.entries);
-    setUndo({ previous: data.entries, copied: next });
+    setUndo({ previous: data.entries, after: next, message: 'mealCopied' });
     setData({ ...data, entries: next });
   }
 
-  async function undoCopy() {
-    if (undoBusy || data.entries !== undo?.copied) return;
+  async function undoChange() {
+    if (undoBusy || data.entries !== undo?.after) return;
     setUndoBusy(true);
     try {
       // Check the whole day before replacing it, in case another tab edited it.
-      await writeDay(day, undo.previous, undo.copied);
-      setData(current => current?.entries === undo.copied ? { ...current, entries: undo.previous } : current);
+      await writeDay(day, undo.previous, undo.after);
+      setData(current => current?.entries === undo.after ? { ...current, entries: undo.previous } : current);
       setUndo(null);
       setNotice('');
     } catch (error) {
@@ -126,7 +127,7 @@ export default function NutritionScreen({ t, language, onBack }) {
       else if (value === null) entries.splice(editor.index, 1);
       else entries[editor.index] = value;
       await writeDay(day, validateDay(entries), data.entries, productToRemember);
-      setUndo(null);
+      setUndo(value === null ? { previous: data.entries, after: entries, message: 'deleted' } : null);
       setNotice('');
       setData({ ...data, entries });
       if (addNext) {
@@ -146,37 +147,13 @@ export default function NutritionScreen({ t, language, onBack }) {
     { day: 'numeric', month: 'short', year: 'numeric' });
   const label = current ? t.today : day === shiftDay(today, -1) ? t.yesterday : '';
   const shownDate = label ? label + ' · ' + date : date;
-  function shortcut(entry, i, version) {
-    const kcal = version && nutritionTotal([entry]).kcal.toLocaleString(language, { maximumFractionDigits: 1 });
-    const detail = version ? ' · ' + recipeLabels[language][version] + ' · ' + kcal + ' kcal' : '';
-    return (
-      <Pressable key={i} style={styles.pill} onPress={() => setEditor({ entry })}
-        accessibilityRole="button" accessibilityLabel={t.repeat + ' · ' + entry.name + ' · ' + t[entry.preparation] + detail}>
-        <Text style={styles.note}>+ {entry.name} · {servingLabel(entry, t, language)}{detail}</Text>
-      </Pressable>
-    );
-  }
-
-  const shortcuts = entries?.length > 0 && (
-    <View style={styles.copy}>
-      <Text style={styles.bold}>{t.repeat}</Text>
-      {recipes === null && <Text style={styles.note}>{t.productsError}</Text>}
-      <View style={styles.pills}>
-        {recentFoods(entries, 4).map((entry, i) => {
-          const updated = updatedRecipe(entry, recipes ?? []);
-          if (!updated) return shortcut(entry, i);
-          return [shortcut(entry, i, 'previous'), shortcut(updated, i + '-updated', 'current')];
-        })}
-      </View>
-    </View>
-  );
 
   return (
     <View style={styles.page}>
       <View style={styles.top}>
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t.home} style={styles.back}>
           <Icon path="M20 12H4m7-7-7 7 7 7" size={18} />
-          {width >= 340 && <Text style={styles.bold}>{t.home}</Text>}
+          {width >= 375 && fontScale < 1.15 && <Text style={styles.bold}>{t.home}</Text>}
         </Pressable>
         <View style={styles.date}>
           <Pressable accessibilityRole="button" accessibilityLabel={t.previousDay} style={styles.arrow}
@@ -196,18 +173,18 @@ export default function NutritionScreen({ t, language, onBack }) {
       <View style={styles.top}>
         <Text accessibilityRole="header" style={[typography.heading, narrow && styles.title, width < 340 && styles.smallTitle]}>{t.diary}</Text>
         <View style={styles.tools}>
-          <Pressable accessibilityRole="button" onPress={() => setPanel('calendar')} style={[styles.tool, narrow && styles.shortTool]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.calendar} onPress={() => setPanel('calendar')} style={[styles.tool, narrow && styles.shortTool]}>
             <Icon path="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4" size={18} />
-            <Text style={[styles.bold, narrow && styles.caption]}>{t.calendar}</Text>
+            {!iconsOnly && <Text style={[styles.bold, narrow && styles.caption]}>{t.calendar}</Text>}
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setPanel('trends')} style={[styles.tool, narrow && styles.shortTool]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.trends} onPress={() => setPanel('trends')} style={[styles.tool, narrow && styles.shortTool]}>
             <Icon path="M4 20h16M6 16v-5m6 5V4m6 12V8" size={18} />
-            <Text style={[styles.bold, narrow && styles.caption]}>{t.trends}</Text>
+            {!iconsOnly && <Text style={[styles.bold, narrow && styles.caption]}>{t.trends}</Text>}
           </Pressable>
         </View>
       </View>
-      {panel === 'calendar' && (
-        <DiaryCalendar day={day} today={today} language={language} t={t}
+      {(panel === 'calendar' || panel === 'dayPlan') && (
+        <DiaryCalendar initialPlan={panel === 'dayPlan' ? day : null} day={day} today={today} language={language} t={t}
           onSelect={selectDay} onClose={() => setPanel(null)} />
       )}
       {panel === 'trends' && (
@@ -216,6 +193,7 @@ export default function NutritionScreen({ t, language, onBack }) {
       {panel === 'recipes' && <RecipePanel language={language} t={t} onClose={() => setPanel(null)} />}
       {panel === 'backup' && (
         <BackupPanel language={language} onClose={() => setPanel(null)} onRestored={() => {
+          onRestore();
           setRestored(true);
           selectDay(day);
         }} />
@@ -231,16 +209,16 @@ export default function NutritionScreen({ t, language, onBack }) {
         <>
           <View style={[styles.columns, wide && styles.wide]}>
             <View style={[styles.left, wide && styles.column]}>
+              <DayPlan key={day + ':' + attempt} day={day} language={language} onOpen={() => setPanel('dayPlan')} />
               <DailyProgress total={nutritionTotal(data.entries)} goals={data.goals} t={t} language={language}
                 onEditGoals={() => setEditor({ type: 'goals' })} />
-              {wide && shortcuts}
             </View>
             <View style={wide && styles.column}>
               {!!notice && <Text accessibilityLiveRegion="polite" style={styles.note}>{t[notice]}</Text>}
-              {undo?.copied === data.entries && (
+              {undo?.after === data.entries && (
                 <View style={styles.confirmed}>
-                  <Text style={styles.bold}>{t.mealCopied}</Text>
-                  <Pressable accessibilityRole="button" disabled={undoBusy} style={styles.back} onPress={undoCopy}>
+                  <Text style={styles.bold}>{t[undo.message]}</Text>
+                  <Pressable accessibilityRole="button" disabled={undoBusy} style={styles.back} onPress={undoChange}>
                     <Text style={styles.link}>{t.undoCopy}</Text>
                   </Pressable>
                 </View>
@@ -249,10 +227,9 @@ export default function NutritionScreen({ t, language, onBack }) {
                 rawEntries={data.entries} goals={data.goals} day={day} onCopy={copyMeal}
                 onReload={() => setAttempt(n => n + 1)} />
             </View>
-            {!wide && shortcuts}
           </View>
           {editor && (
-            <DiaryForm key={data.entries.length} t={t} language={language} editor={editor} goals={data.goals} entries={data.entries}
+            <DiaryForm preparation={preparation} key={data.entries.length} t={t} language={language} editor={editor} goals={data.goals} entries={data.entries}
               date={shownDate} close={closeEditor} save={save} />
           )}
         </>
@@ -262,46 +239,36 @@ export default function NutritionScreen({ t, language, onBack }) {
           <Icon path="M5 4h14v16H5zM9 8h6M9 12h6M9 16h3" size={18} />
           <Text style={styles.bold}>{t.myRecipes}</Text>
         </Pressable>
-        <Pressable style={styles.back} accessibilityRole="button"
-          onPress={() => { setRestored(false); setPanel('backup'); }}>
-          <Icon path="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" size={18} />
-          <Text style={styles.bold}>{t.backup}</Text>
-        </Pressable>
       </View>
       {restored && <Text accessibilityLiveRegion="polite" style={styles.bold}>{t.restored}</Text>}
-      <Text style={styles.storage}>{Platform.OS === 'web' ? t.webOnly : t.localOnly}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  page: { gap: 11 },
+const useStyles = themedStyles(colors => ({
+  page: { gap: 9 },
   bottom: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center', marginTop: 6 },
   confirmed: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: '#E1F1D1', borderRadius: 16, paddingHorizontal: 14, marginBottom: 8 },
+    backgroundColor: colors.highlight, borderRadius: 16, paddingHorizontal: 14, marginBottom: 8 },
   link: { fontWeight: '700', color: colors.primary, textDecorationLine: 'underline' },
   title: { fontSize: 23, letterSpacing: -0.8 },
   smallTitle: { fontSize: 21 },
   caption: { fontSize: 12 },
-  shortTool: { flexDirection: 'column', justifyContent: 'center', gap: 3, paddingHorizontal: 5, borderRadius: 12 },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  shortTool: { flexDirection: 'column', minWidth: 46, justifyContent: 'center', gap: 3, paddingHorizontal: 6, borderRadius: 14 },
+  tools: { flexDirection: 'row', gap: 7 },
   tool: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 13,
     backgroundColor: colors.muted, borderRadius: 22 },
   top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 5 },
   back: { flexDirection: 'row', alignItems: 'center', minWidth: 44, minHeight: 44, gap: 6 },
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
-  date: { flexDirection: 'row', alignItems: 'center', borderRadius: 24, borderWidth: 1, borderColor: colors.divider, backgroundColor: '#FFF', maxWidth: '100%' },
+  date: { flexDirection: 'row', alignItems: 'center', borderRadius: 24, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surface, maxWidth: '100%' },
   dateLabel: { flexShrink: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
-  arrow: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.3 },
   columns: { gap: 15 },
   wide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
   column: { flex: 1, minWidth: 0 },
   left: { gap: layout.gap },
-  copy: { gap: 6, flexShrink: 1 },
   note: { color: colors.mutedText, fontSize: 14, lineHeight: 20 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  pill: { maxWidth: '100%', minHeight: 44, borderRadius: 20, backgroundColor: '#EAF3DF', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8 },
-  storage: { color: '#52695C', fontSize: 13 },
   notice: { backgroundColor: colors.warning, gap: 7, borderRadius: 15, padding: 16 },
-});
+}));
