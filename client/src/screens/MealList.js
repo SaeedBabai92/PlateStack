@@ -1,5 +1,5 @@
 // Group entries by meal but keep their original positions for edits.
-import { PanResponder, Platform, Pressable, Text, View } from 'react-native';
+import { Animated, PanResponder, Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useEffect, useState } from 'react';
 import { dayKey, defaultMeals, meals, shiftDay, validateDay } from '../diary';
@@ -39,7 +39,24 @@ export function Icon({ path, size = 21, color }) {
   );
 }
 
-export default function MealList({ t, language, entries, open, day, rawEntries, goals, onCopy, onReload }) {
+// Briefly mark the meal that was saved, even when it is collapsed.
+function SavedMark({ entry }) {
+  const styles = useStyles();
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    opacity.setValue(1);
+    const fade = Animated.timing(opacity, { toValue: 0, delay: 750, duration: 300, useNativeDriver: Platform.OS !== 'web' });
+    fade.start();
+    return () => fade.stop();
+  }, [entry, opacity]);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.saved, { opacity }]}>
+      <Icon path="M5 12l5 5L20 6" color="#143E34" />
+    </Animated.View>
+  );
+}
+
+export default function MealList({ t, language, entries, open, day, rawEntries, goals, onCopy, onReload, saved }) {
   const styles = useStyles();
   const [expanded, setExpanded] = useState(meals);
   const [previous, setPrevious] = useState([]);
@@ -87,7 +104,9 @@ export default function MealList({ t, language, entries, open, day, rawEntries, 
               <Pressable style={styles.meal} accessibilityRole="button"
                 accessibilityState={items.length ? { expanded: shown } : {}}
                 onPress={items.length ? () => toggle(meal) : add}>
-                <View style={[styles.icon, { backgroundColor }]}><Icon path={path} color="#143E34" /></View>
+                <View style={[styles.icon, { backgroundColor }]}><Icon path={path} color="#143E34" />
+                  {saved?.meal === meal && <SavedMark entry={saved} />}
+                </View>
                 <View style={styles.fill}>
                   <Text style={styles.name}>{t[meal]}</Text>
                   <Text style={styles.note}>{items.length ? energy(items) : t.noEntries}</Text>
@@ -151,6 +170,8 @@ const useStyles = themedStyles(colors => ({
   bold: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   card: { backgroundColor: colors.surface, borderColor: colors.divider, borderWidth: 1, borderRadius: 21, paddingHorizontal: 14 },
   meal: { flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 78, paddingVertical: 11 },
+  saved: { position: 'absolute', width: 43, height: 43, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 15, backgroundColor: '#C4F37A' },
   icon: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
   fill: { flex: 1, minWidth: 0, gap: 3 },
   name: { color: colors.primary, fontSize: 17, fontWeight: '700' },

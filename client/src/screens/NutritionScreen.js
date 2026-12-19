@@ -33,8 +33,10 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
   const [attempt, setAttempt] = useState(0);
   const [undo, setUndo] = useState(null);
   const [undoBusy, setUndoBusy] = useState(false);
+  const [saved, setSaved] = useState(null);
   const [notice, setNotice] = useState('');
   const [restored, setRestored] = useState(false);
+
   // Settings can open a diary action directly from the home screen.
   useEffect(() => {
     if (!action) return;
@@ -73,6 +75,7 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
     let active = true;
     setUndo(null);
     setNotice('');
+    setSaved(null);
     setFailed(false);
     setData(null);
     Promise.all([readDay(day), readGoals()]).then(([entries, savedGoals]) => {
@@ -127,6 +130,7 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
       else if (value === null) entries.splice(editor.index, 1);
       else entries[editor.index] = value;
       await writeDay(day, validateDay(entries), data.entries, productToRemember);
+      setSaved(value);
       setUndo(value === null ? { previous: data.entries, after: entries, message: 'deleted' } : null);
       setNotice('');
       setData({ ...data, entries });
@@ -223,7 +227,7 @@ export default function NutritionScreen({ t, language, onBack, action, onAction,
                   </Pressable>
                 </View>
               )}
-              <MealList key={day + ':' + attempt} t={t} language={language} entries={entries} open={setEditor}
+              <MealList saved={saved} key={day + ':' + attempt} t={t} language={language} entries={entries} open={setEditor}
                 rawEntries={data.entries} goals={data.goals} day={day} onCopy={copyMeal}
                 onReload={() => setAttempt(n => n + 1)} />
             </View>
