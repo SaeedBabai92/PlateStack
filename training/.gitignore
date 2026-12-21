@@ -1,0 +1,11 @@
+/dist/
+/.local/
+/.g/
+/android/
+/ios/
+/coverage/
+/backups/
+/exports/
+# Local programs licensed for personal use
+/src/training/privatePlans.native.js
+/src/training/privatePlans.web.js

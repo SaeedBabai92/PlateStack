@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "PlateStack Treeni",
+    "slug": "platestack-training",
+    "version": "0.2.0",
+    "platforms": ["android", "web"],
+    "plugins": ["./scripts/with-training-icon.cjs"],
+    "android": {
+      "package": "com.saeedbabai.platestack.training",
+      "versionCode": 2,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    }
+  }
+}

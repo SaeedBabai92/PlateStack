@@ -1,0 +1,26 @@
+{
+  "name": "platestack-training",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "test": "node --test",
+    "test:ui": "node scripts/check-ui.cjs",
+    "apk": "node scripts/build-apk.mjs"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~57.0.19",
+    "expo": "~57.0.34",
+    "expo-file-system": "~57.0.7",
+    "expo-sqlite": "~57.0.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "~0.21.0",
+    "unpdf": "3.1.0"
+  }
+}

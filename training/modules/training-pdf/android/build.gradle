@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.trainingpdf'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.trainingpdf'
+  defaultConfig {
+    versionName = project.version.toString()
+  }
+}
+
+dependencies {
+  implementation 'androidx.activity:activity:1.7.0'
+  // The Latin OCR model ships inside the APK, even for the first import.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}
