@@ -1,13 +1,19 @@
 # PlateStack
 
-PlateStack is a personal project for tracking meals and workouts in Finnish
-and English. The goal is to use it at the gym with no network connection
-and no computer running at home.
+**[Try the interactive demo](https://platestack-demo.featherychina7.chatgpt.site/)**
 
-**Current status.** Open **Food diary** or Training from Home, switch between
-Finnish and English, and return using the app or the device's Back action.
-In **Food diary** you can search for food, star favorites, edit your diary,
-change your goals and compare daily totals over time. Training is still a placeholder.
+Add a lunch and see how the portion size changes your daily totals. Then open
+**Workouts** to try a superset. The browser demo uses sample data and requires
+no installation or sign-in.
+
+PlateStack has two independent apps built with React Native and Expo.
+Both support Finnish and English and let you log entries offline.
+
+- **[Food diary](client/)** lets you search for foods, scan barcodes on Android,
+  and compare daily calories and macros over time.
+- **[Workouts](training/)** lets you build a workout plan or import one from a PDF,
+  review the exercises, and track sets, reps and weights. In a superset, logging
+  one set moves you to the next exercise.
 
 ## Try the food diary
 
@@ -185,8 +191,21 @@ release 20 package. The weights were checked against this
 
 ## Run locally
 
-The Android app and desktop web app share a React Native project built with
-Expo. Use Node.js 22.19 and npm 10. From the repository root, run
+Use Node.js 22.19 and npm 10. Start each app separately from the repository root.
+
+### Workouts
+
+```sh
+cd training
+npm ci
+npm start
+```
+
+Press `w` in the Expo terminal to open the web app. The Android PDF reader
+requires a native build. See the [training guide](training/README.md) for
+Android build instructions and a sample workout plan.
+
+### Food diary
 
 ```sh
 cd client
@@ -238,6 +257,13 @@ The diary saves entries by local date. Favorites and goals apply to every day.
 Android uses a separate SQLite table. Web uses a separate IndexedDB database.
 
 ## Checks
+
+From `training/`, run the workout tests and the UI checks with a sample program.
+
+```sh
+npm test
+npm run test:ui -- --example
+```
 
 From `client/`, run
 

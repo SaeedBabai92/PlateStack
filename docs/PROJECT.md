@@ -4,14 +4,16 @@
 
 ## What needs to work
 
-Someone at the gym should be able to open PlateStack with their laptop off
-and their phone offline. The same app also runs in a desktop browser.
-Both versions support Finnish and English. Core features must stay free,
-without accounts, subscriptions, trials, usage credits or a hosted server.
+PlateStack has two separate Expo apps. Both support Finnish and English.
+Users should be able to log meals and workouts offline without an account,
+subscription or hosted server.
 
-Home opens Food diary and Training independently. Food diary includes a local
-food diary. Training is still a placeholder. Each device or browser profile
-keeps its own language, food entries, favorites and example goals.
+- [Food diary](../client/) stores food entries, goals and favorites locally.
+- [Training](../training/) stores workout plans and session history locally.
+  Users can create a plan, import a PDF for review and log supersets.
+
+Start each app from its own directory. See the [local setup instructions](../README.md#run-locally).
+Each device or browser profile keeps its own data.
 Use synthetic records until recovery from a backup has been tested.
 
 ## Meal calculation
