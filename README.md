@@ -1,19 +1,25 @@
 # PlateStack
 
-**[Try the interactive demo](https://platestack-demo.featherychina7.chatgpt.site/)**
+[![CI](https://github.com/SaeedBabai92/PlateStack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SaeedBabai92/PlateStack/actions/workflows/ci.yml)
 
-Add a lunch and see how the portion size changes your daily totals. Then open
-**Workouts** to try a superset. The browser demo uses sample data and requires
-no installation or sign-in.
+PlateStack is a pair of React Native apps built with Expo. You can log meals
+and workouts offline in Finnish or English.
 
-PlateStack has two independent apps built with React Native and Expo.
-Both support Finnish and English and let you log entries offline.
+**[Try the interactive demo](https://platestack-demo.featherychina7.chatgpt.site/)** · [Run locally](#run-locally) · [Run the tests](#checks)
+
+In the browser demo, change a lunch portion and watch the daily totals update.
+Then open **Workouts** and log a set to see how a superset works. The demo
+uses sample data and needs no installation or sign-in.
 
 - **[Food diary](client/)** lets you search for foods, scan barcodes on Android,
   and compare daily calories and macros over time.
 - **[Workouts](training/)** lets you build a workout plan or import one from a PDF,
   review the exercises, and track sets, reps and weights. In a superset, logging
   one set moves you to the next exercise.
+
+**What if the disk fills up during a restore?** The food diary restores a
+backup in a single SQLite transaction. A [backup test](client/test/backup.test.mjs)
+forces an insert to fail and checks that the original diary is unchanged.
 
 ## Try the food diary
 
@@ -257,6 +263,18 @@ The diary saves entries by local date. Favorites and goals apply to every day.
 Android uses a separate SQLite table. Web uses a separate IndexedDB database.
 
 ## Checks
+
+[GitHub Actions](https://github.com/SaeedBabai92/PlateStack/actions/workflows/ci.yml)
+runs `npm ci` and `npm test` separately in `client/` and `training/` on pull
+requests to `main` and pushes to `main`. The UI checks and Expo exports
+below run separately.
+
+To try the restore failure test after installing the food diary dependencies,
+run this command from `client/`.
+
+```sh
+node --test --test-name-pattern="SQLite restore rolls back" test/backup.test.mjs
+```
 
 From `training/`, run the workout tests and the UI checks with a sample program.
 
