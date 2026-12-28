@@ -17,9 +17,10 @@ uses sample data and needs no installation or sign-in.
   review the exercises, and track sets, reps and weights. In a superset, logging
   one set moves you to the next exercise.
 
-**What if the disk fills up during a restore?** The food diary restores a
-backup in a single SQLite transaction. A [backup test](client/test/backup.test.mjs)
-forces an insert to fail and checks that the original diary is unchanged.
+**What if the disk fills up during a restore?** On Android, the food diary
+[restores a backup](client/src/storage/backupSql.js) in a single SQLite
+transaction. A [backup test](client/test/backup.test.mjs) forces an insert
+to fail and checks that the original diary is unchanged.
 
 ## Try the food diary
 
